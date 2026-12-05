@@ -22,6 +22,8 @@ Ejecutados en el contenedor de desarrollo, no en la infraestructura real.
 - `npm run doctor` probado contra PostgreSQL + Redis locales y la app arrancada (13 correctas) y con servicios caídos (sale con código 1).
 - Estado real visto desde fuera el 2026-12-05: el n8n de EasyPanel responde pero `POST /webhook/afroditas-events` da 404 (flujos sin importar o sin publicar); GitHub no registra despliegues de Vercel; el repo es público y su única rama es la de trabajo.
 
+- La API pública de n8n de la instancia real está activa (`/api/v1/docs/` responde 200). El entorno de la sesión tiene un secreto de red «n8n API key (afroditas)» en la cabecera `X-N8N-API-KEY`, pero el valor guardado el 2026-12-05 fue rechazado (401): hay que sustituirlo por una API key creada en n8n → Settings → n8n API.
+
 ## No verificado (requiere credenciales o acceso real)
 
 - Despliegue en Vercel y variables de entorno del proyecto.

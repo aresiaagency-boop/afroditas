@@ -21,11 +21,31 @@ Genera los tres secretos propios en tu terminal (no se guardan en ningún archiv
 npm run secrets
 ```
 
+Sin terminal ni copia del repositorio: abre Chrome, pulsa F12, pestaña **Console**, pega esta línea
+y pulsa Enter. Se calcula en tu propio navegador; ejecútala tres veces, una por secreto.
+
+```js
+crypto.getRandomValues(new Uint8Array(32)).reduce((s, b) => s + b.toString(16).padStart(2, "0"), "")
+```
+
 | Secreto | Dónde va |
 |---|---|
 | `AUTH_SECRET` | Vercel |
 | `TOKEN_ENCRYPTION_KEY` | Vercel |
 | `WEBHOOK_SIGNING_SECRET` | Vercel, worker de EasyPanel y credencial de n8n. **El mismo valor en los tres.** |
+
+### De dónde sale cada valor
+
+| Valor | Lo generas o lo copias de |
+|---|---|
+| `AUTH_SECRET`, `TOKEN_ENCRYPTION_KEY`, `WEBHOOK_SIGNING_SECRET` | No existen todavía: los generas tú (arriba) |
+| `DATABASE_URL` | EasyPanel → proyecto afroditas → servicio postgres → credenciales (usuario, contraseña, base, puerto externo) |
+| `REDIS_URL` | EasyPanel → servicio redis → credenciales |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google Cloud → Google Auth Platform → Clients → Create client (paso 3) |
+| API key de n8n (solo para que un agente importe los flujos) | n8n → Settings → n8n API → Create an API key. Se muestra una sola vez |
+| Token de Vercel (solo si un agente va a configurar Vercel) | vercel.com → Account Settings → Tokens → Create |
+| `OPENAI_API_KEY` | platform.openai.com → API keys |
+| `HIGGSFIELD_API_KEY`, `EVOLUTION_API_KEY` | El panel de cada proveedor; opcionales al principio |
 
 ## 1. EasyPanel · PostgreSQL
 
