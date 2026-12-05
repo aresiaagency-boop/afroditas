@@ -1,0 +1,24 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { createSession } from "@/lib/auth/session";
+import { q1 } from "@/lib/db";
+import { DEMO } from "@/lib/db/seed";
+import { demoLoginEnabled } from "@/lib/env";
+
+const TARGETS = { admin: { id: DEMO.admin, to: "/admin" }, professional: { id: DEMO.pro, to: "/studio" }, member: { id: DEMO.member, to: "/feed" } } as const;
+
+/** Acceso de DEMOSTRACIÓN: solo existe en simulación o con ALLOW_DEMO_LOGIN=true. */
+export async function POST(req: NextRequest) {
+  const origin = req.nextUrl.origin;
+  if (!demoLoginEnabled) return NextResponse.json({ error: "No disponible" }, { status: 404 });
+  // Formulario same-origin únicamente.
+  const source = req.headers.get("origin");
+  if (source && source !== origin) return NextResponse.json({ error: "Origen no permitido" }, { status: 403 });
+  const form = await req.formData();
+  const role = String(form.get("role") ?? "");
+  const target = TARGETS[role as keyof typeof TARGETS];
+  if (!target) return NextResponse.redirect(new URL("/entrar", origin), 303);
+  const exists = await q1(`SELECT 1 AS ok FROM users WHERE id = $1::uuid AND status = 'active'`, [target.id]);
+  if (!exists) return NextResponse.redirect(new URL("/entrar?error=La cuenta de demostración no existe en esta base de datos.", origin), 303);
+  await createSession(target.id);
+  return NextResponse.redirect(new URL(target.to, origin), 303);
+}

@@ -1,0 +1,515 @@
+{
+  "id": "afrEventsRouterV1",
+  "name": "AFRODITAS · Enrutador de eventos · v1",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "afroditas-events",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "id": "2f1fb38f-68aa-5793-9674-bd66fc986d9b",
+      "name": "Evento de AFRODITAS",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "afroditas-events",
+      "credentials": {
+        "jwtAuth": {
+          "id": "afroditasWebhookJwt",
+          "name": "AFRODITAS · firma de webhooks"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "action": "hash",
+        "type": "SHA256",
+        "binaryData": true,
+        "binaryPropertyName": "data",
+        "dataPropertyName": "bodySha256",
+        "encoding": "hex"
+      },
+      "id": "33c96912-3fd7-5145-a43a-6b4a5b204c53",
+      "name": "Huella del cuerpo",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d4756084-902e-51db-9319-e6fbf4ba33d8",
+              "leftValue": "={{ $json.bodySha256 }}",
+              "rightValue": "={{ $json.jwtPayload.bsha }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "f4273983-af78-5042-9899-320def64166f",
+              "leftValue": "={{ $json.body.id }}",
+              "rightValue": "={{ $json.jwtPayload.jti }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "e20c3264-b1bc-58ee-85e2-4f9cb1fcd12b",
+      "name": "¿Cuerpo íntegro?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Idempotencia: recuerda 24 h los ids de evento ya recibidos y marca los repetidos.\n// Los datos estáticos solo se guardan en ejecuciones de producción (workflow activo).\nconst store = $getWorkflowStaticData('global');\nstore.seen = store.seen ?? {};\nconst now = Date.now();\nfor (const [id, at] of Object.entries(store.seen)) {\n  if (now - at > 24 * 60 * 60 * 1000) delete store.seen[id];\n}\nconst event = $input.first().json.body;\nconst duplicate = Boolean(store.seen[event.id]);\nif (!duplicate) store.seen[event.id] = now;\n// Solo sigue el sobre del evento: ni cabeceras ni token.\nreturn [{ json: { duplicate, event } }];"
+      },
+      "id": "70207525-8b81-54f7-9779-ab8a1612b907",
+      "name": "Idempotencia",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true, duplicate: $json.duplicate } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "cf284364-752c-5300-a80e-0920896e28e5",
+      "name": "Responder 200",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, error: 'El cuerpo no coincide con el token' } }}",
+        "options": {
+          "responseCode": 401
+        }
+      },
+      "id": "06d9cac9-f6c0-5f11-a277-21114345cd53",
+      "name": "Responder 401",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "24d19723-2f55-5df0-8b27-648ea304e730",
+              "leftValue": "={{ $json.duplicate }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1640651-f241-5461-a595-5479b35491c9",
+      "name": "¿Es nuevo?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "2d25a912-9d73-559e-a621-a29f2ccf0ad1",
+                    "leftValue": "={{ [\"SECURITY_ALERT\", \"MODERATION_CASE_CREATED\"].includes($json.event.type) }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Seguridad"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "1f49b08b-74c2-514b-a31c-0d8b7bc5001a",
+                    "leftValue": "={{ [\"MEDIA_GENERATION_REQUESTED\", \"MEDIA_GENERATION_COMPLETED\", \"CONTENT_REVIEW_REQUIRED\", \"CONTENT_APPROVED\", \"AUTHORIZED_SOCIAL_PUBLICATION\"].includes($json.event.type) }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Contenido"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "979d6d46-a795-55b6-8177-4dab31cf1b4d",
+                    "leftValue": "={{ [\"ACCOUNT_CREATED\", \"ACCOUNT_VERIFIED\", \"SUBSCRIPTION_CHANGED\"].includes($json.event.type) }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Cuenta"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "0b1b38ac-a697-5f4d-83d4-4ab2d2246456",
+                    "leftValue": "={{ [\"DATA_EXPORT_REQUESTED\", \"DATA_DELETION_REQUESTED\"].includes($json.event.type) }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Datos personales"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "0004fce7-6893-5bdf-a891-8aea45859f8d",
+                    "leftValue": "={{ [\"INTEGRATION_HEALTH_CHECK\"].includes($json.event.type) }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Salud"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "id": "65f546ac-cbf6-5c8f-8c7d-a37c1f250f65",
+      "name": "Carril",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [
+        1320,
+        -100
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "0149a9b6-38a6-5ace-a0f7-d89f2d501329",
+      "name": "Conectar aquí · Seguridad",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1560,
+        -340
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "8a4cb9c3-ad13-5a0a-aed3-c7532e17cce5",
+      "name": "Conectar aquí · Contenido",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1560,
+        -220
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "56bfa26e-4c1f-5ef1-961c-67efe070fc52",
+      "name": "Conectar aquí · Cuenta",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1560,
+        -100
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "16626033-335b-5621-86ee-67158aba02c7",
+      "name": "Conectar aquí · Datos personales",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1560,
+        20
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "f411a4d9-89a0-5133-aca4-ee4edb36d699",
+      "name": "Conectar aquí · Salud",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1560,
+        140
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "d54461e9-e483-5c9a-b5ee-cf25430028a6",
+      "name": "Conectar aquí · Tipo desconocido",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1560,
+        260
+      ]
+    }
+  ],
+  "connections": {
+    "Evento de AFRODITAS": {
+      "main": [
+        [
+          {
+            "node": "Huella del cuerpo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Huella del cuerpo": {
+      "main": [
+        [
+          {
+            "node": "¿Cuerpo íntegro?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Cuerpo íntegro?": {
+      "main": [
+        [
+          {
+            "node": "Idempotencia",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder 401",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Idempotencia": {
+      "main": [
+        [
+          {
+            "node": "Responder 200",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Responder 200": {
+      "main": [
+        [
+          {
+            "node": "¿Es nuevo?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Es nuevo?": {
+      "main": [
+        [
+          {
+            "node": "Carril",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Carril": {
+      "main": [
+        [
+          {
+            "node": "Conectar aquí · Seguridad",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Conectar aquí · Contenido",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Conectar aquí · Cuenta",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Conectar aquí · Datos personales",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Conectar aquí · Salud",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Conectar aquí · Tipo desconocido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

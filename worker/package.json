@@ -1,0 +1,9 @@
+{
+  "name": "afroditas-worker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "node index.mjs", "once": "node index.mjs --once" },
+  "engines": { "node": ">=20.9" },
+  "dependencies": { "ioredis": "^6.1.1", "pg": "^8.23.1" }
+}

@@ -1,0 +1,62 @@
+import "server-only";
+
+/**
+ * Registro de conexiones (ver INTEGRATIONS.md y .env.example).
+ * Todo acceso a variables de entorno pasa por aquí: si falta una conexión,
+ * el módulo correspondiente cae a su adaptador de SIMULACIÓN, siempre etiquetado.
+ */
+function opt(name: string): string | undefined {
+  const v = process.env[name];
+  return v && v.trim() !== "" ? v.trim() : undefined;
+}
+
+export const env = {
+  databaseUrl: opt("DATABASE_URL"),
+  redisUrl: opt("REDIS_URL"),
+  authSecret: opt("AUTH_SECRET"),
+  tokenEncryptionKey: opt("TOKEN_ENCRYPTION_KEY"),
+  webhookSigningSecret: opt("WEBHOOK_SIGNING_SECRET"),
+  appUrl: opt("APP_URL") ?? (opt("VERCEL_URL") ? `https://${opt("VERCEL_URL")}` : undefined),
+  allowDemoLogin: opt("ALLOW_DEMO_LOGIN") === "true",
+
+  googleClientId: opt("GOOGLE_CLIENT_ID"),
+  googleClientSecret: opt("GOOGLE_CLIENT_SECRET"),
+  adminEmails: (opt("ADMIN_EMAILS") ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean),
+
+  openaiApiKey: opt("OPENAI_API_KEY"),
+  openaiReasoningModel: opt("OPENAI_REASONING_MODEL"),
+  openaiFastModel: opt("OPENAI_FAST_MODEL"),
+  aiMonthlyBudgetMicroUsd: Number(opt("AI_MONTHLY_BUDGET_MICROUSD") ?? 5_000_000),
+
+  higgsfieldApiKey: opt("HIGGSFIELD_API_KEY"),
+  higgsfieldBaseUrl: opt("HIGGSFIELD_API_BASE_URL") ?? "https://api.higgsfield.ai",
+  higgsfieldImageModelPath: opt("HIGGSFIELD_IMAGE_MODEL_PATH"),
+  higgsfieldVideoModelPath: opt("HIGGSFIELD_VIDEO_MODEL_PATH"),
+
+  n8nWebhookBaseUrl: opt("N8N_WEBHOOK_BASE_URL"),
+  evolutionBaseUrl: opt("EVOLUTION_API_BASE_URL"),
+  evolutionInstanceId: opt("EVOLUTION_INSTANCE_ID"),
+  evolutionApiKey: opt("EVOLUTION_API_KEY"),
+  vidiqIntegrationUrl: opt("VIDIQ_INTEGRATION_URL"),
+
+  metaAppId: opt("META_APP_ID"),
+  tiktokClientKey: opt("TIKTOK_CLIENT_KEY"),
+  pinterestAppId: opt("PINTEREST_APP_ID"),
+} as const;
+
+/** Sin PostgreSQL configurado la app corre con datos ficticios en memoria. */
+export const isSimulation = !env.databaseUrl;
+
+/** El acceso de demostración solo existe en simulación o si se habilita a propósito. */
+export const demoLoginEnabled = isSimulation || env.allowDemoLogin;
+
+/**
+ * Secreto de sesión. En simulación se usa uno fijo y público porque no hay datos
+ * reales que proteger y las instancias serverless deben compartirlo.
+ * Con base de datos real, AUTH_SECRET es obligatorio.
+ */
+export function sessionSecret(): Uint8Array {
+  if (env.authSecret) return new TextEncoder().encode(env.authSecret);
+  if (isSimulation) return new TextEncoder().encode("afroditas-simulation-only-not-a-secret");
+  throw new Error("AUTH_SECRET es obligatorio cuando DATABASE_URL está configurado.");
+}

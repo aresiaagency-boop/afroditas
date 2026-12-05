@@ -1,0 +1,102 @@
+import "server-only";
+import { createHash, randomBytes } from "node:crypto";
+import { SignJWT, createRemoteJWKSet, jwtVerify } from "jose";
+import { q, q1 } from "@/lib/db";
+import { env, sessionSecret } from "@/lib/env";
+import { emitEvent } from "@/lib/events";
+
+/**
+ * Google OAuth 2.0 + OpenID Connect (flujo de código con PKCE, state y nonce).
+ * Endpoints del documento de descubrimiento oficial:
+ * https://accounts.google.com/.well-known/openid-configuration
+ */
+const AUTH_ENDPOINT = "https://accounts.google.com/o/oauth2/v2/auth";
+const TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
+const JWKS = createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2/v3/certs"));
+const ISSUERS = ["https://accounts.google.com", "accounts.google.com"];
+
+export const OAUTH_COOKIE = "afr_oauth";
+const b64url = (b: Buffer) => b.toString("base64url");
+
+export function googleConfigured(): boolean {
+  return !!env.googleClientId && !!env.googleClientSecret;
+}
+
+export function redirectUri(origin: string): string {
+  return `${env.appUrl ?? origin}/api/auth/google/callback`;
+}
+
+export async function beginGoogleLogin(origin: string): Promise<{ url: string; cookie: string }> {
+  const state = b64url(randomBytes(24));
+  const nonce = b64url(randomBytes(24));
+  const verifier = b64url(randomBytes(48));
+  const challenge = b64url(createHash("sha256").update(verifier).digest());
+  const cookie = await new SignJWT({ state, nonce, verifier })
+    .setProtectedHeader({ alg: "HS256" })
+    .setExpirationTime("10m")
+    .sign(sessionSecret());
+  const params = new URLSearchParams({
+    client_id: env.googleClientId!,
+    redirect_uri: redirectUri(origin),
+    response_type: "code",
+    scope: "openid email",
+    state,
+    nonce,
+    code_challenge: challenge,
+    code_challenge_method: "S256",
+    prompt: "select_account",
+  });
+  return { url: `${AUTH_ENDPOINT}?${params}`, cookie };
+}
+
+export async function completeGoogleLogin(opts: { origin: string; code: string; state: string; cookie: string | undefined }): Promise<{ userId: string } | { error: string }> {
+  if (!opts.cookie) return { error: "La sesión de acceso caducó. Inténtalo de nuevo." };
+  let saved: { state?: string; nonce?: string; verifier?: string };
+  try {
+    saved = (await jwtVerify(opts.cookie, sessionSecret(), { algorithms: ["HS256"] })).payload as typeof saved;
+  } catch {
+    return { error: "La sesión de acceso caducó. Inténtalo de nuevo." };
+  }
+  if (!saved.state || !saved.nonce || !saved.verifier || saved.state !== opts.state) return { error: "La respuesta de Google no coincide con tu petición." };
+
+  const tokenRes = await fetch(TOKEN_ENDPOINT, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      code: opts.code,
+      client_id: env.googleClientId!,
+      client_secret: env.googleClientSecret!,
+      redirect_uri: redirectUri(opts.origin),
+      grant_type: "authorization_code",
+      code_verifier: saved.verifier,
+    }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!tokenRes.ok) return { error: "Google rechazó el intercambio del código." };
+  const tokens = (await tokenRes.json()) as { id_token?: string };
+  if (!tokens.id_token) return { error: "Google no devolvió un token de identidad." };
+
+  let claims: { sub?: string; email?: string; email_verified?: boolean; nonce?: string };
+  try {
+    claims = (await jwtVerify(tokens.id_token, JWKS, { issuer: ISSUERS, audience: env.googleClientId! })).payload as typeof claims;
+  } catch {
+    return { error: "El token de identidad no es válido." };
+  }
+  if (!claims.sub || claims.nonce !== saved.nonce) return { error: "El token de identidad no es válido." };
+
+  // `sub` es la identidad estable. El correo es dato privado y nunca aparece en el perfil público.
+  const existing = await q1<{ id: string; status: string }>(`SELECT id, status FROM users WHERE google_sub = $1`, [claims.sub]);
+  if (existing) {
+    if (existing.status !== "active") return { error: "Esta cuenta no está activa. Escribe a soporte." };
+    return { userId: existing.id };
+  }
+
+  const email = claims.email_verified ? (claims.email ?? null) : null;
+  const role = email && env.adminEmails.includes(email.toLowerCase()) ? "admin" : "member";
+  const user = await q1<{ id: string }>(`INSERT INTO users (google_sub, email, role) VALUES ($1, $2, $3) RETURNING id`, [claims.sub, email, role]);
+  const aliasBase = `afro_${b64url(randomBytes(5)).toLowerCase().replace(/[^a-z0-9]/g, "x")}`;
+  await q(`INSERT INTO profiles (user_id, alias, display_name, is_private) VALUES ($1::uuid, $2, $3, true)`, [user!.id, aliasBase, "Nuevo miembro"]);
+  await q(`INSERT INTO consents (user_id, kind) VALUES ($1::uuid, 'terms')`, [user!.id]);
+  await emitEvent("ACCOUNT_CREATED", user!.id, { role });
+  return { userId: user!.id };
+}

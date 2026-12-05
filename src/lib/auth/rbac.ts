@@ -1,0 +1,35 @@
+export type Role = "admin" | "professional" | "member";
+
+export const PERMISSIONS = {
+  "post.create": ["professional", "admin"],
+  "post.react": ["member", "professional", "admin"],
+  "comment.create": ["member", "professional", "admin"],
+  "message.send": ["member", "professional", "admin"],
+  "contact.request": ["member"],
+  "studio.view": ["professional"],
+  "agenda.manage": ["professional"],
+  "agent.run": ["professional"],
+  "media.generate": ["professional"],
+  "social.connect": ["professional"],
+  "report.create": ["member", "professional", "admin"],
+  "moderation.act": ["admin"],
+  "admin.view": ["admin"],
+} as const satisfies Record<string, readonly Role[]>;
+
+export type Permission = keyof typeof PERMISSIONS;
+
+export function can(role: Role | undefined | null, permission: Permission): boolean {
+  if (!role) return false;
+  return (PERMISSIONS[permission] as readonly Role[]).includes(role);
+}
+
+export class ForbiddenError extends Error {
+  constructor(permission: string) {
+    super(`Permiso denegado: ${permission}`);
+    this.name = "ForbiddenError";
+  }
+}
+
+export function assertCan(role: Role | undefined | null, permission: Permission): void {
+  if (!can(role, permission)) throw new ForbiddenError(permission);
+}

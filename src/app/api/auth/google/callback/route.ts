@@ -1,0 +1,22 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { OAUTH_COOKIE, completeGoogleLogin, googleConfigured } from "@/lib/auth/google";
+import { createSession } from "@/lib/auth/session";
+
+export async function GET(req: NextRequest) {
+  const origin = req.nextUrl.origin;
+  const fail = (msg: string) => {
+    const res = NextResponse.redirect(new URL(`/entrar?error=${encodeURIComponent(msg)}`, origin));
+    res.cookies.delete({ name: OAUTH_COOKIE, path: "/api/auth/google" });
+    return res;
+  };
+  if (!googleConfigured()) return fail("google_no_configurado");
+  const code = req.nextUrl.searchParams.get("code");
+  const state = req.nextUrl.searchParams.get("state");
+  if (!code || !state) return fail("Google canceló el acceso.");
+  const result = await completeGoogleLogin({ origin, code, state, cookie: req.cookies.get(OAUTH_COOKIE)?.value });
+  if ("error" in result) return fail(result.error);
+  await createSession(result.userId);
+  const res = NextResponse.redirect(new URL("/feed", origin));
+  res.cookies.delete({ name: OAUTH_COOKIE, path: "/api/auth/google" });
+  return res;
+}

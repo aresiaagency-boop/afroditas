@@ -1,0 +1,54 @@
+// Evidencia visual para el Verifier: recorre las pantallas clave con cada rol de demostración.
+// Uso: BASE_URL=http://localhost:3100 node scripts/screenshots.mjs [filtro]
+import { createRequire } from "node:module";
+const { chromium } = createRequire(import.meta.url)("playwright");
+import { mkdir } from "node:fs/promises";
+
+const BASE = process.env.BASE_URL ?? "http://localhost:3000";
+const OUT = process.env.OUT_DIR ?? "artifacts/screens";
+const SCALE = Number(process.env.SCALE ?? 1);
+const filter = process.argv[2];
+
+const ROUTES = {
+  anon: ["/", "/entrar"],
+  member: ["/feed", "/explorar", "/perfil/valeria.noir", "/mensajes", "/colecciones", "/notificaciones", "/heritage", "/ajustes"],
+  professional: ["/studio", "/studio/agentes", "/studio/contenido", "/studio/conexiones", "/mensajes"],
+  admin: ["/admin"],
+};
+const VIEWPORTS = { mobile: { width: 390, height: 844 }, desktop: { width: 1440, height: 900 } };
+
+await mkdir(OUT, { recursive: true });
+const browser = await chromium.launch();
+const problems = [];
+
+for (const [role, routes] of Object.entries(ROUTES)) {
+  for (const [vpName, viewport] of Object.entries(VIEWPORTS)) {
+    const ctx = await browser.newContext({ viewport, deviceScaleFactor: SCALE, reducedMotion: "reduce" });
+    await ctx.addCookies([{ name: "afr_adult", value: "1", url: BASE }]);
+    const page = await ctx.newPage();
+    page.on("console", (m) => m.type() === "error" && problems.push(`[${role}/${vpName}] console: ${m.text()}`));
+    page.on("pageerror", (e) => problems.push(`[${role}/${vpName}] pageerror: ${e.message}`));
+    if (role !== "anon") {
+      await page.goto(`${BASE}/entrar`);
+      await page.locator(`form:has(input[value="${role}"]) button`).click();
+      await page.waitForLoadState("networkidle");
+    }
+    for (const route of routes) {
+      if (filter && !route.includes(filter)) continue;
+      const res = await page.goto(`${BASE}${route}`, { waitUntil: "networkidle" });
+      if (!res || res.status() >= 400) problems.push(`[${role}/${vpName}] ${route} → HTTP ${res?.status()}`);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      if (overflow > 1) problems.push(`[${role}/${vpName}] ${route} desborda ${overflow}px en horizontal`);
+      const name = `${role}${route.replace(/[^a-z0-9]+/gi, "_")}-${vpName}.png`;
+      await page.screenshot({ path: `${OUT}/${name}`, fullPage: true });
+      console.log("ok", name);
+    }
+    await ctx.close();
+  }
+}
+await browser.close();
+if (problems.length) {
+  console.error("\nPROBLEMAS:\n" + problems.join("\n"));
+  process.exit(1);
+}
+console.log("\nSin errores de consola, HTTP ni desbordes.");

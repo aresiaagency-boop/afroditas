@@ -1,0 +1,312 @@
+{
+  "id": "afrHealthCheckV1",
+  "name": "AFRODITAS · Salud de integraciones · v1",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours"
+            }
+          ]
+        }
+      },
+      "id": "935d0353-133b-506b-a829-c327fa636476",
+      "name": "Cada hora",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "beccf2b9-6d9f-5d85-a21b-9a40bcc62f34",
+              "name": "appUrl",
+              "value": "https://CAMBIA-ESTO.vercel.app",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b98cacea-38c8-52ee-b473-48643850713b",
+      "name": "Configuración",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.appUrl.replace(/\\/$/, '') }}/api/health",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "47cb60c1-6b7a-5d6a-b90f-cb0030cfc6f0",
+      "name": "Consultar salud",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Construye el evento y su texto exacto: la app comprueba la huella de ESTE texto.\nconst health = $input.first().json;\nconst appUrl = $('Configuración').first().json.appUrl.replace(/\\/$/, '');\nconst envelope = {\n  id: `n8n-health-${$execution.id}-${Date.now()}`,\n  type: 'INTEGRATION_HEALTH_CHECK',\n  version: 1,\n  payload: {\n    status: String(health.status ?? 'unreachable'),\n    database: String(health.database ?? 'unknown'),\n    simulation: Boolean(health.simulation),\n  },\n};\nreturn [{ json: { appUrl, eventId: envelope.id, raw: JSON.stringify(envelope), healthy: health.status === 'ok' } }];"
+      },
+      "id": "5589438b-2e68-57bf-8ef6-a58a6eba8fe6",
+      "name": "Preparar evento",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "action": "hash",
+        "type": "SHA256",
+        "value": "={{ $json.raw }}",
+        "dataPropertyName": "bodySha256",
+        "encoding": "hex"
+      },
+      "id": "4dadb576-ec59-544d-889b-eb09ec1fca7a",
+      "name": "Huella del cuerpo",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sign",
+        "useJson": true,
+        "claimsJson": "={{ JSON.stringify({ bsha: $json.bodySha256, jti: $json.eventId, iss: 'n8n', exp: Math.floor(Date.now() / 1000) + 120 }) }}",
+        "options": {}
+      },
+      "id": "521627ee-36cf-5f59-b303-34e349663109",
+      "name": "Firmar token",
+      "type": "n8n-nodes-base.jwt",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        0
+      ],
+      "credentials": {
+        "jwtAuth": {
+          "id": "afroditasWebhookJwt",
+          "name": "AFRODITAS · firma de webhooks"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Preparar evento').item.json.appUrl }}/api/events/n8n",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $('Preparar evento').item.json.raw }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "a120e735-8b6d-5601-916f-dc5358e9eddb",
+      "name": "Registrar en AFRODITAS",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        0
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c8d2e04d-dffb-557a-b952-a0937be7648f",
+              "leftValue": "={{ $('Preparar evento').item.json.healthy }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "9d8a1cc9-e2f4-5c8f-9a7a-78c00564ad13",
+      "name": "¿App sana?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        0
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "4727f054-5927-510e-9431-afb6e31d89c1",
+      "name": "Todo en orden",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1760,
+        -100
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "7ce284d8-313c-5918-88a6-01029303f341",
+      "name": "Conectar aquí · Aviso al equipo",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1760,
+        100
+      ]
+    }
+  ],
+  "connections": {
+    "Cada hora": {
+      "main": [
+        [
+          {
+            "node": "Configuración",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Configuración": {
+      "main": [
+        [
+          {
+            "node": "Consultar salud",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consultar salud": {
+      "main": [
+        [
+          {
+            "node": "Preparar evento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar evento": {
+      "main": [
+        [
+          {
+            "node": "Huella del cuerpo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Huella del cuerpo": {
+      "main": [
+        [
+          {
+            "node": "Firmar token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Firmar token": {
+      "main": [
+        [
+          {
+            "node": "Registrar en AFRODITAS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar en AFRODITAS": {
+      "main": [
+        [
+          {
+            "node": "¿App sana?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿App sana?": {
+      "main": [
+        [
+          {
+            "node": "Todo en orden",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Conectar aquí · Aviso al equipo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

@@ -1,0 +1,62 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { markNotificationsRead } from "@/app/actions";
+import { LiquidDiamondButton } from "@/components/diamond";
+import { requireViewer } from "@/lib/auth/session";
+import { getNotifications } from "@/lib/repos/social";
+import { timeAgo } from "@/lib/types";
+import { requestNow } from "@/lib/now";
+
+export const metadata: Metadata = { title: "Notificaciones" };
+
+export default async function NotificationsPage() {
+  const viewer = await requireViewer();
+  const items = await getNotifications(viewer.id);
+  const unread = items.filter((n) => !n.read_at).length;
+  const now = requestNow();
+
+  return (
+    <div className="mx-auto max-w-2xl">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <h1 className="display text-4xl sm:text-5xl">Notificaciones</h1>
+        {unread > 0 && (
+          <form action={markNotificationsRead}>
+            <LiquidDiamondButton type="submit" size="sm">
+              Marcar todo como leído
+            </LiquidDiamondButton>
+          </form>
+        )}
+      </div>
+      {items.length === 0 ? (
+        <p className="py-16 text-center text-[var(--ink-soft)]">Sin novedades. Aquí verás seguidores, mensajes y avisos de tu cuenta.</p>
+      ) : (
+        <ul className="mt-6 grid gap-2">
+          {items.map((n) => {
+            const iso = new Date(n.created_at).toISOString();
+            const body = (
+              <>
+                <span className="flex items-baseline justify-between gap-3">
+                  <span className="flex items-center gap-2 font-semibold">
+                    {!n.read_at && <span className="h-2 w-2 flex-none rounded-full bg-[#ff2800]" aria-label="Sin leer" />}
+                    {n.title}
+                  </span>
+                  <time dateTime={iso} className="flex-none text-xs text-[var(--ink-faint)]">{timeAgo(iso, now)}</time>
+                </span>
+                {n.body && <span className="mt-0.5 block text-sm text-[var(--ink-soft)]">{n.body}</span>}
+              </>
+            );
+            return (
+              <li key={n.id}>
+                {n.href ? (
+                  <Link href={n.href} className="block rounded-3xl p-4 ring-1 ring-white/10 hover:bg-white/5">{body}</Link>
+                ) : (
+                  <div className="rounded-3xl p-4 ring-1 ring-white/10">{body}</div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
