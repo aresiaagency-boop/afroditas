@@ -35,6 +35,8 @@ Contrato, cabeceras y puesta en marcha en `n8n/README.md`. Resumen:
 - Autenticación: `Authorization: Bearer <JWT HS256>` con `bsha` (SHA-256 del cuerpo), `jti` (= id del evento) y caducidad de 120 s; además `x-afroditas-signature` (HMAC) para receptores que no sean n8n.
 - Entrada: `POST /api/events/n8n` acepta JWT o HMAC, rechaza repeticiones e ignora duplicados (`webhook_receipts`).
 - El secreto vive en la credencial «JWT Auth» de n8n, en Vercel y en el worker. Nunca en el JSON del flujo.
+- Despliegue de los flujos por la API pública de n8n: `npm run n8n:deploy` (crea la credencial, crea o actualiza por nombre, publica y verifica). El enrutador está publicado en la instancia real desde el 2026-12-05.
+- En la misma instancia hay un flujo «afrodita» de la dueña (webhook `afrodita`, agente con OpenAI, Redis, Postgres y envíos de WhatsApp). No pertenece a este repositorio y no se toca.
 
 Los 13 eventos: `ACCOUNT_CREATED`, `ACCOUNT_VERIFIED`, `SECURITY_ALERT`, `MEDIA_GENERATION_REQUESTED`,
 `MEDIA_GENERATION_COMPLETED`, `CONTENT_REVIEW_REQUIRED`, `CONTENT_APPROVED`, `AUTHORIZED_SOCIAL_PUBLICATION`,

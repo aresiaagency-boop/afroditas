@@ -77,10 +77,13 @@ que solo lata lo que coincide. `SCALE=2` para capturas que vaya a ver una person
 
 | Imagen Docker del worker | construye y arranca |
 | `npm run doctor` | probado con servicios locales en pie y caídos |
+| n8n real (EasyPanel) · enrutador | `npm run n8n:deploy -- --verify --relay`: 6 de 6 (firmado 200, repetido 200, sin token 401, cuerpo manipulado 401, otro secreto 403, token de otro evento 401) |
+| Vercel real · build de vista previa | correcto (estado READY); la app desplegada no se ha abierto ni probado |
 
 ## Fuera de la verificación
 
-Infraestructura real de EasyPanel y Vercel, Google OAuth, OpenAI, Higgsfield y Evolution en vivo,
+La app en ejecución sobre Vercel (las vistas previas piden sesión de Vercel), PostgreSQL, Redis y worker de EasyPanel,
+el flujo de salud de n8n, Google OAuth, OpenAI, Higgsfield y Evolution en vivo,
 n8n 1.x, lectores de pantalla reales, carga y rendimiento, auditoría de
 seguridad externa. Ver `MEMORY.md`.
 

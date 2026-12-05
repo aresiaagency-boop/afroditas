@@ -34,6 +34,7 @@ npm run e2e            # Playwright contra BASE_URL; necesita servidor recién a
 npm run screenshots    # capturas de todas las pantallas por rol en artifacts/screens
 npm run doctor         # diagnóstico del entorno: variables, Postgres, Redis, n8n, despliegue (APP_URL)
 npm run secrets        # genera AUTH_SECRET, TOKEN_ENCRYPTION_KEY y WEBHOOK_SIGNING_SECRET en tu terminal
+npm run n8n:deploy     # despliega n8n/workflows por la API de n8n (N8N_BASE_URL, N8N_API_KEY); -- --verify [--relay] lo comprueba
 ```
 
 Antes de dar algo por hecho: `lint`, `typecheck`, `test`, `build`, y si toca interfaz, `e2e` + `screenshots` y **mirar las capturas**.

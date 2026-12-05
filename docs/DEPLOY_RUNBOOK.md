@@ -7,10 +7,20 @@ escriben **solo** en el panel de destino. Comprueba el resultado en cualquier mo
 npm run doctor
 ```
 
-Estado real comprobado el 2026-12-05 desde fuera:
+Estado real a 2026-12-05 (hecho por API con las credenciales que guardó la dueña en el entorno del agente):
 
-- `https://afroditas-n8n.7dklrk.easypanel.host` responde, pero el webhook `afroditas-events` **no está registrado** (HTTP 404): los flujos no están importados o no están publicados.
-- El repositorio de GitHub no tiene despliegues registrados: Vercel no está enlazado al repositorio o aún no ha desplegado.
+| Pieza | Estado |
+|---|---|
+| n8n · enrutador de eventos | **Hecho.** Publicado y verificado con eventos firmados (paso 5) |
+| n8n · flujo de salud | Importado, sin publicar: espera la URL pública de la app |
+| Vercel · proyecto enlazado a GitHub | **Hecho.** Cada commit de la rama de trabajo genera una vista previa |
+| Vercel · variables | **Hecho:** `AUTH_SECRET`, `TOKEN_ENCRYPTION_KEY`, `WEBHOOK_SIGNING_SECRET`, `N8N_WEBHOOK_BASE_URL` (producción y vista previa); `APP_URL`, `MIGRATE_ON_BUILD` (producción) |
+| Vercel · producción | **Pendiente.** La rama de producción es `main`, que no existe; falta `DATABASE_URL` y tu autorización |
+| PostgreSQL, Redis y worker en EasyPanel | **Pendiente** (pasos 1 y 2): el panel solo se alcanza desde tu navegador |
+| Google OAuth | **Pendiente** (paso 3): se crea en la consola de Google Cloud |
+
+- `WEBHOOK_SIGNING_SECRET` está en Vercel como variable legible: ábrela en Settings → Environment Variables para copiarla al worker de EasyPanel. Las otras dos son de tipo *sensitive* y no se pueden leer; si las necesitas en otro sitio, genera unas nuevas y sustitúyelas.
+- Las vistas previas de Vercel exigen sesión de Vercel (Deployment Protection): solo las ve el equipo.
 - El repositorio es **público** y su única rama es `claude/wizardly-turing-9103dc`. No contiene secretos.
 
 ## 0. Antes de empezar
@@ -125,6 +135,16 @@ No actives `ALLOW_DEMO_LOGIN` en producción.
 ## 5. n8n
 
 Instancia: `https://afroditas-n8n.7dklrk.easypanel.host`
+
+**Vía rápida (ya ejecutada el 2026-12-05; repítela cuando cambie un flujo o el secreto):**
+
+```bash
+N8N_BASE_URL=https://afroditas-n8n.7dklrk.easypanel.host N8N_API_KEY=… WEBHOOK_SIGNING_SECRET=… npm run n8n:deploy -- --verify
+```
+
+Con `APP_URL=https://tu-dominio` publica también el flujo de salud. Detalle en `n8n/README.md`.
+
+**A mano, si prefieres el panel:**
 
 1. **Credentials → Add credential → JWT Auth.** Key Type: Passphrase · Secret: `WEBHOOK_SIGNING_SECRET` · Algorithm: HS256. Nombre: «AFRODITAS · firma de webhooks».
 2. **Importa los dos flujos.** En un flujo vacío, menú ⋯ → *Import from URL*:

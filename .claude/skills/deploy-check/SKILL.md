@@ -15,6 +15,7 @@ Entrada: la URL del despliegue. Empieza por `APP_URL=<url> npm run doctor`: cubr
 6. **Integraciones:** entra como administración y revisa `/admin`: qué está conectada, en simulación o deshabilitada, y si coincide con lo esperado.
 7. **Eventos:** en la base, `SELECT status, count(*) FROM events_outbox GROUP BY 1`. Filas `dead` o `failed` que crecen indican que n8n no recibe o que el secreto no coincide.
 8. **Humo de E2E** solo en vista previa con datos ficticios (`ALLOW_DEMO_LOGIN=true` y seed): `BASE_URL=<url> npm run e2e`. Nunca contra producción: crea datos.
-9. **Google:** inicia sesión con una cuenta de prueba y confirma que llega a `/bienvenida`.
+9. **n8n:** `npm run n8n:deploy -- --verify` (con `--relay` desde una sesión en la nube) debe dar 6 PASS. Si el evento firmado da 403, el secreto de n8n no es el de Vercel.
+10. **Google:** inicia sesión con una cuenta de prueba y confirma que llega a `/bienvenida`.
 
 Informe: tabla de comprobaciones con resultado y evidencia (código HTTP, valor de cabecera, recuento). Lo que no se pudo comprobar, dilo.

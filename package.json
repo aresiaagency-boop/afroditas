@@ -17,7 +17,8 @@
     "db:seed-demo": "node --conditions=react-server scripts/seed-demo.mjs",
     "vercel-build": "node scripts/migrate.mjs --if-enabled && next build",
     "doctor": "node scripts/doctor.mjs",
-    "secrets": "node scripts/gen-secrets.mjs"
+    "secrets": "node scripts/gen-secrets.mjs",
+    "n8n:deploy": "node scripts/n8n-deploy.mjs"
   },
   "engines": {
     "node": ">=20.9"
