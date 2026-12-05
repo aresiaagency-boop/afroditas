@@ -1,4 +1,4 @@
-/* Portada viva: la diosa de chispas ocupa todo el ancho; el texto va sobre la mitad oscura. */
+/* Portada viva: la diosa de chispas a la derecha y el texto a la izquierda; en estrecho, la diosa arriba. */
 .hero {
   position: relative;
   isolation: isolate;
@@ -9,32 +9,41 @@
   overflow: hidden;
 }
 
+/* --anchor: punto horizontal del escenario (0 a 100) donde cae el centro de la diosa. El motor usa el mismo valor. */
 .stage {
+  --anchor: 72;
   position: absolute;
   inset: 0;
   z-index: -1;
-  /* El escenario se funde con el fondo de la página por todos los lados: sin bordes de rectángulo. */
-  -webkit-mask-image: radial-gradient(ellipse 58% 80% at 68% 50%, #000 52%, transparent 100%);
-  mask-image: radial-gradient(ellipse 58% 80% at 68% 50%, #000 52%, transparent 100%);
+  overflow: hidden;
+  container-type: size;
 }
 
 .poster,
 .sparks {
   position: absolute;
-  inset: 0;
+  top: 0;
+  transition: opacity 0.9s ease;
+}
+
+/* La imagen fija se encaja a la altura, con el centro de la figura (68 % de su ancho) en el ancla. */
+.poster {
+  left: calc(var(--anchor) * 1cqw - 0.68 * 100cqh * 16 / 9);
+  width: calc(100cqh * 16 / 9);
+  max-width: none;
+  height: 100cqh;
+  -webkit-mask-image: radial-gradient(circle closest-side at 68% 50%, #000 70%, transparent 100%);
+  mask-image: radial-gradient(circle closest-side at 68% 50%, #000 70%, transparent 100%);
+}
+
+/* Las chispas se apagan al alejarse de la diosa: no pisan el texto ni dibujan un rectángulo contra el fondo. */
+.sparks {
+  left: 0;
   width: 100%;
   height: 100%;
-}
-
-.poster {
-  object-fit: cover;
-  object-position: 100% 50%;
-  transition: opacity 0.9s ease;
-}
-
-.sparks {
   opacity: 0;
-  transition: opacity 0.9s ease;
+  -webkit-mask-image: radial-gradient(circle at calc(var(--anchor) * 1%) 50%, #000 42cqh, transparent 62cqh);
+  mask-image: radial-gradient(circle at calc(var(--anchor) * 1%) 50%, #000 42cqh, transparent 62cqh);
 }
 
 /* El vídeo solo alimenta a las chispas: nunca se ve directamente. */
@@ -54,14 +63,6 @@
   opacity: 1;
 }
 
-/* Velo: garantiza el contraste del texto sobre cualquier fotograma. */
-.veil {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, #100710 0%, rgb(16 7 16 / 0.9) 32%, rgb(16 7 16 / 0) 56%);
-  pointer-events: none;
-}
-
 .copy {
   box-sizing: border-box;
   width: 100%;
@@ -71,7 +72,7 @@
 }
 
 .copy > * {
-  max-width: 33rem;
+  max-width: 30rem;
 }
 
 .pause {
@@ -94,8 +95,8 @@
   background: rgb(255 20 147 / 0.3);
 }
 
-/* Móvil: la diosa arriba, centrada; el texto debajo. */
-@media (max-width: 63.99rem) {
+/* Por debajo de 80rem no caben lado a lado: la diosa arriba, centrada; el texto debajo. */
+@media (max-width: 79.99rem) {
   .hero {
     display: block;
     min-height: 0;
@@ -103,26 +104,26 @@
   }
 
   .stage {
+    --anchor: 50;
     position: relative;
     inset: auto;
     z-index: 0;
     width: 100%;
     aspect-ratio: 1 / 1;
-    max-height: 62svh;
-    -webkit-mask-image: radial-gradient(ellipse 72% 72% at 50% 50%, #000 56%, transparent 100%);
-    mask-image: radial-gradient(ellipse 72% 72% at 50% 50%, #000 56%, transparent 100%);
+    max-height: 56svh;
   }
 
-  .poster {
-    object-position: 91% 50%;
-  }
-
-  .veil {
-    display: none;
+  .sparks {
+    -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 40cqh, transparent 56cqh);
+    mask-image: radial-gradient(circle at 50% 50%, #000 40cqh, transparent 56cqh);
   }
 
   .copy {
     padding: 0.5rem 1.25rem 3rem;
+  }
+
+  .copy > * {
+    max-width: 36rem;
   }
 
   .pause {
@@ -134,12 +135,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .sparks {
-    display: none;
-  }
-}
-
-@media (forced-colors: active) {
-  .veil {
     display: none;
   }
 }

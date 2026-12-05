@@ -27,6 +27,7 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 - La portada (`GoddessHero` + `spark-engine.ts`) funciona en `next start`: el vídeo WebM alimenta ~37.000 chispas en un canvas 2D a 55–60 fps en Chromium sin GPU, a 1440 y 390 px. E2E 39/39 y 50 capturas sin errores de consola, HTTP ni desbordes con la portada integrada.
 - **El Chromium de Playwright de este contenedor no decodifica MP4 H.264** (se queda colgado esperando el vídeo). Sí decodifica WebM/VP9. Por eso el hero sirve primero `diosa.webm`; para revisar un MP4, extrae fotogramas con `ffmpeg` (filtro `tile`).
 - Las capturas van con `reducedMotion: "reduce"`: de la portada solo verían el póster. `scripts/screenshots.mjs` añade al final dos capturas con movimiento (`anon_portada-viva-portal-*` y `-diosa-*`).
+- Verifier independiente (2026-12-05): con movimiento reducido no se pide ni el WebM ni el MP4; pausa, reanudación, foco con teclado, clic que deshace y rehace, y pausa fuera de pantalla funcionan; contraste del párrafo del hero ≈ 9,4:1 y del botón rosa ≈ 6,7:1. En Chromium sin GPU midió 32 fps a 1440 px y 60 a 390 px. No probados: ahorro de datos, Safari, Firefox, móviles reales.
 - En capturas `fullPage`, la barra flotante y el fondo fijo aparecen «a media página»: es del método de captura, no un defecto.
 - Higgsfield por MCP, plan *starter*: `seedance_2_5` exige plan Plus; se usa `seedance_2_0` con `mode: "fast"` (720p, 4–15 s, `start_image`, `generate_audio: false`): 6 s = 15 créditos, 10 s ≈ 25. Imágenes con `gpt_image_2_6`. Subida: `media_upload` → `curl` PUT → `media_confirm`. `jobs_wait` espera 15 s como máximo por llamada.
 - Hosts que hubo que permitir en el entorno para Higgsfield: `upload.higgsfield.ai`, `d2ol7oe51mr4n9.cloudfront.net` (subidas) y `d8j0ntlcm91z4.cloudfront.net` (resultados).
@@ -78,6 +79,8 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 - E2E sobre una base ya usada: falsos positivos y negativos. Siempre servidor recién arrancado o `TRUNCATE` + reseed + `redis flushall`.
 - La puerta de edad se pinta tras hidratar: `isVisible()` inmediato falla en frío; usar `waitFor`.
 - Escenario del hero con degradados a `#100710` en los bordes: se veía un rectángulo, porque el fondo de la página no es de un solo color. Solución: máscara radial (`mask-image`) sobre el escenario.
+- Hero encajado «cubriendo» el escenario (`cover`): a 1024 px el portal quedaba detrás del texto y a 1920 px crecía hasta pisarlo (lo encontró el Verifier). Solución: encajar siempre a la altura, ancla horizontal (`--anchor`/`anchorX`), máscara circular en las chispas y diseño apilado por debajo de 80 rem. Comprobado a 390, 768, 1024, 1280, 1440 y 1920.
+- Para capturar un instante del hero no sirve pausar el vídeo y mover `currentTime`: el motor solo lee fotogramas mientras el vídeo se reproduce. Espera con `waitForFunction` a que `currentTime` llegue.
 - `canvas` leyendo un vídeo desde `file://`: el lienzo queda «manchado» y `getImageData` falla. Las pruebas del motor necesitan un servidor HTTP del mismo origen.
 - Un subagente no debe editar `CLAUDE.md` ni `.claude/` por encargo de otro agente: el Maker lo dejó como parche y lo aplicó la sesión principal porque documenta decisiones que pidió la dueña.
 

@@ -38,7 +38,8 @@ export function GoddessHero({ children }: { children: ReactNode }) {
       size: 2,
       underlay: 0.5,
       scale: narrow ? Math.min(window.devicePixelRatio || 1, 2) : 1,
-      centerY: 0.5,
+      // El mismo valor que `--anchor` en la hoja de estilos: a la derecha en ancho, centrada en estrecho.
+      anchorX: () => (window.matchMedia("(min-width: 80rem)").matches ? 0.72 : 0.5),
     });
     if (!handle) return;
     engine.current = handle;
@@ -147,7 +148,6 @@ export function GoddessHero({ children }: { children: ReactNode }) {
           <source src="/hero/diosa.mp4" type="video/mp4" />
         </video>
         <canvas ref={canvas} className={s.sparks} aria-hidden="true" />
-        <span className={s.veil} aria-hidden="true" />
       </div>
       <div className={s.copy}>{children}</div>
       {live && (

@@ -29,7 +29,7 @@ export default async function Landing() {
             <br />
             Red social · solo adultos
           </p>
-          <h1 className="display mt-5 text-[clamp(3.1rem,8.4vw,6.6rem)]">
+          <h1 className="display mt-5 text-[clamp(3.1rem,8.4vw,5.8rem)]">
             El deseo
             <br />
             tiene <span className="display-italic plasma-text">perfil</span>.

@@ -90,8 +90,10 @@ Es la única animación de página entera: no se repite en ninguna otra pantalla
   hace lo mismo. Botón visible «Pausar animación».
 - Con `prefers-reduced-motion` o «ahorro de datos» no se descarga el vídeo: queda `public/hero/diosa.jpg`. Fuera de
   pantalla, el motor se detiene.
-- El escenario lleva una máscara radial para fundirse con el fondo de la página; el texto va sobre un velo oscuro a la izquierda.
-  Por debajo de 64 rem la diosa va arriba, en un cuadrado, y el texto debajo.
+- La figura se encaja a la altura del escenario, nunca a su ancho: en pantallas anchas no crece. Su centro cae en el ancla
+  (`--anchor` en la hoja de estilos y `anchorX` en el motor, el mismo valor: 72 % en ancho, 50 % en estrecho).
+- Las chispas se apagan con una máscara circular alrededor de la diosa: no pisan el texto ni dibujan un rectángulo contra el fondo.
+  Por debajo de 80 rem no caben lado a lado: la diosa va arriba y el texto debajo.
 - Para cambiar la escena: sustituye los tres archivos de `public/hero/` (mismo encuadre: figura centrada al 68 % del ancho)
   y ajusta `REFORM_FROM`, el segundo del vídeo en que empieza a formarse.
 

@@ -18,8 +18,10 @@ export interface SparkOptions {
   bloom?: number;
   /** Luminosidad mínima (0 a 255) para que un punto de la fuente encienda su chispa. */
   threshold?: number;
-  /** Punto horizontal de la fuente (0 a 1) que se mantiene a la vista cuando hay que recortarla. */
+  /** Punto horizontal de la fuente (0 a 1) donde está el centro de la figura. */
   focusX?: number;
+  /** En qué punto horizontal del lienzo (0 a 1) cae ese centro. Una función permite que cambie con el diseño. */
+  anchorX?: number | (() => number);
   /** Centro vertical del portal, de 0 a 1 del lienzo. */
   centerY?: number;
   /** Píxeles del lienzo por cada píxel CSS. */
@@ -42,7 +44,7 @@ export interface SparkHandle {
 const TAU = Math.PI * 2;
 
 export function mountSparks(canvas: HTMLCanvasElement, source: SparkSource, options: SparkOptions = {}): SparkHandle | null {
-  const o = { step: 4, size: 2, underlay: 0.46, bloom: 0.55, threshold: 34, focusX: 0.68, centerY: 0.5, scale: 1, ...options };
+  const o = { step: 4, size: 2, underlay: 0.46, bloom: 0.55, threshold: 34, focusX: 0.68, anchorX: 0.5, centerY: 0.5, scale: 1, ...options };
   const ctx = canvas.getContext("2d");
   const sample = document.createElement("canvas");
   const sctx = sample.getContext("2d", { willReadFrequently: true });
@@ -57,6 +59,7 @@ export function mountSparks(canvas: HTMLCanvasElement, source: SparkSource, opti
   let n = 0;
   let cx = 0;
   let cy = 0;
+  let anchor = 0.5;
   let hx = new Float32Array(0);
   let hy = hx;
   let x = hx;
@@ -82,18 +85,16 @@ export function mountSparks(canvas: HTMLCanvasElement, source: SparkSource, opti
     return isVideo ? [source.videoWidth, source.videoHeight] : [source.naturalWidth, source.naturalHeight];
   }
 
-  /** Encaja la fuente cubriendo la rejilla de muestreo y dice dónde cae el centro del portal. */
+  /**
+   * Encaja la fuente a la altura de la rejilla de muestreo y lleva el centro de la figura al ancla.
+   * No la estira para cubrir el ancho: en pantallas anchas la figura no crece, y lo que sobra queda vacío.
+   */
   function fit(): { dx: number; dy: number; dw: number; dh: number } | null {
     const [w, h] = sourceSize();
     if (!w || !h || !sw || !sh) return null;
-    const k = Math.max(sw / w, sh / h);
+    const k = sh / h;
     const dw = w * k;
-    const dh = h * k;
-    const dx = Math.min(0, Math.max(sw - dw, 0.5 * sw - o.focusX * dw));
-    const dy = (sh - dh) / 2;
-    cx = ((o.focusX * dw + dx) / sw) * W;
-    cy = o.centerY * H;
-    return { dx, dy, dw, dh };
+    return { dx: anchor * sw - o.focusX * dw, dy: 0, dw, dh: sh };
   }
 
   function layout(): void {
@@ -116,9 +117,9 @@ export function mountSparks(canvas: HTMLCanvasElement, source: SparkSource, opti
     speed = new Float32Array(n);
     orbit = new Float32Array(n);
     cell = new Int32Array(n);
-    cx = o.focusX * W;
+    anchor = typeof o.anchorX === "function" ? o.anchorX() : o.anchorX;
+    cx = anchor * W;
     cy = o.centerY * H;
-    fit();
     let i = 0;
     for (let r = 0; r < sh; r++) {
       for (let c = 0; c < sw; c++) {
