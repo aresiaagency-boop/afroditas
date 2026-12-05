@@ -8,7 +8,7 @@ import { q1 } from "@/lib/db";
 
 export const metadata: Metadata = { title: "Ajustes" };
 
-const ROLE = { admin: "Administración", professional: "Profesional", member: "Miembro" } as const;
+const ROLE = { admin: "Administración", professional: "Amante", member: "Amado" } as const;
 
 export default async function SettingsPage() {
   const viewer = await requireViewer();

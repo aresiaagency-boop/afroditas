@@ -27,6 +27,14 @@ const NOT_BLOCKED = `NOT EXISTS (SELECT 1 FROM blocks b
   WHERE (b.blocker_id = $1::uuid AND b.blocked_id = p.author_id)
      OR (b.blocker_id = p.author_id AND b.blocked_id = $1::uuid))`;
 
+/**
+ * Una Amante no es visible para terceros hasta que moderación verifica su edad.
+ * Ella misma y administración sí la ven. Google no acredita la mayoría de edad.
+ */
+const listed = (userCol: string, viewerParam: string) => `NOT EXISTS (SELECT 1 FROM users lu
+  WHERE lu.id = ${userCol} AND lu.role = 'professional' AND lu.age_verified_at IS NULL AND lu.id <> ${viewerParam}::uuid
+    AND NOT EXISTS (SELECT 1 FROM users la WHERE la.id = ${viewerParam}::uuid AND la.role = 'admin'))`;
+
 function toPost(r: PostRow): FeedPost {
   return {
     id: r.id,
@@ -51,7 +59,7 @@ export async function getFeed(viewer: { id: string; role: string }, rawCursor?: 
   const rows = await q<PostRow>(
     `SELECT ${POST_SELECT}
        FROM posts p JOIN profiles pr ON pr.user_id = p.author_id
-      WHERE p.status = 'published' AND p.kind IN ('photo','reel') AND ${NOT_BLOCKED}
+      WHERE p.status = 'published' AND p.kind IN ('photo','reel') AND ${NOT_BLOCKED} AND ${listed("p.author_id", "$1")}
         AND ($3::timestamptz IS NULL OR (p.created_at, p.id) < ($3::timestamptz, $4::uuid))
       ORDER BY p.created_at DESC, p.id DESC
       LIMIT $5::int`,
@@ -69,7 +77,7 @@ export async function getStories(viewerId: string) {
   return q<{ id: string; alias: string; display_name: string; caption: string; media_seed: string }>(
     `SELECT DISTINCT ON (p.author_id) p.id, pr.alias, pr.display_name, p.caption, p.media_seed
        FROM posts p JOIN profiles pr ON pr.user_id = p.author_id
-      WHERE p.kind = 'story' AND p.status = 'published' AND p.expires_at > now() AND ${NOT_BLOCKED}
+      WHERE p.kind = 'story' AND p.status = 'published' AND p.expires_at > now() AND ${NOT_BLOCKED} AND ${listed("p.author_id", "$1")}
       ORDER BY p.author_id, p.created_at DESC`,
     [viewerId],
   );
@@ -132,7 +140,7 @@ export async function searchProfessionals(viewerId: string, opts: { q?: string; 
   const rows = await q<ProfileRow>(
     `SELECT ${PROFILE_SELECT}
        FROM profiles pr JOIN users u ON u.id = pr.user_id
-      WHERE u.role = 'professional' AND u.status = 'active'
+      WHERE u.role = 'professional' AND u.status = 'active' AND ${listed("pr.user_id", "$1")}
         AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $1::uuid AND b.blocked_id = pr.user_id) OR (b.blocker_id = pr.user_id AND b.blocked_id = $1::uuid))
         AND ($2::text = '' OR lower(pr.alias) LIKE $3 OR lower(pr.display_name) LIKE $3 OR lower(pr.city) LIKE $3
              OR EXISTS (SELECT 1 FROM unnest(pr.tags) t WHERE lower(t) LIKE $3))
@@ -155,7 +163,7 @@ export async function getProfileByAlias(alias: string, viewerId: string) {
             EXISTS (SELECT 1 FROM subscriptions s WHERE s.member_id = $2::uuid AND s.pro_id = pr.user_id AND s.status = 'active') AS is_subscribed,
             EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $2::uuid AND b.blocked_id = pr.user_id) OR (b.blocker_id = pr.user_id AND b.blocked_id = $2::uuid)) AS blocked
        FROM profiles pr JOIN users u ON u.id = pr.user_id
-      WHERE pr.alias = $1 AND u.status = 'active'`,
+      WHERE pr.alias = $1 AND u.status = 'active' AND ${listed("pr.user_id", "$2")}`,
     [alias.toLowerCase(), viewerId],
   );
   if (!row || row.blocked) return null;

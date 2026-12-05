@@ -95,7 +95,7 @@ export async function completeGoogleLogin(opts: { origin: string; code: string; 
   const role = email && env.adminEmails.includes(email.toLowerCase()) ? "admin" : "member";
   const user = await q1<{ id: string }>(`INSERT INTO users (google_sub, email, role) VALUES ($1, $2, $3) RETURNING id`, [claims.sub, email, role]);
   const aliasBase = `afro_${b64url(randomBytes(5)).toLowerCase().replace(/[^a-z0-9]/g, "x")}`;
-  await q(`INSERT INTO profiles (user_id, alias, display_name, is_private) VALUES ($1::uuid, $2, $3, true)`, [user!.id, aliasBase, "Nuevo miembro"]);
+  await q(`INSERT INTO profiles (user_id, alias, display_name, is_private) VALUES ($1::uuid, $2, $3, true)`, [user!.id, aliasBase, "Nueva cuenta"]);
   await q(`INSERT INTO consents (user_id, kind) VALUES ($1::uuid, 'terms')`, [user!.id]);
   await emitEvent("ACCOUNT_CREATED", user!.id, { role });
   return { userId: user!.id };

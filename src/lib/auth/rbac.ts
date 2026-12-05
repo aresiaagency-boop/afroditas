@@ -14,6 +14,12 @@ export const PERMISSIONS = {
   "report.create": ["member", "professional", "admin"],
   "moderation.act": ["admin"],
   "admin.view": ["admin"],
+  "experience.choose": ["member", "professional"],
+  "flame.light": ["member"],
+  "flame.answer": ["professional"],
+  "encounter.create": ["professional"],
+  "encounter.note": ["member", "professional"],
+  "vault.manage": ["professional"],
 } as const satisfies Record<string, readonly Role[]>;
 
 export type Permission = keyof typeof PERMISSIONS;

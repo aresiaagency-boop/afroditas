@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "AFRODITAS · Red social para adultos", template: "%s · AFRODITAS" },
-  description: "Red social privada para adultos: perfiles de escorts independientes, contenido erótico y mensajes directos.",
+  description: "Red social privada para adultos: Amantes independientes, 33 experiencias eróticas y de compañía, y Amados que coinciden con ellas.",
   robots: { index: false, follow: false },
   other: { rating: "RTA-5042-1996-1400-1577-RTA" },
   appleWebApp: { capable: true, title: "AFRODITAS", statusBarStyle: "black-translucent" },

@@ -18,7 +18,7 @@ const REASON: Record<string, string> = {
   other: "Otro motivo",
 };
 const TARGET: Record<string, string> = { post: "Publicación", comment: "Comentario", profile: "Perfil", message: "Mensaje" };
-const ROLE: Record<string, string> = { admin: "Administración", professional: "Profesional", member: "Miembro" };
+const ROLE: Record<string, string> = { admin: "Administración", professional: "Amante", member: "Amado" };
 const URGENT = new Set(["minor_suspected", "coercion", "non_consensual"]);
 const STATE_TONE = { conectada: "ok", simulación: "warn", deshabilitada: undefined } as const;
 
@@ -38,8 +38,8 @@ export default async function AdminPage() {
 
       <DiamondDashboard className="mt-6">
         <DiamondStat className="md:col-span-3" label="Denuncias abiertas" value={counts?.open_reports ?? 0} detail="Las graves van primero" live={(counts?.open_reports ?? 0) > 0} />
-        <DiamondStat className="md:col-span-3" label="Profesionales" value={counts?.pros ?? 0} detail={`${counts?.unverified ?? 0} sin verificar`} />
-        <DiamondStat className="md:col-span-3" label="Miembros" value={counts?.members ?? 0} detail={`${counts?.posts ?? 0} publicaciones activas`} />
+        <DiamondStat className="md:col-span-3" label="Amantes" value={counts?.pros ?? 0} detail={`${counts?.unverified ?? 0} sin verificar`} />
+        <DiamondStat className="md:col-span-3" label="Amados" value={counts?.members ?? 0} detail={`${counts?.posts ?? 0} publicaciones activas`} />
         <DiamondStat className="md:col-span-3" label="IA este mes" value={ai?.calls ?? 0} detail={`${ai?.tokens ?? 0} tokens · ${((ai?.cost ?? 0) / 1_000_000).toFixed(2)} USD`} />
 
         <DiamondCard className="p-5 md:col-span-6 lg:col-span-7" aria-labelledby="mod-h" plasma={open.length ? "live" : "quiet"}>

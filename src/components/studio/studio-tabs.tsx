@@ -7,6 +7,7 @@ const TABS = [
   ["/studio", "Mission Control"],
   ["/studio/agentes", "Agentes de IA"],
   ["/studio/contenido", "Contenido"],
+  ["/studio/reservado", "Reservado"],
   ["/studio/conexiones", "Redes conectadas"],
 ] as const;
 

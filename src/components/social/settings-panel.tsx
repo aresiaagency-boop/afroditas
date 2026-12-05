@@ -17,7 +17,7 @@ export function SettingsPanel({ isPrivate, canBePrivate }: { isPrivate: boolean;
         <div className="mt-2">
           <PlasmaToggle
             label="Cuenta privada"
-            description={canBePrivate ? "Otras personas solo verán tu alias y tu avatar." : "Los perfiles profesionales son públicos para poder aparecer en Explorar."}
+            description={canBePrivate ? "Otras personas solo verán tu alias y tu avatar." : "Los perfiles de Amante son públicos para poder aparecer en Explorar."}
             checked={priv}
             disabled={pending || !canBePrivate}
             onChange={(next) => {

@@ -31,7 +31,8 @@ async function session(role) {
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
   await page.goto(BASE);
-  check("puerta de mayoría de edad visible sin cookie", await page.getByRole("heading", { name: "Solo para adultos" }).isVisible());
+  const gate = await page.getByRole("heading", { name: "Solo para adultos" }).waitFor({ timeout: 10000 }).then(() => true, () => false);
+  check("puerta de mayoría de edad visible sin cookie", gate);
   await page.getByRole("button", { name: "Tengo 18 años o más" }).click();
   await page.getByRole("heading", { name: "Solo para adultos" }).waitFor({ state: "hidden" });
   check("la puerta se cierra al declarar mayoría de edad", true);
@@ -46,7 +47,7 @@ async function session(role) {
   await ctx.close();
 }
 
-// ── Miembro ──────────────────────────────────────────────────
+// ── Amado (rol member) ──────────────────────────────────────────────────
 {
   const { ctx, page } = await session("member");
   const first = page.locator("article").first();
@@ -75,11 +76,11 @@ async function session(role) {
   check("«Cargar más» añade publicaciones por cursor", true, `${count} → ${await page.locator("article").count()}`);
 
   const studio = await page.goto(`${BASE}/studio`);
-  check("un miembro no entra al Studio", studio.url().includes("/feed"));
+  check("un Amado no entra al Studio", studio.url().includes("/feed"));
   const live = await ctx.request.get(`${BASE}/api/studio/live`);
-  check("API de Mission Control niega a un miembro (403)", live.status() === 403, `HTTP ${live.status()}`);
+  check("API de Mission Control niega a un Amado (403)", live.status() === 403, `HTTP ${live.status()}`);
   const admin = await page.goto(`${BASE}/admin`);
-  check("un miembro no entra a Administración", admin.url().includes("/feed"));
+  check("un Amado no entra a Administración", admin.url().includes("/feed"));
   const foreign = await page.goto(`${BASE}/mensajes/00000000-0000-4000-8000-000000004001`);
   check("conversación ajena devuelve 404", foreign.status() === 404, `HTTP ${foreign.status()}`);
 
@@ -88,7 +89,7 @@ async function session(role) {
   await page.getByLabel("Mensaje para ella").fill("Hola Isis, me gustaría repetir el ritual la semana que viene.");
   await page.getByRole("button", { name: "Enviar solicitud" }).click();
   await page.getByText("Solicitud enviada").waitFor();
-  check("solicitud de cita enviada a la profesional", true);
+  check("solicitud de cita enviada a la Amante", true);
 
   await page.goto(`${BASE}/perfil/valeria.noir`);
   await page.getByRole("button", { name: "Enviar mensaje" }).click();
@@ -97,21 +98,48 @@ async function session(role) {
   await page.getByRole("button", { name: "Enviar", exact: true }).click();
   await page.getByText(`Confirmo el viernes a las 21:00. ${RUN}`).waitFor();
   check("mensaje directo enviado", true);
+
+  // Las 33: elegir, leer el relato, ver coincidencias y encender una llama.
+  await page.goto(`${BASE}/afinidades`);
+  const wish = page.locator('button[aria-label^="Deseo "]').first();
+  const wished = await wish.getAttribute("aria-pressed");
+  await wish.click();
+  await page.waitForFunction((w) => document.querySelector('button[aria-label^="Deseo "]')?.getAttribute("aria-pressed") !== w, wished);
+  check("el Amado marca y desmarca una de las 33", true);
+  await wish.click();
+  await page.waitForFunction((w) => document.querySelector('button[aria-label^="Deseo "]')?.getAttribute("aria-pressed") === w, wished);
+  await page.getByRole("button", { name: /Relato/ }).first().click();
+  await page.getByText("Relato para ti").first().waitFor();
+  check("el Amado recibe el relato y no la guía", (await page.getByText("Guía para ti").count()) === 0);
+  check("se muestran las 33 a la vez", (await page.locator('button[aria-label^="Deseo "]').count()) === 33);
+
+  await page.goto(`${BASE}/perfil/valeria.noir`);
+  const sky = page.locator('[role="img"][aria-label$="coincidencias de 33"]').first();
+  const beating = await sky.locator('.ld-gem[data-state="shared"]').count();
+  const gems = await sky.locator(".ld-gem").count();
+  check("en el perfil laten las coincidencias sobre las 33", gems === 33 && beating > 0, `${beating} de ${gems} laten`);
+  await page.getByRole("button", { name: "Encender llama" }).click();
+  await page.getByRole("button", { name: /Llama encendida/ }).waitFor();
+  check("el Amado enciende una llama", true);
   await ctx.close();
 }
 
-// ── Profesional ──────────────────────────────────────────────
+// ── Amante (rol professional) ──────────────────────────────────────────────
 {
   const { ctx, page } = await session("professional");
   await page.getByRole("heading", { name: /Mission/ }).waitFor();
   await page.getByText(`Confirmo el viernes a las 21:00. ${RUN}`).first().waitFor({ timeout: 15000 });
-  check("Mission Control muestra el mensaje nuevo del miembro", true);
+  check("Mission Control muestra el mensaje nuevo del Amado", true);
+  check("Mission Control arranca plegado: solo Mensajes abierto", (await page.locator("details.ld-fold[open]").count()) === 1);
+
+  await page.locator("summary", { hasText: "Solicitudes de contacto" }).click();
 
   const reqCard = page.locator("li", { hasText: "Nico" }).filter({ has: page.getByRole("button", { name: "Aceptar y hablar" }) });
   await reqCard.getByRole("button", { name: "Aceptar y hablar" }).click();
   await page.getByText("Conversación abierta con Nico").waitFor();
   check("aceptar una solicitud abre la conversación", true);
 
+  await page.locator("summary", { hasText: "Agenda" }).click();
   await page.getByRole("button", { name: "Añadir cita" }).click();
   await page.getByLabel("Título").fill(`Cena · prueba ${RUN}`);
   const start = new Date(Date.now() + 20 * 86400000);
@@ -151,7 +179,48 @@ async function session(role) {
   await page.getByLabel("Nueva publicación").fill(`Publicación de prueba ${RUN}: vuelvo el jueves.`);
   await page.getByRole("button", { name: "Publicar" }).click();
   await page.locator("article", { hasText: `Publicación de prueba ${RUN}` }).waitFor();
-  check("la profesional publica y aparece en el feed", true);
+  check("la Amante publica y aparece en el feed", true);
+
+  // Llamas: corresponder abre la conversación; Hermes propone chispas y no envía nada solo.
+  await page.goto(`${BASE}/llamas`);
+  await page.locator("li", { hasText: "Adrián" }).getByRole("button", { name: "Corresponder" }).click();
+  await page.waitForURL(/\/mensajes\//);
+  check("corresponder una llama hace match y abre la conversación", true);
+  const sent = await page.locator("li.justify-end").count();
+  await page.getByRole("button", { name: "Pedir una chispa a Hermes" }).click();
+  const sparks = page.getByRole("group", { name: "Chispas sugeridas por Hermes" });
+  await sparks.waitFor();
+  await sparks.getByRole("button").first().click();
+  const draft = await page.getByLabel(/Mensaje para/).inputValue();
+  check("una chispa rellena el borrador y no se envía sola", draft.length > 20 && (await page.locator("li.justify-end").count()) === sent, `«${draft.slice(0, 50)}…»`);
+
+  await page.goto(`${BASE}/afinidades`);
+  await page.getByRole("button", { name: /Guía/ }).first().click();
+  await page.getByText("Guía para ti").first().waitFor();
+  check("la Amante recibe la guía y no el relato", (await page.getByText("Relato para ti").count()) === 0);
+
+  // Reservado: ella da permiso a un match y él lo ve en su perfil.
+  await page.goto(`${BASE}/studio/reservado`);
+  const piece = page.locator("details.ld-fold", { hasText: "Ensayo de las siete puertas" });
+  await piece.locator("summary").click();
+  await piece.getByLabel("A quién").selectOption({ label: "Adrián" });
+  await piece.getByRole("button", { name: "Dar permiso" }).click();
+  await page.getByText("Permiso concedido").waitFor();
+  check("la Amante da permiso sobre una pieza del reservado", true);
+  await ctx.close();
+}
+
+// ── El Amado ve lo que le han abierto ────────────────────────
+{
+  const { ctx, page } = await session("member");
+  await page.goto(`${BASE}/perfil/valeria.noir`);
+  await page.locator("summary", { hasText: "Reservado para ti" }).click();
+  await page.getByText("Ensayo de las siete puertas").waitFor();
+  check("el Amado ve la pieza que ella le abrió", true);
+  check("y no ve las que no le abrió", (await page.getByText("Sesión del espejo").count()) === 0);
+  await page.goto(`${BASE}/llamas`);
+  await page.locator("li", { hasText: "Valeria Noir" }).getByRole("link", { name: /Match/ }).first().waitFor();
+  check("el match aparece en las llamas del Amado", true);
   await ctx.close();
 }
 

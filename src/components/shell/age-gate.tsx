@@ -21,7 +21,7 @@ export function AgeGate({ open }: { open: boolean }) {
         </p>
       </div>
       <p className="text-[var(--ink-soft)]">
-        AFRODITAS muestra contenido erótico y sexual explícito, y perfiles de profesionales del acompañamiento. Para entrar
+        AFRODITAS muestra contenido erótico y sexual explícito, y perfiles de Amantes que ofrecen experiencias eróticas y de compañía. Para entrar
         debes tener 18 años o más y ser mayor de edad en tu país.
       </p>
       <div className="mt-6 flex flex-col gap-3 sm:flex-row">

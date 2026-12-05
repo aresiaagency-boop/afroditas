@@ -739,3 +739,250 @@ dialog.ld-modal::backdrop {
     animation: none !important;
   }
 }
+
+/* ─────────────────────────────────────────────────────────────
+   Amantes y Amados · paneles plegables y latido
+   Todo se pliega: cerrada, cada sección es una línea sobria con un punto que respira.
+   Lo que coincide entre Amante y Amado late en rojo Ferrari.
+   ───────────────────────────────────────────────────────────── */
+@layer components {
+  .ld-fold {
+    --r: 1.5rem;
+    --beat: #ff1493;
+    position: relative;
+    border-radius: var(--r);
+    background: var(--glass-fill);
+    box-shadow: var(--glass-edge);
+    transition: box-shadow 0.4s var(--ease-liquid);
+  }
+  .ld-fold[open] {
+    box-shadow: var(--glass-edge), var(--depth);
+  }
+  .ld-fold[data-tone="ferrari"] {
+    --beat: #ff2800;
+  }
+  .ld-fold[data-tone="lilac"] {
+    --beat: #c8a2ff;
+  }
+  .ld-fold > summary {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    min-height: 3.5rem;
+    padding: 0.85rem 1.15rem;
+    border-radius: var(--r);
+    cursor: pointer;
+    list-style: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .ld-fold > summary::-webkit-details-marker {
+    display: none;
+  }
+  .ld-fold > summary:hover .ld-fold-title {
+    color: #fff;
+  }
+  .ld-fold-title {
+    display: block;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: var(--ink);
+  }
+  .ld-fold-hint {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.8rem;
+    color: var(--ink-soft);
+  }
+  .ld-fold-value {
+    flex: none;
+    font-size: 0.95rem;
+    white-space: nowrap;
+    color: var(--ink);
+  }
+  .ld-fold-chev {
+    flex: none;
+    width: 1.1rem;
+    height: 1.1rem;
+    color: var(--ink-faint);
+    transition: transform 0.4s var(--ease-liquid);
+  }
+  .ld-fold[open] > summary .ld-fold-chev {
+    transform: rotate(180deg);
+  }
+  .ld-fold-body {
+    padding: 0.15rem 1.15rem 1.2rem;
+  }
+  .ld-fold[open] > .ld-fold-body {
+    animation: ld-fold-in 0.45s var(--ease-liquid) both;
+  }
+  @keyframes ld-fold-in {
+    from {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+  }
+
+  /* El punto que respira en cada cabecera: presencia, no alarma. */
+  .ld-beat {
+    flex: none;
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 50%;
+    background: var(--beat, #ff1493);
+    box-shadow: 0 0 0.55rem var(--beat, #ff1493);
+    animation: ld-breathe 3.2s ease-in-out infinite;
+  }
+  @keyframes ld-breathe {
+    0%,
+    100% {
+      opacity: 0.45;
+      transform: scale(0.85);
+    }
+    50% {
+      opacity: 1;
+      transform: scale(1.2);
+    }
+  }
+
+  /* Constelación de las 33: una gema por experiencia. */
+  .ld-gem {
+    flex: none;
+    width: 0.62rem;
+    height: 0.62rem;
+    border-radius: 0.16rem;
+    transform: rotate(45deg);
+    background: rgb(255 244 252 / 0.1);
+    box-shadow: inset 0 0 0 1px rgb(255 244 252 / 0.2);
+  }
+  .ld-gem[data-state="theirs"] {
+    background: rgb(200 162 255 / 0.6);
+    box-shadow: 0 0 0.45rem rgb(200 162 255 / 0.55);
+  }
+  .ld-gem[data-state="mine"] {
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px #ff1493;
+  }
+  .ld-gem[data-state="shared"] {
+    background: #ff2800;
+    box-shadow: 0 0 0.6rem 0.05rem rgb(255 40 0 / 0.85);
+    animation: ld-heartbeat 1.5s ease-in-out infinite;
+    animation-delay: calc(var(--i, 0) * -70ms);
+  }
+  @keyframes ld-heartbeat {
+    0%,
+    55%,
+    100% {
+      transform: rotate(45deg) scale(1);
+      box-shadow: 0 0 0.5rem 0 rgb(255 40 0 / 0.7);
+    }
+    12% {
+      transform: rotate(45deg) scale(1.5);
+      box-shadow: 0 0 1.15rem 0.25rem rgb(255 40 0 / 0.95);
+    }
+    24% {
+      transform: rotate(45deg) scale(1.05);
+      box-shadow: 0 0 0.55rem 0 rgb(255 40 0 / 0.7);
+    }
+    36% {
+      transform: rotate(45deg) scale(1.32);
+      box-shadow: 0 0 0.95rem 0.15rem rgb(255 40 0 / 0.88);
+    }
+  }
+
+  /* Brasa: una fila, chip o cifra que coincide. Late con el mismo pulso que su gema. */
+  .ld-ember {
+    color: #fff;
+    background: linear-gradient(120deg, rgb(255 40 0 / 0.3), rgb(255 20 147 / 0.14));
+    box-shadow:
+      inset 0 0 0 1px rgb(255 40 0 / 0.8),
+      0 0 0.9rem -0.2rem rgb(255 40 0 / 0.7);
+    animation: ld-ember-glow 1.5s ease-in-out infinite;
+  }
+  @keyframes ld-ember-glow {
+    0%,
+    55%,
+    100% {
+      box-shadow:
+        inset 0 0 0 1px rgb(255 40 0 / 0.7),
+        0 0 0.8rem -0.25rem rgb(255 40 0 / 0.6);
+    }
+    12% {
+      box-shadow:
+        inset 0 0 0 1px rgb(255 40 0 / 1),
+        0 0 1.7rem 0 rgb(255 40 0 / 0.95);
+    }
+    24% {
+      box-shadow:
+        inset 0 0 0 1px rgb(255 40 0 / 0.8),
+        0 0 0.9rem -0.2rem rgb(255 40 0 / 0.65);
+    }
+    36% {
+      box-shadow:
+        inset 0 0 0 1px rgb(255 40 0 / 0.95),
+        0 0 1.35rem -0.05rem rgb(255 40 0 / 0.85);
+    }
+  }
+
+  /* Fila de experiencia en «Las 33». */
+  .ld-xp {
+    border-radius: 1.15rem;
+    background: rgb(255 244 252 / 0.035);
+    box-shadow: inset 0 0 0 1px rgb(255 244 252 / 0.09);
+    transition:
+      background 0.35s var(--ease-liquid),
+      box-shadow 0.35s var(--ease-liquid);
+  }
+  .ld-xp[data-on="true"] {
+    background: linear-gradient(120deg, rgb(255 20 147 / 0.16), rgb(200 162 255 / 0.07));
+    box-shadow:
+      inset 0 0 0 1px rgb(255 20 147 / 0.6),
+      0 0 1.2rem -0.5rem rgb(255 20 147 / 0.7);
+  }
+  .ld-xp-toggle {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    color: var(--ink-soft);
+    background: rgb(255 244 252 / 0.06);
+    box-shadow: inset 0 0 0 1px rgb(255 244 252 / 0.2);
+    transition:
+      transform 0.3s var(--ease-liquid),
+      background 0.3s,
+      color 0.3s;
+  }
+  .ld-xp-toggle:hover {
+    transform: scale(1.06);
+    color: #fff;
+  }
+  .ld-xp-toggle[aria-pressed="true"] {
+    color: #fff;
+    background: radial-gradient(circle at 35% 30%, #ff6a4d, #ff2800 55%, #b3005e);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.45),
+      0 0 1.1rem -0.1rem rgb(255 40 0 / 0.9);
+  }
+  .ld-story::first-letter {
+    float: left;
+    padding-right: 0.5rem;
+    font-family: var(--font-display);
+    font-size: 3.1em;
+    line-height: 0.82;
+    color: #ff1493;
+  }
+}
+
+@media (forced-colors: active) {
+  .ld-gem[data-state="shared"],
+  .ld-ember {
+    outline: 2px solid Highlight;
+  }
+  .ld-gem[data-state="theirs"],
+  .ld-gem[data-state="mine"] {
+    outline: 1px solid CanvasText;
+  }
+}

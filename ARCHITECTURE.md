@@ -1,0 +1,104 @@
+# Arquitectura
+
+## Vista general
+
+```
+                 ┌──────────────────────────── Vercel ────────────────────────────┐
+ Navegador ────▶ │ Next.js App Router                                             │
+ (Amante/Amado)  │  · Server Components (lectura)   · Server Actions (escritura)  │
+                 │  · /api/feed  /api/studio/live  /api/health                    │
+                 │  · /api/auth/google  /api/events/n8n (entrada firmada)         │
+                 └───────┬───────────────┬──────────────────────┬─────────────────┘
+                         │ pg (TLS)      │ ioredis              │ POST firmado (JWT+HMAC)
+                 ┌───────▼───────────────▼──────── EasyPanel ───▼─────────────────┐
+                 │ PostgreSQL        Redis             n8n (orquestador)          │
+                 │      ▲              ▲                 │  ▲                      │
+                 │      └── worker ────┘  reintentos ────┘  └── flujo de salud    │
+                 │          (outbox + sondeo de medios)                           │
+                 └────────────────────────────────────────────────────────────────┘
+        Proveedores externos, solo desde servidor: Google OIDC · OpenAI · Higgsfield · Evolution API
+```
+
+Vercel sirve la app y nunca mantiene una función abierta esperando un proceso largo: la generación
+audiovisual se encola (`media_jobs`), el cliente sondea y el worker de EasyPanel consulta al proveedor.
+
+## Modo simulación
+
+Sin `DATABASE_URL` la app arranca con PGlite (PostgreSQL embebido en memoria), ejecuta las mismas
+migraciones de `db/migrations` y carga `src/lib/db/seed.ts`. Todo lo simulado lleva la etiqueta
+«Simulación» en la cabecera y en `/studio/conexiones`. Un solo SQL para los dos motores.
+
+## Capas
+
+| Capa | Ubicación | Regla |
+|---|---|---|
+| Rutas y páginas | `src/app` | Componentes de servidor; leen por repos |
+| Acciones | `src/app/actions.ts`, `src/app/experience-actions.ts` | `guard()` + zod + `safetyError()` |
+| Dominio | `src/lib/experiences`, `src/lib/agents` | Funciones puras, testeables sin base de datos |
+| Datos | `src/lib/repos/*` | Único lugar con SQL |
+| Seguridad | `src/lib/security/*`, `src/lib/auth/*` | Firma, cifrado, filtro, límites, RBAC |
+| Integraciones | `src/lib/integrations/*`, `src/lib/events.ts` | Adaptador real o simulación etiquetada |
+| Interfaz | `src/components/diamond`, `…/experiences`, `…/social`, `…/studio` | Sistema Liquid Diamond |
+
+## Roles y permisos
+
+`admin`, `professional` (Amante), `member` (Amado). El rol se lee de la base de datos en cada
+petición, no del token. La matriz está en `src/lib/auth/rbac.ts`. Permisos del concepto nuevo:
+
+| Permiso | Amado | Amante |
+|---|---|---|
+| `experience.choose` | sí | sí |
+| `flame.light` | sí | no |
+| `flame.answer` | no | sí |
+| `encounter.create` | no | sí |
+| `encounter.note` | sí | sí |
+| `vault.manage` | no | sí |
+
+## Modelo de datos del concepto Amantes y Amados
+
+```
+users ──< experience_choices(user_id, experience_id)        lo que ofrece / lo que desea
+users ──< flames(member_id, pro_id, created_at, matched_at)  llama del Amado; match si matched_at
+flames ⇒ conversations(pro_id, member_id)                    se abre al corresponder
+conversations ⇒ encounters(pro_id, member_id, experience_id, title, happened_on,
+                           pro_note, member_note)            memoria; cada nota la lee solo su autor
+users ──< vault_items(owner_id, kind, title, media_seed)     reservado de la Amante
+vault_items ──< vault_grants(item_id, viewer_id, starts_at, expires_at)  a quién y hasta cuándo
+```
+
+Las 33 experiencias no están en la base de datos: son contenido versionado en
+`src/lib/experiences/catalog.ts` (id estable, universo, familia, intensidad, raíz histórica, relato,
+guía, cuidados, chispa). La base guarda solo el id elegido.
+
+### Flujo de afinidad
+
+1. Tras Google, `/bienvenida`: Amante o Amado, alias, mayoría de edad y permiso para guardar elecciones íntimas.
+   Una Amante nueva queda invisible para terceros hasta que administración verifica su edad.
+2. `/afinidades`: las 33 en cuatro universos plegables. Cada una se enciende o se apaga. Al abrirla, el servidor devuelve el relato (Amado) o la guía (Amante).
+3. El Amado ve en cada perfil y en `/llamas` la constelación de 33 gemas: laten en rojo Ferrari las que él desea y ella ofrece.
+4. El Amado enciende una llama. La Amante la ve en `/llamas` y en Mission Control, con las coincidencias y nada más.
+5. Si ella corresponde: match, conversación abierta y notificación.
+6. En el chat, «chispa» pide a Hermes hasta tres frases a partir de lo compartido y del último recuerdo. Rellenan el borrador; no se envían solas.
+7. La Amante guarda recuerdos en la memoria de encuentros; cada parte añade su nota privada.
+8. La Amante abre piezas de su reservado a un match concreto por 24 h, 7 días, 30 días o sin fecha de fin, y puede retirarlo.
+
+## Eventos
+
+Toda acción relevante escribe en `events_outbox` dentro de la misma operación y se intenta entregar
+a n8n al momento. Si falla, el worker reintenta con espera exponencial (30 s → 1 h, 8 intentos, luego
+`dead`). 13 tipos (`src/lib/events.ts`). La entrada desde n8n (`/api/events/n8n`) exige firma y es
+idempotente por `webhook_receipts`. Detalle en `INTEGRATIONS.md` y `n8n/README.md`.
+
+## Agentes de IA
+
+Cinco agentes con instrucciones versionadas (`src/lib/agents/catalog.ts`): Musa (contenido),
+Calíope (crecimiento), Hermes (mensajes), Argos (seguridad), Midas (ingresos). Todos devuelven
+propuestas marcadas como IA. Con `OPENAI_API_KEY` usan OpenAI con tope de gasto mensual por cuenta;
+sin ella, plantillas de simulación. Las chispas de Hermes son deterministas y no llaman a ningún modelo.
+
+## Decisiones
+
+- **Un solo SQL** para PGlite y PostgreSQL: lo que pasa en simulación pasa en producción.
+- **Catálogo en código**, no en base de datos: se revisa en PR, se testea contra el filtro y se versiona.
+- **`<details>` nativo** para plegar: accesible por teclado, sin JavaScript, sin estado que sincronizar.
+- **Rol elegido una vez** en la bienvenida; no hay cambio de rol desde la interfaz.

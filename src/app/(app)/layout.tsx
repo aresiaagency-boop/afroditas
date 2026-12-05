@@ -1,4 +1,4 @@
-import { Bell, Bookmark, Compass, House, LayoutDashboard, MessageCircle, Settings, ShieldCheck } from "lucide-react";
+import { Bell, Bookmark, Compass, Flame, House, LayoutDashboard, MessageCircle, Settings, ShieldCheck } from "lucide-react";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -12,14 +12,16 @@ import { countUnread } from "@/lib/repos/social";
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const viewer = await requireViewer();
   if ((await cookies()).get(ADULT_COOKIE)?.value !== "1") redirect("/");
+  if (!viewer.onboarded) redirect("/bienvenida");
   const unread = await countUnread(viewer.id);
 
   const icon = "h-[1.35rem] w-[1.35rem]";
   const items: DockItem[] = [
     { href: "/feed", label: "Inicio", icon: <House className={icon} aria-hidden="true" /> },
     { href: "/explorar", label: "Explorar", icon: <Compass className={icon} aria-hidden="true" /> },
-    { href: "/mensajes", label: "Mensajes", icon: <MessageCircle className={icon} aria-hidden="true" />, badge: unread.messages },
   ];
+  if (viewer.role !== "admin") items.push({ href: "/llamas", label: "Llamas", icon: <Flame className={icon} aria-hidden="true" /> });
+  items.push({ href: "/mensajes", label: "Mensajes", icon: <MessageCircle className={icon} aria-hidden="true" />, badge: unread.messages });
   if (viewer.role === "professional") items.push({ href: "/studio", label: "Studio", icon: <LayoutDashboard className={icon} aria-hidden="true" /> });
   if (viewer.role === "member") items.push({ href: "/colecciones", label: "Guardado", icon: <Bookmark className={icon} aria-hidden="true" /> });
   if (viewer.role === "admin") items.push({ href: "/admin", label: "Admin", icon: <ShieldCheck className={icon} aria-hidden="true" /> });
@@ -39,7 +41,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             )}
           </div>
           <div className="flex items-center gap-1.5">
-            <Link href="/heritage" className="ld-btn hidden sm:inline-flex" data-variant="ghost" data-size="sm">
+            {viewer.role !== "admin" && (
+              <Link href="/afinidades" className="ld-btn hidden sm:inline-flex" data-variant="ghost" data-size="sm">
+                Las 33
+              </Link>
+            )}
+            <Link href="/heritage" className="ld-btn hidden md:inline-flex" data-variant="ghost" data-size="sm">
               Heritage
             </Link>
             <Link href="/notificaciones" className="ld-btn relative" data-variant="ghost" data-size="icon" aria-label={`Notificaciones${unread.notifications ? `, ${unread.notifications} sin leer` : ""}`}>

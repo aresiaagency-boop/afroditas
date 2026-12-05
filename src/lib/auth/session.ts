@@ -17,6 +17,8 @@ export type Viewer = {
   alias: string;
   displayName: string;
   ageVerified: boolean;
+  /** Falso hasta que elige ser Amante o Amado en la bienvenida. */
+  onboarded: boolean;
 };
 
 export async function createSession(userId: string): Promise<void> {
@@ -55,14 +57,14 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
     return null;
   }
   if (!sub) return null;
-  const row = await q1<{ id: string; role: Role; alias: string; display_name: string; age_verified_at: Date | null }>(
-    `SELECT u.id, u.role, p.alias, p.display_name, u.age_verified_at
+  const row = await q1<{ id: string; role: Role; alias: string; display_name: string; age_verified_at: Date | null; onboarded_at: Date | null }>(
+    `SELECT u.id, u.role, p.alias, p.display_name, u.age_verified_at, u.onboarded_at
        FROM users u JOIN profiles p ON p.user_id = u.id
       WHERE u.id = $1 AND u.status = 'active'`,
     [sub],
   );
   if (!row) return null;
-  return { id: row.id, role: row.role, alias: row.alias, displayName: row.display_name, ageVerified: !!row.age_verified_at };
+  return { id: row.id, role: row.role, alias: row.alias, displayName: row.display_name, ageVerified: !!row.age_verified_at, onboarded: !!row.onboarded_at };
 });
 
 export async function requireViewer(): Promise<Viewer> {

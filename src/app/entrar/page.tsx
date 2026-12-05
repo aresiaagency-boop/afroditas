@@ -14,8 +14,8 @@ const ERRORS: Record<string, string> = {
 };
 
 const DEMO_ROLES = [
-  { role: "member", title: "Miembro", who: "Adrián", text: "Feed, búsqueda, mensajes y colecciones." },
-  { role: "professional", title: "Profesional", who: "Valeria Noir", text: "Mission Control, agenda, ganancias y agentes de IA." },
+  { role: "member", title: "Amado", who: "Adrián", text: "Sus 33, llamas, match, mensajes y colecciones." },
+  { role: "professional", title: "Amante", who: "Valeria Noir", text: "Mission Control, sus 33, llamas, reservado y agentes de IA." },
   { role: "admin", title: "Administración", who: "AFRODITAS", text: "Moderación, usuarios, auditoría e integraciones." },
 ] as const;
 
@@ -55,7 +55,7 @@ export default async function EntrarPage({ searchParams }: { searchParams: Promi
           </>
         )}
         <p className="mt-4 text-xs text-[var(--ink-faint)]">
-          Entrar con Google identifica tu cuenta, pero no acredita tu edad. Las profesionales pasan además una verificación
+          Entrar con Google identifica tu cuenta, pero no acredita tu edad. Las Amantes pasan además una verificación
           independiente antes de publicar.
         </p>
       </DiamondCard>

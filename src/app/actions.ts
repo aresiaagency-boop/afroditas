@@ -6,8 +6,8 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { AGENTS, type AgentId } from "@/lib/agents/catalog";
 import { runAgent } from "@/lib/agents/run";
-import { can, type Permission } from "@/lib/auth/rbac";
-import { ADULT_COOKIE, destroySession, getViewer, type Viewer } from "@/lib/auth/session";
+import { guard, safetyError } from "@/lib/auth/guard";
+import { ADULT_COOKIE, destroySession, getViewer } from "@/lib/auth/session";
 import { q, q1 } from "@/lib/db";
 import { isSimulation } from "@/lib/env";
 import { emitEvent } from "@/lib/events";
@@ -15,27 +15,11 @@ import { higgsfieldConfigured, pollGeneration, submitGeneration, type MediaKind 
 import { audit } from "@/lib/repos/admin";
 import { openConversation, sendMessage } from "@/lib/repos/messaging";
 import { canViewPost } from "@/lib/repos/social";
-import { rateLimit } from "@/lib/security/ratelimit";
-import { SAFETY_MESSAGES, screenText } from "@/lib/security/safety";
 
 export type ActionResult<T = object> = ({ ok: true } & T) | { ok: false; error: string };
 
 const uuid = z.uuid();
 const alias = z.string().regex(/^[a-z0-9_.]{3,24}$/);
-
-async function guard(permission: Permission, limit = 30, windowSeconds = 60): Promise<Viewer | { error: string }> {
-  const viewer = await getViewer();
-  if (!viewer) return { error: "Tu sesión caducó. Vuelve a entrar." };
-  if (!can(viewer.role, permission)) return { error: "Tu cuenta no tiene permiso para esto." };
-  const rl = await rateLimit(`act:${viewer.id}:${permission}`, limit, windowSeconds);
-  if (!rl.allowed) return { error: "Demasiadas acciones seguidas. Espera un momento." };
-  return viewer;
-}
-
-function safetyError(text: string): string | null {
-  const v = screenText(text);
-  return v.allowed ? null : SAFETY_MESSAGES[v.reason];
-}
 
 /* ── Sesión y mayoría de edad ───────────────────────────────── */
 export async function confirmAdult(): Promise<void> {

@@ -5,9 +5,7 @@ import { useActionState, useCallback, useEffect, useRef, useState, useTransition
 import { createAppointment, respondRequest, setAppointmentStatus, setAvailableNow, type ActionResult } from "@/app/actions";
 import {
   DiamondAvatar,
-  DiamondCard,
-  DiamondDashboard,
-  DiamondStat,
+  Fold,
   GlassModal,
   LiquidDiamondButton,
   PlasmaInput,
@@ -168,18 +166,16 @@ export function MissionControl({ initial, availableNow, simulation }: { initial:
         </div>
       </div>
 
-      <DiamondDashboard>
-        <DiamondStat className="md:col-span-3" label="Contactos" value={snap.contacts.total} detail={`${snap.contacts.newThisWeek} nuevos esta semana`} />
-        <DiamondStat className="md:col-span-3" label="Mensajes sin leer" value={snap.messages.unread} detail={`${snap.requests.length} solicitudes por responder`} live={snap.messages.unread > 0} />
-        <DiamondStat className="md:col-span-3" label="Próximas citas" value={snap.agenda.length} detail={snap.agenda[0] ? `Siguiente: ${dayFmt.format(new Date(snap.agenda[0].startsAt))}, ${timeFmt.format(new Date(snap.agenda[0].startsAt))}` : "Agenda libre"} />
-        <DiamondStat className="md:col-span-3" label="Ganancias · 30 días" value={formatMoney(e.monthCents)} detail={`Hoy ${formatMoney(e.todayCents)} · 7 días ${formatMoney(e.weekCents)}`} />
-
-        {/* Mensajes */}
-        <DiamondCard className="p-5 md:col-span-6 lg:col-span-4" aria-labelledby="mc-msg">
-          <div className="flex items-center justify-between">
-            <h2 id="mc-msg" className="display text-2xl">Mensajes</h2>
-            <Link href="/mensajes" className="ld-btn" data-variant="ghost" data-size="sm">Abrir bandeja</Link>
-          </div>
+      {/* Cada sección es una línea que respira; se despliega solo lo que quieres mirar. */}
+      <div className="grid items-start gap-3 lg:grid-cols-2">
+        <div className="grid gap-3">
+          <Fold
+            open
+            tone={snap.messages.unread ? "ferrari" : "pink"}
+            title="Mensajes"
+            hint={snap.messages.unread ? `${snap.messages.unread} sin leer` : "Todo leído"}
+            value={snap.messages.unread || snap.messages.threads.length}
+          >
           {snap.messages.threads.length === 0 ? (
             <p className="py-6 text-sm text-[var(--ink-soft)]">Nadie te ha escrito todavía.</p>
           ) : (
@@ -201,14 +197,58 @@ export function MissionControl({ initial, availableNow, simulation }: { initial:
               ))}
             </ul>
           )}
-        </DiamondCard>
+            <Link href="/mensajes" className="ld-btn mt-3" data-variant="ghost" data-size="sm">Abrir bandeja</Link>
+          </Fold>
 
-        {/* Agenda */}
-        <DiamondCard className="p-5 md:col-span-6 lg:col-span-4" aria-labelledby="mc-agenda">
-          <div className="flex items-center justify-between">
-            <h2 id="mc-agenda" className="display text-2xl">Agenda</h2>
+          <Fold
+            tone={snap.flames.pending ? "ferrari" : "lilac"}
+            title="Llamas"
+            hint={snap.flames.pending ? "Amados que esperan tu respuesta" : "Nadie espera respuesta"}
+            value={snap.flames.pending}
+          >
+            <p className="text-sm text-[var(--ink-soft)]">
+              {snap.flames.pending} {snap.flames.pending === 1 ? "llama por corresponder" : "llamas por corresponder"} · {snap.flames.matches} match · ofreces {snap.flames.offered} de las 33.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Link href="/llamas" className={`ld-btn ${snap.flames.pending ? "ld-ember" : ""}`} data-size="sm">Ver llamas</Link>
+              <Link href="/afinidades" className="ld-btn" data-variant="ghost" data-size="sm">Mis 33</Link>
+            </div>
+          </Fold>
+
+          <Fold tone={snap.requests.length ? "ferrari" : "lilac"} title="Solicitudes de contacto" hint={snap.requests.length ? "Aceptas o rechazas tú" : "Ninguna pendiente"} value={snap.requests.length}>
+          {snap.requests.length === 0 ? (
+            <p className="py-6 text-sm text-[var(--ink-soft)]">No hay solicitudes pendientes.</p>
+          ) : (
+            <ul className="mt-3 grid gap-3">
+              {snap.requests.map((r) => (
+                <li key={r.id} className="rounded-2xl p-3 ring-1 ring-white/10">
+                  <p className="font-semibold">
+                    {r.name} <span className="font-normal text-[var(--ink-faint)]">· {timeAgo(r.at, now)}</span>
+                  </p>
+                  <p className="text-sm text-[var(--ink-soft)]">
+                    {r.service ?? "Sin servicio indicado"}
+                    {r.preferredAt && ` · ${dayFmt.format(new Date(r.preferredAt))}, ${timeFmt.format(new Date(r.preferredAt))}`}
+                  </p>
+                  {r.note && <p className="mt-1 text-sm">«{r.note}»</p>}
+                  <div className="mt-2 flex gap-2">
+                    <LiquidDiamondButton size="sm" variant="primary" disabled={pending} onClick={() => act(() => respondRequest(r.id, "accepted"), `Conversación abierta con ${r.name}`)}>Aceptar y hablar</LiquidDiamondButton>
+                    <LiquidDiamondButton size="sm" variant="ghost" disabled={pending} onClick={() => act(() => respondRequest(r.id, "declined"), "Solicitud rechazada")}>Rechazar</LiquidDiamondButton>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          </Fold>
+        </div>
+
+        <div className="grid gap-3">
+          <Fold
+            tone="pink"
+            title="Agenda"
+            hint={snap.agenda[0] ? `Siguiente: ${dayFmt.format(new Date(snap.agenda[0].startsAt))}, ${timeFmt.format(new Date(snap.agenda[0].startsAt))}` : "Agenda libre"}
+            value={snap.agenda.length}
+          >
             <LiquidDiamondButton size="sm" onClick={() => setApptOpen(true)}>Añadir cita</LiquidDiamondButton>
-          </div>
           {snap.agenda.length === 0 ? (
             <p className="py-6 text-sm text-[var(--ink-soft)]">No tienes citas próximas. Añade la primera.</p>
           ) : (
@@ -237,52 +277,17 @@ export function MissionControl({ initial, availableNow, simulation }: { initial:
               ))}
             </ul>
           )}
-        </DiamondCard>
+          </Fold>
 
-        {/* Solicitudes */}
-        <DiamondCard className="p-5 md:col-span-6 lg:col-span-4" aria-labelledby="mc-req" plasma={snap.requests.length ? "live" : "quiet"}>
-          <h2 id="mc-req" className="display text-2xl">Solicitudes de contacto</h2>
-          {snap.requests.length === 0 ? (
-            <p className="py-6 text-sm text-[var(--ink-soft)]">No hay solicitudes pendientes.</p>
-          ) : (
-            <ul className="mt-3 grid gap-3">
-              {snap.requests.map((r) => (
-                <li key={r.id} className="rounded-2xl p-3 ring-1 ring-white/10">
-                  <p className="font-semibold">
-                    {r.name} <span className="font-normal text-[var(--ink-faint)]">· {timeAgo(r.at, now)}</span>
-                  </p>
-                  <p className="text-sm text-[var(--ink-soft)]">
-                    {r.service ?? "Sin servicio indicado"}
-                    {r.preferredAt && ` · ${dayFmt.format(new Date(r.preferredAt))}, ${timeFmt.format(new Date(r.preferredAt))}`}
-                  </p>
-                  {r.note && <p className="mt-1 text-sm">«{r.note}»</p>}
-                  <div className="mt-2 flex gap-2">
-                    <LiquidDiamondButton size="sm" variant="primary" disabled={pending} onClick={() => act(() => respondRequest(r.id, "accepted"), `Conversación abierta con ${r.name}`)}>Aceptar y hablar</LiquidDiamondButton>
-                    <LiquidDiamondButton size="sm" variant="ghost" disabled={pending} onClick={() => act(() => respondRequest(r.id, "declined"), "Solicitud rechazada")}>Rechazar</LiquidDiamondButton>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </DiamondCard>
-
-        {/* Ganancias */}
-        <DiamondCard className="p-5 md:col-span-6 lg:col-span-8" aria-labelledby="mc-earn">
-          <div className="flex flex-wrap items-baseline justify-between gap-3">
-            <h2 id="mc-earn" className="display text-2xl">Ganancias</h2>
+          <Fold tone="pink" title="Ganancias" hint={`Hoy ${formatMoney(e.todayCents)} · 7 días ${formatMoney(e.weekCents)}`} value={formatMoney(e.monthCents)}>
             {simulation && <span className="ld-chip" data-tone="warn">Importes ficticios</span>}
-          </div>
-          <div className="mt-4">
-            <EarningsChart daily={e.daily} />
-          </div>
-          <p className="mt-4 text-sm text-[var(--ink-soft)]">
-            Por cobrar en citas próximas: <span className="data font-semibold text-[var(--ink)]">{formatMoney(e.pendingCents)}</span>. Las citas las registras tú: AFRODITAS no las cobra ni las intermedia.
-          </p>
-        </DiamondCard>
-
-        <DiamondCard className="p-5 md:col-span-6 lg:col-span-4" aria-labelledby="mc-src">
-          <h2 id="mc-src" className="display text-2xl">De dónde viene</h2>
-          <p className="eyebrow mt-1">Últimos 30 días</p>
+            <div className="mt-4">
+              <EarningsChart daily={e.daily} />
+            </div>
+            <p className="mt-4 text-sm text-[var(--ink-soft)]">
+              Por cobrar en citas próximas: <span className="data font-semibold text-[var(--ink)]">{formatMoney(e.pendingCents)}</span>. Las citas las registras tú: AFRODITAS no las cobra ni las intermedia.
+            </p>
+            <p className="eyebrow mt-5">De dónde viene · 30 días</p>
           {e.bySource.length === 0 ? (
             <p className="py-6 text-sm text-[var(--ink-soft)]">Aún no hay ingresos registrados.</p>
           ) : (
@@ -300,21 +305,25 @@ export function MissionControl({ initial, availableNow, simulation }: { initial:
               ))}
             </ul>
           )}
-          <div className="ld-hairline my-5" />
-          <dl className="data grid grid-cols-3 gap-2 text-center">
-            {[
-              ["Seguidores", snap.audience.followers],
-              ["Suscriptores", snap.audience.subscribers],
-              ["Me gusta · 7 d", snap.audience.reactions7d],
-            ].map(([label, n]) => (
-              <div key={label as string}>
-                <dd className="text-2xl font-semibold">{n}</dd>
-                <dt className="font-sans text-xs text-[var(--ink-soft)]">{label}</dt>
-              </div>
-            ))}
-          </dl>
-        </DiamondCard>
-      </DiamondDashboard>
+          </Fold>
+
+          <Fold tone="lilac" title="Tu público" hint={`${snap.contacts.newThisWeek} contactos nuevos esta semana`} value={snap.contacts.total}>
+            <dl className="data grid grid-cols-2 gap-3 text-center sm:grid-cols-4">
+              {[
+                ["Contactos", snap.contacts.total],
+                ["Seguidores", snap.audience.followers],
+                ["Suscriptores", snap.audience.subscribers],
+                ["Me gusta · 7 d", snap.audience.reactions7d],
+              ].map(([label, n]) => (
+                <div key={label as string}>
+                  <dd className="text-2xl font-semibold">{n}</dd>
+                  <dt className="font-sans text-xs text-[var(--ink-soft)]">{label}</dt>
+                </div>
+              ))}
+            </dl>
+          </Fold>
+        </div>
+      </div>
 
       <GlassModal open={apptOpen} onClose={() => setApptOpen(false)} title="Añadir cita">
         <form action={apptAction} className="grid gap-4">

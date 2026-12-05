@@ -19,6 +19,11 @@ export default async function StudioPage() {
         Mission <span className="display-italic plasma-text">Control</span>
       </h1>
       <p className="mt-2 max-w-2xl text-[var(--ink-soft)]">Contactos, mensajes, agenda y ganancias de tu cuenta, actualizados cada pocos segundos.</p>
+      {!viewer.ageVerified && (
+        <p role="status" className="ld-chip mt-5 !whitespace-normal !rounded-2xl !px-4 !py-3">
+          Tu perfil todavía no es visible para nadie. Moderación tiene que verificar tu edad con documentación; mientras tanto puedes preparar tus 33, tu carta y tu reservado.
+        </p>
+      )}
       <div className="mt-6">
         <MissionControl initial={snapshot} availableNow={profile?.available_now ?? false} simulation={isSimulation} />
       </div>

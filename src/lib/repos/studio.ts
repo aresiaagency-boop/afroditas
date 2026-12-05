@@ -13,6 +13,7 @@ export type LiveSnapshot = {
     daily: Array<{ day: string; cents: number }>;
   };
   audience: { followers: number; subscribers: number; reactions7d: number };
+  flames: { pending: number; matches: number; offered: number };
 };
 
 export async function getLiveSnapshot(proId: string): Promise<LiveSnapshot> {
@@ -81,8 +82,16 @@ export async function getLiveSnapshot(proId: string): Promise<LiveSnapshot> {
   ]);
 
   const iso = (d: Date | null) => (d ? new Date(d).toISOString() : null);
+  const flames = await q1<{ pending: number; matches: number; offered: number }>(
+    `SELECT (SELECT count(*)::int FROM flames f JOIN users u ON u.id = f.member_id AND u.status = 'active' WHERE f.pro_id = $1::uuid AND f.matched_at IS NULL) AS pending,
+            (SELECT count(*)::int FROM flames f WHERE f.pro_id = $1::uuid AND f.matched_at IS NOT NULL) AS matches,
+            (SELECT count(*)::int FROM experience_choices WHERE user_id = $1::uuid) AS offered`,
+    [proId],
+  );
+
   return {
     at: new Date().toISOString(),
+    flames: { pending: flames?.pending ?? 0, matches: flames?.matches ?? 0, offered: flames?.offered ?? 0 },
     contacts: { total: contacts?.total ?? 0, newThisWeek: contacts?.fresh ?? 0 },
     messages: {
       unread: unread?.n ?? 0,

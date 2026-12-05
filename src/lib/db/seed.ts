@@ -1,4 +1,5 @@
 import "server-only";
+import { EXPERIENCES } from "../experiences/catalog.ts";
 import type { Db } from "./index";
 
 /**
@@ -260,4 +261,51 @@ export async function seedSimulation(db: Db): Promise<void> {
 
   await ins(`INSERT INTO audit_log (actor_id, action, target, created_at) VALUES ($1,'profile.verify','cleo.ambar: pendiente de documentación',$2)`, [DEMO.admin, ago(12)]);
   await ins(`INSERT INTO audit_log (actor_id, action, target, created_at) VALUES ($1,'integration.check','n8n: sin credenciales en este entorno',$2)`, [DEMO.admin, ago(1)]);
+  /* ── Amantes y Amados: afinidades, llamas, memoria y reservado ── */
+  await ins(`UPDATE users SET onboarded_at = created_at WHERE onboarded_at IS NULL`, []);
+
+  // Cada Amante ofrece todo su universo y una de cada tres del resto; cada Amado desea más o menos la mitad.
+  const choose = async (userId: string, ids: string[]) => {
+    await ins(`INSERT INTO consents (user_id, kind) VALUES ($1,'intimate_preferences') ON CONFLICT DO NOTHING`, [userId]);
+    for (const id of ids) await ins(`INSERT INTO experience_choices (user_id, experience_id) VALUES ($1,$2) ON CONFLICT DO NOTHING`, [userId, id]);
+  };
+  for (const p of PROS) {
+    await choose(uid(p.n), EXPERIENCES.filter((x, i) => x.universe === p.universe || (i + p.n) % 3 === 0).map((x) => x.id));
+  }
+  for (const m of MEMBERS) {
+    if (m.n === 50) continue;
+    await choose(uid(m.n), EXPERIENCES.filter((_, i) => (i * 5 + m.n) % 4 < 2).map((x) => x.id));
+  }
+  await choose(DEMO.member, ["primer-cafe", "convivium", "termas", "uncion", "canto-arpa", "pintura-piel", "espejo", "siete-puertas", "lazos", "arcilla", "simposio", "cenidor"]);
+
+  const pair = async (proId: string, memberId: string, matched: boolean, hoursAgo: number) => {
+    await ins(`INSERT INTO flames (member_id, pro_id, created_at, matched_at) VALUES ($1,$2,$3,$4)`, [memberId, proId, ago(hoursAgo), matched ? ago(hoursAgo - 1) : null]);
+    if (matched) await ins(`INSERT INTO conversations (pro_id, member_id, last_message_at) VALUES ($1,$2,$3) ON CONFLICT (pro_id, member_id) DO NOTHING`, [proId, memberId, ago(hoursAgo - 1)]);
+  };
+  await pair(DEMO.pro, uid(51), true, 24 * 12);
+  await pair(DEMO.pro, uid(52), false, 5);
+  await pair(DEMO.pro, uid(54), false, 1);
+  await pair(uid(11), DEMO.member, true, 24 * 20);
+
+  const day = (d: number) => new Date(Date.now() - d * 86_400_000).toISOString().slice(0, 10);
+  await ins(`INSERT INTO encounters (pro_id, member_id, experience_id, title, happened_on, pro_note, member_note) VALUES ($1,$2,$3,$4,$5,$6,$7)`, [
+    DEMO.pro, uid(51), "convivium", "Cena en la azotea", day(11), "Pide siempre el mismo vino. Le gusta que elija yo el postre.", "",
+  ]);
+  await ins(`INSERT INTO encounters (pro_id, member_id, experience_id, title, happened_on, pro_note, member_note) VALUES ($1,$2,$3,$4,$5,$6,$7)`, [
+    DEMO.pro, uid(51), "simposio", "La baraja de preguntas", day(3), "Perdió a propósito. La próxima vez, doble prenda.", "",
+  ]);
+  await ins(`INSERT INTO encounters (pro_id, member_id, experience_id, title, happened_on, pro_note, member_note) VALUES ($1,$2,$3,$4,$5,$6,$7)`, [
+    uid(11), DEMO.member, "uncion", "Ritual de la unción", day(19), "", "Aceite de mirra. Repetir en invierno.",
+  ]);
+
+  const vault = async (id: string, ownerId: string, kind: string, title: string) =>
+    ins(`INSERT INTO vault_items (id, owner_id, kind, title, media_seed) VALUES ($1,$2,$3,$4,$5)`, [id, ownerId, kind, title, `vault-${id.slice(-4)}`]);
+  await vault(uid(7001), DEMO.pro, "photo", "Sesión del espejo");
+  await vault(uid(7002), DEMO.pro, "video", "Ensayo de las siete puertas");
+  await vault(uid(7003), DEMO.pro, "photo", "Azotea, última luz");
+  await vault(uid(7011), uid(11), "photo", "Estudio junto al mar");
+  await vault(uid(7012), uid(11), "video", "Aceite y música");
+  await ins(`INSERT INTO vault_grants (item_id, viewer_id, starts_at, expires_at) VALUES ($1,$2,$3,$4)`, [uid(7001), uid(51), ago(2), ahead(46)]);
+  await ins(`INSERT INTO vault_grants (item_id, viewer_id, starts_at, expires_at) VALUES ($1,$2,$3,$4)`, [uid(7003), uid(51), ago(96), ago(24)]);
+  await ins(`INSERT INTO vault_grants (item_id, viewer_id, starts_at, expires_at) VALUES ($1,$2,$3,$4)`, [uid(7011), DEMO.member, ago(5), null]);
 }

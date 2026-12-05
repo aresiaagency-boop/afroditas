@@ -1,9 +1,10 @@
 "use client";
 
-import { Sparkles } from "lucide-react";
+import { Flame, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { runAgentAction, sendMessageAction } from "@/app/actions";
+import { suggestSparks } from "@/app/experience-actions";
 import { LiquidDiamondButton, useNotify } from "@/components/diamond";
 
 type Msg = { id: string; mine: boolean; body: string; aiDrafted: boolean; createdAt: string };
@@ -13,6 +14,7 @@ export function Chat({ conversationId, messages, otherName, canDraft }: { conver
   const notify = useNotify();
   const [text, setText] = useState("");
   const [fromAi, setFromAi] = useState(false);
+  const [sparks, setSparks] = useState<string[]>([]);
   const [pending, start] = useTransition();
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -38,6 +40,16 @@ export function Chat({ conversationId, messages, otherName, canDraft }: { conver
       setText("");
       setFromAi(false);
       router.refresh();
+    });
+  };
+
+  // Chispas: Hermes propone frases a partir de lo que ambos eligieron. Nada se envía solo.
+  const spark = () => {
+    if (sparks.length) return setSparks([]);
+    start(async () => {
+      const res = await suggestSparks(conversationId);
+      if (!res.ok) return notify({ title: "Sin chispas ahora", body: res.error });
+      setSparks(res.sparks);
     });
   };
 
@@ -84,6 +96,30 @@ export function Chat({ conversationId, messages, otherName, canDraft }: { conver
           send();
         }}
       >
+        {sparks.length > 0 && (
+          <div className="ld-fold p-3" role="group" aria-label="Chispas sugeridas por Hermes">
+            <p className="eyebrow flex items-center gap-2">
+              <span className="ld-beat" style={{ ["--beat" as string]: "#ff2800" }} aria-hidden="true" /> Chispas de Hermes · elige una y hazla tuya
+            </p>
+            <ul className="mt-2 grid gap-1.5">
+              {sparks.map((s) => (
+                <li key={s}>
+                  <button
+                    type="button"
+                    className="w-full rounded-2xl bg-white/5 px-3.5 py-2.5 text-left text-sm ring-1 ring-white/10 transition hover:bg-white/10"
+                    onClick={() => {
+                      setText(s);
+                      setSparks([]);
+                      document.getElementById("chat-input")?.focus();
+                    }}
+                  >
+                    {s}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {fromAi && (
           <p className="ld-chip justify-self-start" data-tone="ok">
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> Borrador de Hermes: revísalo antes de enviar
@@ -109,6 +145,9 @@ export function Chat({ conversationId, messages, otherName, canDraft }: { conver
               placeholder={`Mensaje para ${otherName}`}
             />
           </span>
+          <LiquidDiamondButton type="button" size="icon" onClick={spark} disabled={pending} aria-expanded={sparks.length > 0} aria-label="Pedir una chispa a Hermes">
+            <Flame className="h-5 w-5" aria-hidden="true" />
+          </LiquidDiamondButton>
           {canDraft && (
             <LiquidDiamondButton type="button" size="icon" onClick={draft} disabled={pending} aria-label="Pedir un borrador a Hermes (IA)">
               <Sparkles className="h-5 w-5" aria-hidden="true" />

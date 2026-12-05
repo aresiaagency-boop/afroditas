@@ -1,9 +1,14 @@
 import { BadgeCheck, Lock } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { DiamondAvatar, DiamondCard, JewelArt } from "@/components/diamond";
+import { DiamondAvatar, DiamondCard, Fold, JewelArt } from "@/components/diamond";
+import { AffinityList, Constellation } from "@/components/experiences/constellation";
+import { FlameButton } from "@/components/experiences/flame-button";
 import { ProfileActions } from "@/components/social/profile-actions";
 import { requireViewer } from "@/lib/auth/session";
+import { q1 } from "@/lib/db";
+import { EXPERIENCE_COUNT } from "@/lib/experiences/catalog";
+import { affinity, getChoices, vaultVisibleTo } from "@/lib/repos/experiences";
 import { getPostsByAuthor, getProfileByAlias, getServices } from "@/lib/repos/social";
 import { formatDuration, formatMoney } from "@/lib/types";
 
@@ -27,6 +32,24 @@ export default async function ProfilePage({ params }: { params: Promise<{ alias:
   // Un perfil privado de miembro solo muestra su tarjeta básica a terceros.
   const hidden = profile.isPrivate && !isSelf && viewer.role !== "admin" && !isPro;
   const [posts, services] = hidden ? [[], []] : await Promise.all([getPostsByAuthor(viewer, profile.userId), isPro ? getServices(profile.userId) : Promise.resolve([])]);
+
+  // Las 33: lo que ella ofrece frente a lo que desea quien mira. Los deseos de un Amado solo se muestran a él mismo.
+  const amadoLooking = isPro && viewer.role === "member" && !isSelf;
+  const [theirs, mine, flame, reserved] = await Promise.all([
+    isPro || isSelf ? getChoices(profile.userId) : Promise.resolve([]),
+    amadoLooking ? getChoices(viewer.id) : Promise.resolve([]),
+    amadoLooking
+      ? q1<{ matched: boolean; conversation_id: string | null }>(
+          `SELECT f.matched_at IS NOT NULL AS matched, c.id AS conversation_id FROM flames f
+             LEFT JOIN conversations c ON c.pro_id = f.pro_id AND c.member_id = f.member_id
+            WHERE f.member_id = $1::uuid AND f.pro_id = $2::uuid`,
+          [viewer.id, profile.userId],
+        )
+      : Promise.resolve(undefined),
+    amadoLooking ? vaultVisibleTo(viewer.id, profile.userId) : Promise.resolve([]),
+  ]);
+  const shared = affinity(mine, theirs).shared;
+  const showAffinity = (isPro || isSelf) && !hidden && (theirs.length > 0 || isSelf);
 
   return (
     <div className="mx-auto max-w-4xl">
@@ -72,7 +95,10 @@ export default async function ProfilePage({ params }: { params: Promise<{ alias:
           </div>
           {profile.bio && <p className="mt-4 max-w-2xl text-lg">{profile.bio}</p>}
           {!isSelf && (
-            <div className="mt-6">
+            <div className="mt-6 flex flex-wrap items-start gap-3">
+              {amadoLooking && (
+                <FlameButton alias={profile.alias} name={profile.displayName} state={flame ? (flame.matched ? "match" : "lit") : "none"} conversationId={flame?.conversation_id ?? null} />
+              )}
               <ProfileActions
                 alias={profile.alias}
                 displayName={profile.displayName}
@@ -92,26 +118,75 @@ export default async function ProfilePage({ params }: { params: Promise<{ alias:
         </p>
       ) : (
         <>
-          {services.length > 0 && (
-            <section className="mt-10" aria-labelledby="carta-h">
-              <h2 id="carta-h" className="display text-3xl">
-                Carta de <span className="display-italic">servicios</span>
-              </h2>
-              <p className="mt-1 text-sm text-[var(--ink-soft)]">Publicada por {profile.displayName}. Las condiciones se acuerdan directamente con ella.</p>
-              <ul className="mt-5 grid gap-3 sm:grid-cols-2">
-                {services.map((s) => (
-                  <DiamondCard key={s.id} as="li" className="p-5">
-                    <div className="flex items-baseline justify-between gap-3">
-                      <h3 className="text-lg font-semibold">{s.name}</h3>
-                      <p className="data text-lg font-semibold">{formatMoney(s.priceCents, s.currency)}</p>
-                    </div>
-                    <p className="eyebrow mt-1">{formatDuration(s.durationMin)}</p>
-                    <p className="mt-2 text-sm text-[var(--ink-soft)]">{s.description}</p>
-                  </DiamondCard>
-                ))}
-              </ul>
-            </section>
-          )}
+          <div className="mt-8 grid gap-3">
+            {showAffinity && (
+              <Fold
+                open={amadoLooking && shared.length > 0}
+                tone={shared.length ? "ferrari" : "lilac"}
+                title="Las 33"
+                hint={
+                  isSelf
+                    ? isPro ? "Lo que ofreces" : "Lo que deseas"
+                    : amadoLooking
+                      ? shared.length ? "Laten las que deseas tú y ofrece ella" : "Lo que ofrece. Aún no coincidís"
+                      : `Lo que ofrece ${profile.displayName}`
+                }
+                value={
+                  amadoLooking ? (
+                    <span className={shared.length ? "ld-ember rounded-full px-2.5 py-1" : undefined}>{shared.length} en común</span>
+                  ) : (
+                    `${theirs.length}/${EXPERIENCE_COUNT}`
+                  )
+                }
+              >
+                <div className="pb-4">
+                  <Constellation mine={amadoLooking ? mine : theirs} theirs={theirs} />
+                </div>
+                <AffinityList mine={amadoLooking ? mine : []} theirs={theirs} mineLabel="Solo tú" theirsLabel={isSelf ? "Elegidas" : "Ella ofrece"} />
+                {isSelf && (
+                  <a href="/afinidades" className="ld-btn mt-5" data-size="sm">
+                    Cambiar mis 33
+                  </a>
+                )}
+              </Fold>
+            )}
+
+            {reserved.length > 0 && (
+              <Fold tone="ferrari" title="Reservado para ti" hint={`${profile.displayName} te ha abierto estas piezas`} value={reserved.length}>
+                <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                  {reserved.map((r) => (
+                    <li key={r.id} className="overflow-hidden rounded-2xl ring-1 ring-white/15">
+                      <JewelArt seed={r.mediaSeed} className="aspect-[4/5] w-full" label={`${r.kind === "video" ? "Vídeo" : "Foto"} reservada: ${r.title}`} />
+                      <div className="p-3">
+                        <p className="text-sm font-semibold">{r.title}</p>
+                        <p className="text-xs text-[var(--ink-soft)]">
+                          {r.kind === "video" ? "Vídeo" : "Foto"} ·{" "}
+                          {r.expiresAt ? `hasta el ${new Date(r.expiresAt).toLocaleDateString("es-ES", { day: "numeric", month: "long" })}` : "sin fecha de fin"}
+                        </p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </Fold>
+            )}
+
+            {services.length > 0 && (
+              <Fold tone="pink" title="Carta de servicios" hint="Las condiciones se acuerdan directamente con ella" value={services.length}>
+                <ul className="grid gap-3 sm:grid-cols-2">
+                  {services.map((s) => (
+                    <DiamondCard key={s.id} as="li" className="p-5" plasma="none">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <h3 className="text-lg font-semibold">{s.name}</h3>
+                        <p className="data text-lg font-semibold">{formatMoney(s.priceCents, s.currency)}</p>
+                      </div>
+                      <p className="eyebrow mt-1">{formatDuration(s.durationMin)}</p>
+                      <p className="mt-2 text-sm text-[var(--ink-soft)]">{s.description}</p>
+                    </DiamondCard>
+                  ))}
+                </ul>
+              </Fold>
+            )}
+          </div>
 
           <section className="mt-10" aria-labelledby="galeria-h">
             <h2 id="galeria-h" className="display text-3xl">

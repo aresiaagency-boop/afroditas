@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import { JewelArt } from "./jewel-art";
@@ -320,6 +321,49 @@ export function SimBadge({ children = "Simulación" }: { children?: ReactNode })
     <span className="ld-chip" data-tone="warn" title="Dato de demostración: no procede de un servicio real">
       {children}
     </span>
+  );
+}
+
+/* ── Fold ───────────────────────────────────────────────────── */
+/**
+ * Panel plegable. Cerrado ocupa una línea: punto que respira, título, pista y cifra.
+ * Es un <details> nativo: funciona sin JavaScript y con teclado.
+ */
+export function Fold({
+  title,
+  hint,
+  value,
+  open,
+  tone,
+  name,
+  className,
+  children,
+}: {
+  title: ReactNode;
+  /** Una línea que resume el contenido cuando está cerrado. */
+  hint?: ReactNode;
+  /** Cifra o estado a la derecha. */
+  value?: ReactNode;
+  open?: boolean;
+  tone?: "pink" | "ferrari" | "lilac";
+  /** Los paneles con el mismo nombre se cierran entre sí. */
+  name?: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <details className={cx("ld-fold", className)} open={open} data-tone={tone} name={name}>
+      <summary>
+        <span className="ld-beat" aria-hidden="true" />
+        <span className="min-w-0 flex-1">
+          <span className="ld-fold-title">{title}</span>
+          {hint && <span className="ld-fold-hint">{hint}</span>}
+        </span>
+        {value != null && <span className="ld-fold-value data">{value}</span>}
+        <ChevronDown className="ld-fold-chev" aria-hidden="true" />
+      </summary>
+      <div className="ld-fold-body">{children}</div>
+    </details>
   );
 }
 

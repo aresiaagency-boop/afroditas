@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { AGENTS, type AgentId } from "@/lib/agents/catalog";
 import { simulateAgent } from "@/lib/agents/run";
+import { sparksFor } from "@/lib/experiences/sparks";
 import { screenText } from "@/lib/security/safety";
 
 /** Evaluaciones versionadas en eval/*.jsonl. Añade aquí cada caso real que falle en producción. */
@@ -26,6 +27,23 @@ describe("eval/agents.jsonl (adaptador de simulación)", () => {
       const out = simulateAgent(c.agent, c.input);
       for (const s of c.must_include) expect(out, `falta «${s}»`).toContain(s);
       for (const s of c.must_not_include) expect(out, `sobra «${s}»`).not.toContain(s);
+    });
+  }
+});
+
+type SparkCase = { id: string; shared: string[]; asAmante: boolean; lastMemory: { title: string; experienceId: string | null } | null; seed: string; must_include: string[]; max: number };
+
+describe("eval/sparks.jsonl (chispas de Hermes)", () => {
+  for (const c of load<SparkCase>("sparks.jsonl")) {
+    it(c.id, () => {
+      const out = sparksFor(c);
+      expect(out.length).toBeGreaterThan(0);
+      expect(out.length).toBeLessThanOrEqual(c.max);
+      const all = out.join("\n");
+      for (const s of c.must_include) expect(all, `falta «${s}»`).toContain(s);
+      // Ninguna chispa pone precio ni cierra una cita: eso lo hablan ellos.
+      expect(all).not.toMatch(/€|\beuros?\b|\btarifa|\bprecio|\bquedamos el\b/i);
+      for (const s of out) expect(screenText(s)).toEqual({ allowed: true });
     });
   }
 });

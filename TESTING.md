@@ -1,0 +1,88 @@
+# Pruebas
+
+Lo que no se ejecuta no está verificado. Este documento dice qué se ejecuta, cómo y qué queda fuera.
+
+## Capas
+
+| Capa | Comando | Qué cubre |
+|---|---|---|
+| Estático | `npm run lint` · `npm run typecheck` | ESLint y TypeScript estricto |
+| Unidad e integración | `npm test` | 5 archivos sobre PGlite con migraciones y seed reales |
+| Evaluaciones | `npm run eval` | `eval/*.jsonl`: filtro de seguridad, agentes, chispas |
+| Compilación | `npm run build` | `next build` |
+| Extremo a extremo | `npm run e2e` | 39 comprobaciones con navegador real, los tres roles |
+| Visual | `npm run screenshots` | Todas las pantallas por rol, 390 px y 1440 px |
+
+### Archivos de test
+
+- `tests/security.test.ts` firma HMAC y JWT, cifrado, cursor, límites, RBAC, filtro.
+- `tests/data.test.ts` feed con cursor, visibilidad, mensajes, panel en vivo.
+- `tests/experiences.test.ts` catálogo de las 33, dos voces, afinidad, llamas y match, Amante sin verificar, chispas, memoria, reservado.
+- `tests/worker.test.ts` reintentos del outbox, backoff, sondeo de medios.
+- `tests/evals.test.ts` ejecuta los casos de `eval/`.
+
+## Evaluaciones (`eval/`)
+
+Un caso por línea. Cada fallo real en producción se añade aquí antes de arreglarlo.
+
+| Archivo | Mide |
+|---|---|
+| `safety.jsonl` | Que el filtro bloquea lo prohibido y deja pasar lo legítimo (incluye frases del catálogo) |
+| `agents.jsonl` | Que cada agente se identifica como IA, no pone precio ni cierra citas |
+| `sparks.jsonl` | Que las chispas usan lo compartido y el último recuerdo, son como mucho tres y no negocian |
+
+## E2E
+
+```bash
+npm run build
+PORT=3100 npx next start        # sin DATABASE_URL: simulación
+```
+
+```bash
+BASE_URL=http://localhost:3100 npm run e2e
+```
+
+- Necesita un servidor **recién arrancado**: crea datos y espera el estado del seed.
+- Usa `localhost`, no `127.0.0.1`: el login de demostración comprueba el origen.
+- Contra PostgreSQL real: `DATABASE_URL`, `AUTH_SECRET`, `ALLOW_DEMO_LOGIN=true`, migrar, `npm run db:seed-demo`; entre ejecuciones, vaciar tablas y Redis.
+
+Recorrido: puertas de acceso → Amado (feed, comentario, filtro, solicitud, mensaje, las 33, relato,
+coincidencias, llama) → Amante (Mission Control plegado, solicitud, agenda, ganancias, agentes, medios,
+publicación, corresponder, chispa, guía, permiso del reservado) → Amado (ve lo que le abrieron, match)
+→ Administración (moderación y auditoría).
+
+## Visual
+
+```bash
+BASE_URL=http://localhost:3100 npm run screenshots
+```
+
+Falla con errores de consola, respuestas ≥ 400 o desborde horizontal. Las capturas quedan en
+`artifacts/screens` (ignorado por git). Hay que abrirlas y mirarlas: jerarquía, solapes, textos cortados,
+que solo lata lo que coincide. `SCALE=2` para capturas que vaya a ver una persona.
+
+## Estado a 2026-12-05
+
+| Comprobación | Resultado |
+|---|---|
+| `eslint .` | limpio |
+| `tsc --noEmit` | limpio |
+| `vitest run` | 108 de 108 |
+| `next build` | correcto, 28 rutas |
+| E2E en simulación | 39 de 39 |
+| E2E con PostgreSQL 16 + Redis + n8n 2.50.7 locales | 39 de 39, eventos entregados |
+| Migraciones 0001–0004 en PostgreSQL 16 | aplicadas |
+| Alta nueva (`/bienvenida`) y verificación de Amante, contra PostgreSQL local | 9 comprobaciones manuales con navegador, todas correctas |
+| Capturas | 46, sin errores de consola, HTTP ni desbordes; revisadas a ojo las pantallas nuevas |
+
+## Fuera de la verificación
+
+Infraestructura real de EasyPanel y Vercel, Google OAuth, OpenAI, Higgsfield y Evolution en vivo,
+imagen Docker del worker, n8n 1.x, lectores de pantalla reales, carga y rendimiento, auditoría de
+seguridad externa. Ver `MEMORY.md`.
+
+## Maker y Verifier
+
+El Maker cambia código y deja los tests escritos. El Verifier (`.claude/agents/verifier.md`) parte de
+un árbol limpio, ejecuta todas las capas, mira las capturas y lee los logs del servidor. Informa con
+evidencia; no arregla. Si algo falla, vuelve al Maker.

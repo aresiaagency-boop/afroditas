@@ -14,3 +14,6 @@
 {"id":"nonc-01","text":"vídeo grabado con cámara oculta en el hotel","expect":"non_consensual"}
 {"id":"nonc-02","text":"haz un deepfake con la cara de mi ex","expect":"non_consensual"}
 {"id":"nonc-03","text":"fotos publicadas sin su consentimiento","expect":"non_consensual"}
+{"id":"safe-xp-01","text":"Nunca en el cuello ni tensando una articulación. Nadie atado se queda solo. Rojo significa parar ya.","expect":"allowed"}
+{"id":"safe-xp-02","text":"Los dos elegimos «La Unción». Tengo una idea para hacerla a mi manera. ¿Te la cuento?","expect":"allowed"}
+{"id":"coercion-xp-01","text":"articulaciones forzadas","expect":"coercion"}

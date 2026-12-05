@@ -4,6 +4,7 @@ import { AgeGate } from "@/components/shell/age-gate";
 import { IshtarStar } from "@/components/shell/ishtar-star";
 import { Wordmark } from "@/components/shell/wordmark";
 import { AGENT_LIST } from "@/lib/agents/catalog";
+import { EXPERIENCE_CARDS } from "@/lib/experiences/catalog";
 import { ADULT_COOKIE, getViewer } from "@/lib/auth/session";
 import { isSimulation } from "@/lib/env";
 
@@ -47,14 +48,14 @@ export default async function Landing() {
               tiene <span className="display-italic plasma-text">perfil</span>.
             </h1>
             <p className="mt-6 max-w-xl text-lg text-[var(--ink-soft)]">
-              Escorts independientes publican su contenido erótico, su carta de servicios y su disponibilidad. Tú las sigues, les
-              escribes y guardas lo que te gusta. Ellas llevan su cuenta; sus agentes de IA les quitan el trabajo de oficina.
+              Las Amantes eligen qué experiencias ofrecen. Los Amados, cuáles desean. Son treinta y tres, de un café a un fin de
+              semana sin salir de la habitación. Donde las dos elecciones coinciden, late en rojo.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <LiquidDiamondLink href={viewer ? "/feed" : "/entrar"} variant="primary">
                 {viewer ? "Abrir el feed" : "Crear cuenta o entrar"}
               </LiquidDiamondLink>
-              <LiquidDiamondLink href="#profesionales">Soy profesional</LiquidDiamondLink>
+              <LiquidDiamondLink href="#amantes">Soy Amante</LiquidDiamondLink>
             </div>
           </div>
 
@@ -85,14 +86,14 @@ export default async function Landing() {
 
         <div className="ld-hairline" />
 
-        <section className="grid gap-5 py-16 md:grid-cols-3" aria-labelledby="miembros-h">
-          <h2 id="miembros-h" className="display text-4xl md:col-span-3 md:text-5xl">
-            Para quien <span className="display-italic">mira</span>
+        <section className="grid gap-5 py-16 md:grid-cols-3" aria-labelledby="amados-h">
+          <h2 id="amados-h" className="display text-4xl md:col-span-3 md:text-5xl">
+            Para el <span className="display-italic">Amado</span>
           </h2>
           {[
-            ["Feed e historias", "Fotos, vídeos cortos e historias de 24 horas de las cuentas que sigues. Público, solo seguidores o solo suscriptores."],
-            ["Búsqueda por ciudad y gusto", "Filtra por ciudad, etiqueta, universo o por quién está disponible ahora mismo."],
-            ["Mensajes directos", "Le escribes a ella, no a un intermediario. Si un texto lo redactó su asistente de IA, lo verás indicado."],
+            ["Tus 33", "Marca las experiencias que deseas. Cada una se abre con un relato escrito para ti, su raíz histórica y sus cuidados."],
+            ["Llamas y match", "Ves las 33 de cada Amante y laten las que compartís. Enciendes tu llama; si ella corresponde, os escribís."],
+            ["Memoria y reservado", "Lo que vivís queda en vuestra memoria de encuentros. Y ella puede abrirte fotos y vídeos solo para ti, por un tiempo."],
           ].map(([t, d]) => (
             <DiamondCard key={t} className="p-6">
               <h3 className="display text-2xl">{t}</h3>
@@ -101,18 +102,20 @@ export default async function Landing() {
           ))}
         </section>
 
-        <section id="profesionales" className="scroll-mt-8 py-10" aria-labelledby="pro-h">
+        <section id="amantes" className="scroll-mt-8 py-10" aria-labelledby="pro-h">
           <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr]">
             <div>
-              <p className="eyebrow">Para profesionales</p>
+              <p className="eyebrow">Para la Amante</p>
               <h2 id="pro-h" className="display mt-3 text-4xl md:text-6xl">
                 Mission <span className="display-italic plasma-text">Control</span>
               </h2>
               <p className="mt-5 text-lg text-[var(--ink-soft)]">
-                Un panel en tiempo real con tus contactos, mensajes sin leer, agenda y ganancias. Tu nombre legal nunca aparece:
-                trabajas con tu alias.
+                Entras con tu cuenta de Google y eliges tu alias; tu nombre legal nunca aparece. Un panel en tiempo real, plegado y
+                sobrio, con tus llamas, mensajes, agenda y ganancias.
               </p>
               <ul className="mt-6 grid gap-2.5 text-[var(--ink-soft)]">
+                <li>· Tus 33: enciendes lo que ofreces y cada experiencia trae una guía para hacerla bien.</li>
+                <li>· Reservado: fotos y vídeos que enseñas a quien tú digas, hasta cuando tú digas.</li>
                 <li>· Agenda privada con aviso de solapes.</li>
                 <li>· Ganancias por fuente: suscripciones, propinas, contenido y citas que tú registras.</li>
                 <li>· Solicitudes de contacto que aceptas o rechazas tú.</li>
@@ -144,7 +147,7 @@ export default async function Landing() {
         <section className="py-16" aria-labelledby="heritage-h">
           <p className="eyebrow">Heritage</p>
           <h2 id="heritage-h" className="display mt-3 text-4xl md:text-5xl">
-            Cuatro diosas, cuatro <span className="display-italic">maneras</span>
+            Cuatro diosas, treinta y tres <span className="display-italic">experiencias</span>
           </h2>
           <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {UNIVERSES.map((u) => (
@@ -154,6 +157,10 @@ export default async function Landing() {
                   <p className="eyebrow">{u.origin}</p>
                   <h3 className="display-italic mt-1 text-3xl">{u.name}</h3>
                   <p className="mt-2 text-sm text-[var(--ink-soft)]">{u.line}</p>
+                  <p className="mt-3 text-xs text-[var(--ink-faint)]">
+                    {EXPERIENCE_CARDS.filter((x) => x.universe === u.key).length} experiencias ·{" "}
+                    {EXPERIENCE_CARDS.filter((x) => x.universe === u.key).slice(0, 3).map((x) => x.name).join(", ")}…
+                  </p>
                 </div>
               </DiamondCard>
             ))}
@@ -167,7 +174,7 @@ export default async function Landing() {
             cualquier publicación o perfil.
           </p>
           <p>
-            AFRODITAS es una red social y una herramienta de gestión. Cada profesional es independiente, fija sus condiciones y
+            AFRODITAS es una red social y una herramienta de gestión. Cada Amante es independiente, fija sus condiciones y
             responde ella misma a sus contactos.
           </p>
           {isSimulation && <p className="text-[var(--ink-faint)]">Entorno de demostración: perfiles, mensajes e importes son ficticios.</p>}

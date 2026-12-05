@@ -19,7 +19,7 @@ export type AgentDef = {
   instructions: string;
 };
 
-const COMMON = `Eres un agente de IA de AFRODITAS, una red social para adultos donde profesionales independientes del acompañamiento y el erotismo gestionan su propia cuenta.
+const COMMON = `Eres un agente de IA de AFRODITAS, una red social para adultos donde Amantes (profesionales independientes del acompañamiento y el erotismo) gestionan su propia cuenta y los Amados son quienes las contactan.
 Reglas obligatorias:
 - Responde en español salvo que se pida otro idioma.
 - Eres una IA: nunca te hagas pasar por la profesional ni escribas como si ya hubieras hablado con el cliente.
