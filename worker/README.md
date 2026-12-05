@@ -31,5 +31,6 @@ cd worker && npm install && DATABASE_URL=postgres://… node index.mjs --once
 ## Estado
 
 Probado en local el 2026-12-05 contra PostgreSQL 16, Redis y n8n 2.50.7 (entregó 3 eventos
-fallidos con firma válida). La imagen Docker **no se ha construido** en esta sesión y el sondeo
-de Higgsfield solo está probado con respuestas simuladas del proveedor.
+fallidos con firma válida). La imagen Docker se construyó y arrancó en local (usuario sin privilegios; sin `DATABASE_URL`
+termina con un mensaje claro). El sondeo de Higgsfield solo está probado con respuestas simuladas
+del proveedor.

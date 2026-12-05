@@ -18,17 +18,23 @@ Ejecutados en el contenedor de desarrollo, no en la infraestructura real.
 - n8n 2.x necesita Node ≥ 24 y `isolated-vm` compilado (`npm rebuild isolated-vm`).
 - El filtro de seguridad bloquea «forzadas», «dormida», «menor»… también en textos de la casa: el catálogo se comprueba en `tests/experiences.test.ts`.
 
+- La imagen Docker del worker construye y arranca como usuario sin privilegios. En este contenedor `npm install` dentro de `docker build` necesita la CA del proxy (`--network host` + `NODE_EXTRA_CA_CERTS`); es cosa del entorno de pruebas, el Dockerfile no cambia.
+- `npm run doctor` probado contra PostgreSQL + Redis locales y la app arrancada (13 correctas) y con servicios caídos (sale con código 1).
+- Estado real visto desde fuera el 2026-12-05: el n8n de EasyPanel responde pero `POST /webhook/afroditas-events` da 404 (flujos sin importar o sin publicar); GitHub no registra despliegues de Vercel; el repo es público y su única rama es la de trabajo.
+
 ## No verificado (requiere credenciales o acceso real)
 
 - Despliegue en Vercel y variables de entorno del proyecto.
 - PostgreSQL, Redis y n8n de EasyPanel (solo se probó con equivalentes locales).
 - Google OAuth en vivo (falta `GOOGLE_CLIENT_ID/SECRET` y la URI de redirección en Google Cloud).
 - OpenAI en vivo. Higgsfield en vivo y el esquema exacto de sus modelos. Evolution API. vidIQ.
-- Imagen Docker del worker. Compatibilidad de los flujos con n8n 1.x.
+- Compatibilidad de los flujos con n8n 1.x (la instancia real no publica su versión sin sesión).
 - Verificación documental de edad con proveedor externo: hoy es un acto manual de administración (botón «Verificar» en `/admin`).
 - Almacenamiento de medios: el reservado y el feed usan portadas generadas, no archivos subidos.
 
 ## Intentos fallidos
+
+- Operar los paneles (Vercel, EasyPanel, n8n, Google Cloud) desde una sesión en la nube: no hay acceso al navegador de la dueña ni conector de Vercel o n8n en la sesión; el panel de EasyPanel es una IP por HTTP que la red de la sesión no puede alcanzar. La dueña rechazó guardar un token de Vercel. Vías que sí funcionan: seguir `docs/DEPLOY_RUNBOOK.md` a mano, una sesión local con Claude in Chrome, o los conectores de Vercel y n8n de claude.ai.
 
 - Crear `.env.example`: lo bloquea un hook del plugin `claude-seo-ai` («environment files are never part of an SEO fix»). No se rodeó. La plantilla está en `docs/ENVIRONMENT.md`; copiarla a `.env.example` desde una sesión sin ese plugin.
 - `n8n execute` no arranca un flujo con disparador Schedule: se probó con una copia a 1 minuto.
@@ -47,7 +53,11 @@ Ejecutados en el contenedor de desarrollo, no en la infraestructura real.
 - Una Amante no es visible para nadie (feed, Explorar, afinidades, perfil, llamas) hasta que administración verifica su edad. Ella sí se ve y puede preparar su cuenta.
 - Tras Google, `/bienvenida` pregunta una sola vez: Amante o Amado, alias, mayoría de edad y permiso explícito para guardar las elecciones íntimas (RGPD art. 9).
 
-## Última sesión (2026-12-05)
+## Última sesión (2026-12-05, segunda parte)
+
+- Preparada la puesta en marcha real sin credenciales: `docs/DEPLOY_RUNBOOK.md`, `npm run doctor`, `npm run secrets`, migraciones opcionales en el build de Vercel (`MIGRATE_ON_BUILD=true`, `vercel.json`).
+
+## Sesión anterior (2026-12-05)
 
 - Construido el concepto Amantes y Amados: catálogo de las 33, elecciones, constelación con latido Ferrari en coincidencias, llamas y match, chispas en el chat, memoria de encuentros con nota privada por lado, reservado con permisos por persona y plazo, bienvenida con elección de rol, Mission Control plegable.
 - Renombrada toda la interfaz a Amante / Amado.
@@ -56,7 +66,7 @@ Ejecutados en el contenedor de desarrollo, no en la infraestructura real.
 
 ## Próximos pasos
 
-1. La dueña crea las variables en Vercel y EasyPanel (ver `docs/ENVIRONMENT.md`) y la credencial «JWT Auth» en n8n; después, `npm run db:migrate` contra el Postgres real.
+1. Seguir `docs/DEPLOY_RUNBOOK.md` en orden. Decisiones abiertas de la dueña: cómo exponer PostgreSQL con TLS hacia Vercel y si se crea `main` como rama de producción.
 2. Configurar Google OAuth (URI de redirección `https://<dominio>/api/auth/google/callback`) y probar el alta real → `/bienvenida`.
 3. Elegir almacenamiento de medios (Vercel Blob o S3 compatible en EasyPanel, con aprobación) para que el reservado y el feed acepten fotos y vídeos reales con URLs firmadas de corta duración.
 4. Contratar verificación de edad e identidad para Amantes y sustituir el acto manual por el resultado del proveedor.

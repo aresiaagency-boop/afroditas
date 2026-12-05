@@ -23,7 +23,8 @@
 
 Depende de credenciales y decisiones de la dueña del producto.
 
-1. Variables en Vercel y EasyPanel; `npm run db:migrate` contra el Postgres real.
+0. Guía completa: `docs/DEPLOY_RUNBOOK.md`. Diagnóstico: `npm run doctor`.
+1. Variables en Vercel y EasyPanel; migraciones con `MIGRATE_ON_BUILD=true` o `npm run db:migrate`.
 2. Google OAuth en vivo y prueba del alta completa.
 3. Importar y publicar los flujos n8n; crear la credencial JWT.
 4. Desplegar el worker en EasyPanel (construir y probar la imagen).

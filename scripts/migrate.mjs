@@ -4,6 +4,7 @@
  *
  *   DATABASE_URL=postgres://… npm run db:migrate            aplica las pendientes
  *   DATABASE_URL=postgres://… npm run db:migrate -- --status solo lista el estado
+ *   node scripts/migrate.mjs --if-enabled                    en el build: solo con MIGRATE_ON_BUILD=true
  *
  * Cada migración corre en su propia transacción y queda registrada en `schema_migrations`
  * con su huella SHA-256. Si un archivo ya aplicado cambia, el script se detiene:
@@ -15,6 +16,13 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
+
+// En el build de Vercel: `--if-enabled` solo migra si MIGRATE_ON_BUILD=true y hay DATABASE_URL.
+// Así una vista previa sin base de datos (simulación) compila sin tocar nada.
+if (process.argv.includes("--if-enabled") && (process.env.MIGRATE_ON_BUILD !== "true" || !process.env.DATABASE_URL)) {
+  console.log("Migraciones en el build: desactivadas (MIGRATE_ON_BUILD distinto de true o sin DATABASE_URL).");
+  process.exit(0);
+}
 
 const url = process.env.DATABASE_URL;
 if (!url) {

@@ -5,7 +5,7 @@ description: Comprueba un despliegue de AFRODITAS (vista previa o producción) d
 
 # Comprobación de despliegue
 
-Entrada: la URL del despliegue. No despliegues tú a producción sin autorización expresa.
+Entrada: la URL del despliegue. Empieza por `APP_URL=<url> npm run doctor`: cubre los puntos 1 a 4 y el estado de n8n; lo demás, a mano. No despliegues tú a producción sin autorización expresa.
 
 1. **Salud:** `GET /api/health` → `{"status":"ok","database":"postgres","simulation":false}`. Si dice `simulation: true` en producción, falta `DATABASE_URL`: detente y avisa.
 2. **Cabeceras:** `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Strict-Transport-Security`, `Rating` (RTA).

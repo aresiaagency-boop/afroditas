@@ -1,0 +1,149 @@
+# Puesta en marcha · paso a paso
+
+Orden pensado para que cada paso se pueda comprobar antes del siguiente. Los valores secretos se
+escriben **solo** en el panel de destino. Comprueba el resultado en cualquier momento con:
+
+```bash
+npm run doctor
+```
+
+Estado real comprobado el 2026-12-05 desde fuera:
+
+- `https://afroditas-n8n.7dklrk.easypanel.host` responde, pero el webhook `afroditas-events` **no está registrado** (HTTP 404): los flujos no están importados o no están publicados.
+- El repositorio de GitHub no tiene despliegues registrados: Vercel no está enlazado al repositorio o aún no ha desplegado.
+- El repositorio es **público** y su única rama es `claude/wizardly-turing-9103dc`. No contiene secretos.
+
+## 0. Antes de empezar
+
+Genera los tres secretos propios en tu terminal (no se guardan en ningún archivo):
+
+```bash
+npm run secrets
+```
+
+| Secreto | Dónde va |
+|---|---|
+| `AUTH_SECRET` | Vercel |
+| `TOKEN_ENCRYPTION_KEY` | Vercel |
+| `WEBHOOK_SIGNING_SECRET` | Vercel, worker de EasyPanel y credencial de n8n. **El mismo valor en los tres.** |
+
+## 1. EasyPanel · PostgreSQL
+
+Panel: `http://72.61.18.243:3000/projects/afroditas/postgres/postgres`
+
+Vercel está fuera de la red de EasyPanel, así que la base de datos tiene que ser alcanzable desde
+Internet. Eso obliga a tres cosas:
+
+1. **Contraseña larga y aleatoria** para el usuario de la base (no la de por defecto si es corta).
+2. **TLS.** La app exige conexión cifrada a cualquier servidor remoto y `npm run doctor` marca como fallo un `sslmode=disable`. Si el PostgreSQL del panel no ofrece TLS, hay que activarlo (`ssl = on` con certificado) o poner delante un proxy TCP con TLS. Con certificado autofirmado: pega la CA en `PGSSL_CA` (preferible) o usa `PGSSL_ALLOW_SELF_SIGNED=true`.
+3. **Puerto expuesto** en el servicio, distinto de 5432 si es posible, y cortafuegos del servidor si puedes limitar orígenes.
+
+Anota la URL externa con esta forma; es el valor de `DATABASE_URL`:
+
+```
+postgres://USUARIO:CONTRASEÑA@72.61.18.243:PUERTO/BASE
+```
+
+El worker y n8n viven dentro de EasyPanel: ellos usan la URL **interna** del servicio, no la externa.
+
+> El panel se sirve por HTTP sin cifrar en una IP. Cualquier contraseña que escribas ahí viaja en claro.
+> Ponle un dominio con HTTPS en cuanto puedas.
+
+## 2. EasyPanel · Redis
+
+Mismo criterio: contraseña y, si se expone hacia Vercel, TLS (`rediss://`). Sin `REDIS_URL` la app
+funciona con límites de frecuencia en memoria por instancia; puedes dejarlo para después y dárselo
+solo al worker por la red interna.
+
+## 3. Google Cloud · OAuth
+
+Consola: `https://console.cloud.google.com/auth/overview?project=afroditas-516800`
+
+1. **Branding:** nombre de la app, correo de asistencia, dominio autorizado (el de Vercel o el tuyo).
+2. **Audience:** mientras esté en pruebas, añade como usuarios de prueba las cuentas que van a entrar.
+3. **Clients → Create client → Web application.**
+   - Orígenes de JavaScript autorizados: `https://TU-DOMINIO`
+   - URI de redirección autorizada: `https://TU-DOMINIO/api/auth/google/callback`
+4. Copia el ID de cliente y el secreto directamente a Vercel (paso 4).
+
+Ámbitos que pide la app: `openid email profile`. No hace falta verificación de ámbitos sensibles.
+Cada dominio nuevo (vista previa, dominio propio) necesita su propia URI de redirección.
+
+## 4. Vercel
+
+Proyecto: `https://vercel.com/aresiaagency/afroditas`
+
+1. **Settings → Git:** conecta `aresiaagency-boop/afroditas`.
+2. **Rama de producción.** Hoy la única rama es la de trabajo. Si Vercel la toma como producción, cada commit sale a producción. Recomendado: crear `main` desde esta rama y fijarla como rama de producción; las ramas `claude/**` generan vistas previas.
+3. **Settings → Environment Variables** (plantilla completa en `docs/ENVIRONMENT.md`):
+
+| Variable | Producción | Vista previa |
+|---|---|---|
+| `APP_URL` | `https://TU-DOMINIO` | vacía (usa la URL del despliegue) |
+| `DATABASE_URL` | URL externa del paso 1 | vacía = simulación con datos ficticios |
+| `AUTH_SECRET`, `TOKEN_ENCRYPTION_KEY` | del paso 0 | no hacen falta en simulación |
+| `MIGRATE_ON_BUILD` | `true` | vacía |
+| `PGSSL_CA` o `PGSSL_ALLOW_SELF_SIGNED` | según el paso 1 | — |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | del paso 3 | — |
+| `ADMIN_EMAILS` | tu correo de Google | — |
+| `N8N_WEBHOOK_BASE_URL` | `https://afroditas-n8n.7dklrk.easypanel.host/webhook` | — |
+| `WEBHOOK_SIGNING_SECRET` | del paso 0 | — |
+| `REDIS_URL` | si lo expones | — |
+| `OPENAI_*`, `HIGGSFIELD_*`, `EVOLUTION_*` | cuando tengas las claves | — |
+
+4. **Despliega primero una vista previa** (sin `DATABASE_URL`): debe abrir en modo simulación. Comprueba:
+
+```bash
+APP_URL=https://URL-DE-LA-VISTA-PREVIA npm run doctor
+```
+
+5. **Producción, cuando lo autorices.** Con `MIGRATE_ON_BUILD=true` el build aplica las migraciones pendientes antes de compilar (`npm run vercel-build`); si una falla, el despliegue se detiene y la versión anterior sigue en línea.
+6. Entra con Google usando un correo de `ADMIN_EMAILS`: llegas como administración. Cualquier otra cuenta pasa por `/bienvenida`.
+
+No actives `ALLOW_DEMO_LOGIN` en producción.
+
+## 5. n8n
+
+Instancia: `https://afroditas-n8n.7dklrk.easypanel.host`
+
+1. **Credentials → Add credential → JWT Auth.** Key Type: Passphrase · Secret: `WEBHOOK_SIGNING_SECRET` · Algorithm: HS256. Nombre: «AFRODITAS · firma de webhooks».
+2. **Importa los dos flujos.** En un flujo vacío, menú ⋯ → *Import from URL*:
+   - `https://raw.githubusercontent.com/aresiaagency-boop/afroditas/claude/wizardly-turing-9103dc/n8n/workflows/afroditas-events-router.v1.json`
+   - `https://raw.githubusercontent.com/aresiaagency-boop/afroditas/claude/wizardly-turing-9103dc/n8n/workflows/afroditas-health-check.v1.json`
+3. En el nodo **Evento de AFRODITAS** (enrutador) y en **Firmar token** (salud), selecciona la credencial del punto 1.
+4. En el flujo de salud, nodo **Configuración**: cambia `appUrl` por la URL de producción.
+5. **Publica** los dos.
+6. Comprueba: `npm run doctor` con `N8N_WEBHOOK_BASE_URL` definido debe decir «publicado y exige firma».
+
+Los carriles del enrutador terminan en nodos «Conectar aquí»: ahí enlazas después tus automatizaciones
+(avisos, revisión de contenido, WhatsApp de soporte). Detalle del contrato en `n8n/README.md`.
+
+## 6. EasyPanel · worker
+
+1. Servicio tipo *App* desde GitHub: repositorio `aresiaagency-boop/afroditas`, ruta de build `worker/`, Dockerfile incluido.
+2. Variables: `DATABASE_URL` y `REDIS_URL` (URL **internas**), `N8N_WEBHOOK_BASE_URL`, `WEBHOOK_SIGNING_SECRET`, y `HIGGSFIELD_API_KEY` cuando la tengas. Si la conexión interna a PostgreSQL no usa TLS, añade `?sslmode=disable` a esa URL interna (nunca a la externa).
+3. Sin dominios ni puertos: el worker no escucha.
+4. En los logs debe aparecer el arranque y, si hay eventos pendientes, su entrega.
+
+## 7. Comprobación final
+
+```bash
+APP_URL=https://TU-DOMINIO N8N_WEBHOOK_BASE_URL=https://afroditas-n8n.7dklrk.easypanel.host/webhook npm run doctor
+```
+
+Después, a mano: entrar con Google → `/bienvenida` → marcar alguna de las 33 → como administración,
+verificar a una Amante de prueba → comprobar que aparece en Explorar. El skill `deploy-check` recoge
+la lista completa.
+
+## Si algo falla
+
+| Síntoma | Causa habitual |
+|---|---|
+| `/api/health` dice `simulation: true` en producción | Falta `DATABASE_URL` en el entorno Production de Vercel |
+| Error 500 al entrar | `DATABASE_URL` sin `AUTH_SECRET` |
+| `self-signed certificate` en el build o en la app | Falta `PGSSL_CA` (o `PGSSL_ALLOW_SELF_SIGNED=true`) |
+| `The server does not support SSL connections` | PostgreSQL sin TLS: ver paso 1 |
+| Google: `redirect_uri_mismatch` | La URI registrada no coincide exactamente con `APP_URL` + `/api/auth/google/callback` |
+| Google: acceso bloqueado | La app está en pruebas y la cuenta no es usuario de prueba |
+| Eventos en `failed` o `dead` | n8n sin publicar o secreto distinto entre Vercel, worker y n8n |
+| n8n responde 404 al webhook | Flujo sin publicar |

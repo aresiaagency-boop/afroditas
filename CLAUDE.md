@@ -32,6 +32,8 @@ npm run db:migrate     # aplica db/migrations a DATABASE_URL (-- --status para l
 npm run db:seed-demo   # datos ficticios en un Postgres vacío (SEED_DEMO=datos-ficticios)
 npm run e2e            # Playwright contra BASE_URL; necesita servidor recién arrancado
 npm run screenshots    # capturas de todas las pantallas por rol en artifacts/screens
+npm run doctor         # diagnóstico del entorno: variables, Postgres, Redis, n8n, despliegue (APP_URL)
+npm run secrets        # genera AUTH_SECRET, TOKEN_ENCRYPTION_KEY y WEBHOOK_SIGNING_SECRET en tu terminal
 ```
 
 Antes de dar algo por hecho: `lint`, `typecheck`, `test`, `build`, y si toca interfaz, `e2e` + `screenshots` y **mirar las capturas**.

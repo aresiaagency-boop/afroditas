@@ -75,10 +75,13 @@ que solo lata lo que coincide. `SCALE=2` para capturas que vaya a ver una person
 | Alta nueva (`/bienvenida`) y verificación de Amante, contra PostgreSQL local | 9 comprobaciones manuales con navegador, todas correctas |
 | Capturas | 46, sin errores de consola, HTTP ni desbordes; revisadas a ojo las pantallas nuevas |
 
+| Imagen Docker del worker | construye y arranca |
+| `npm run doctor` | probado con servicios locales en pie y caídos |
+
 ## Fuera de la verificación
 
 Infraestructura real de EasyPanel y Vercel, Google OAuth, OpenAI, Higgsfield y Evolution en vivo,
-imagen Docker del worker, n8n 1.x, lectores de pantalla reales, carga y rendimiento, auditoría de
+n8n 1.x, lectores de pantalla reales, carga y rendimiento, auditoría de
 seguridad externa. Ver `MEMORY.md`.
 
 ## Maker y Verifier

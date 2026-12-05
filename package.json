@@ -14,7 +14,10 @@
     "eval": "vitest run tests/evals.test.ts",
     "e2e": "node scripts/e2e.mjs",
     "screenshots": "node scripts/screenshots.mjs",
-    "db:seed-demo": "node --conditions=react-server scripts/seed-demo.mjs"
+    "db:seed-demo": "node --conditions=react-server scripts/seed-demo.mjs",
+    "vercel-build": "node scripts/migrate.mjs --if-enabled && next build",
+    "doctor": "node scripts/doctor.mjs",
+    "secrets": "node scripts/gen-secrets.mjs"
   },
   "engines": {
     "node": ">=20.9"
