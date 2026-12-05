@@ -59,8 +59,9 @@ function Row({ card, initial, voice }: { card: ExperienceCard; initial: boolean;
   const Icon = voice === "guia" ? ScrollText : BookOpen;
   return (
     <li className="ld-xp" data-on={on}>
-      <div className="flex items-center gap-3 p-3 sm:gap-4 sm:p-4">
-        <span className="data w-6 flex-none text-right text-sm text-[var(--ink-faint)]" aria-hidden="true">
+      {/* En móvil el número se oculta y los botones se aprietan: el nombre necesita el ancho para no partirse. */}
+      <div className="flex items-center gap-2 p-3 sm:gap-4 sm:p-4">
+        <span className="data hidden w-6 flex-none text-right text-sm text-[var(--ink-faint)] sm:block" aria-hidden="true">
           {String(card.n).padStart(2, "0")}
         </span>
         <div className="min-w-0 flex-1">
@@ -77,7 +78,7 @@ function Row({ card, initial, voice }: { card: ExperienceCard; initial: boolean;
             </span>
           </p>
         </div>
-        <button type="button" className="ld-btn flex-none" data-variant="ghost" data-size="sm" aria-expanded={open} aria-controls={panelId} onClick={expand}>
+        <button type="button" className="ld-btn flex-none max-sm:px-2.5" data-variant="ghost" data-size="sm" aria-expanded={open} aria-controls={panelId} onClick={expand}>
           <Icon className="h-4 w-4" aria-hidden="true" />
           <span className="hidden sm:inline">{voice === "guia" ? "Guía" : "Relato"}</span>
           <span className="sr-only sm:hidden">{voice === "guia" ? "Guía" : "Relato"}</span>

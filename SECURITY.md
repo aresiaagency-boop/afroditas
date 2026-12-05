@@ -31,7 +31,7 @@
 
 ## Datos íntimos
 
-Las elecciones entre las 33 son datos relativos a la vida sexual (RGPD, art. 9). Por eso:
+Las elecciones entre las 33 experiencias son datos relativos a la vida sexual (RGPD, art. 9). Por eso:
 
 - Se guardan solo con consentimiento explícito y separado (`consents.kind = 'intimate_preferences'`), pedido en `/bienvenida`.
 - Los deseos de un Amado no aparecen en su perfil ni en búsquedas. Solo viajan a la Amante que él eligió, recortados a la intersección.

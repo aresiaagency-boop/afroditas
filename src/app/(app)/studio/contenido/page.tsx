@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ShineTitle } from "@/components/diamond";
 import { ContentStudio } from "@/components/studio/content-studio";
 import { requireRole } from "@/lib/auth/session";
 import { env } from "@/lib/env";
@@ -12,10 +13,13 @@ export default async function ContentPage() {
   const jobs = await getMediaJobs(viewer.id);
   return (
     <>
-      <h1 className="display text-5xl sm:text-6xl">
-        Estudio de <span className="display-italic plasma-text">contenido</span>
-      </h1>
-      <p className="mt-2 max-w-2xl text-[var(--ink-soft)]">Portadas, imágenes artísticas y vídeos verticales para tu perfil y tus redes.</p>
+      <ShineTitle tone="diosa" className="text-5xl sm:text-6xl">
+        Estudio de <span className="display-italic">contenido</span>
+      </ShineTitle>
+      <p className="mt-3 max-w-2xl text-[var(--ink-soft)]">
+        Aquí pides portadas, imágenes y vídeos verticales para tu perfil y tus redes. Describes con palabras lo que quieres y, cuando
+        está listo, aparece en tu biblioteca.
+      </p>
       <div className="mt-6">
         <ContentStudio
           live={!!env.higgsfieldApiKey && !!(env.higgsfieldImageModelPath || env.higgsfieldVideoModelPath)}

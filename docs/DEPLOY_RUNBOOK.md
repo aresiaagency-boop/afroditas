@@ -171,7 +171,7 @@ Los carriles del enrutador terminan en nodos «Conectar aquí»: ahí enlazas de
 APP_URL=https://TU-DOMINIO N8N_WEBHOOK_BASE_URL=https://afroditas-n8n.7dklrk.easypanel.host/webhook npm run doctor
 ```
 
-Después, a mano: entrar con Google → `/bienvenida` → marcar alguna de las 33 → como administración,
+Después, a mano: entrar con Google → `/bienvenida` → marcar alguna de las 33 experiencias → como administración,
 verificar a una Amante de prueba → comprobar que aparece en Explorar. El skill `deploy-check` recoge
 la lista completa.
 

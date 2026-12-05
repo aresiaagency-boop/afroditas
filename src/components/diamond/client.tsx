@@ -140,7 +140,8 @@ export function GlassNotificationProvider({ children }: { children: ReactNode })
 }
 
 /* ── FloatingDock ───────────────────────────────────────────── */
-export type DockItem = { href: string; label: string; icon: ReactNode; badge?: number };
+/** `label` es el rótulo corto que cabe en el dock; `ariaLabel`, el nombre completo para lectores de pantalla. */
+export type DockItem = { href: string; label: string; ariaLabel?: string; icon: ReactNode; badge?: number };
 
 export function FloatingDock({ items }: { items: DockItem[] }) {
   const pathname = usePathname();
@@ -149,7 +150,7 @@ export function FloatingDock({ items }: { items: DockItem[] }) {
       {items.map((it) => {
         const active = pathname === it.href || pathname.startsWith(`${it.href}/`);
         return (
-          <Link key={it.href} href={it.href} aria-current={active ? "page" : undefined}>
+          <Link key={it.href} href={it.href} aria-current={active ? "page" : undefined} aria-label={it.ariaLabel ? (it.badge ? `${it.ariaLabel}, sin leer: ${it.badge}` : it.ariaLabel) : undefined}>
             <span className="relative">
               {it.icon}
               {!!it.badge && (

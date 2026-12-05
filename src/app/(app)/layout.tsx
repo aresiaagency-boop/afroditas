@@ -22,7 +22,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   ];
   if (viewer.role !== "admin") items.push({ href: "/llamas", label: "Llamas", icon: <Flame className={icon} aria-hidden="true" /> });
   items.push({ href: "/mensajes", label: "Mensajes", icon: <MessageCircle className={icon} aria-hidden="true" />, badge: unread.messages });
-  if (viewer.role === "professional") items.push({ href: "/studio", label: "Studio", icon: <LayoutDashboard className={icon} aria-hidden="true" /> });
+  // En el dock cabe un rótulo corto; el nombre completo va en `ariaLabel`.
+  if (viewer.role === "professional") items.push({ href: "/studio", label: "Panel", ariaLabel: "Panel de control de Diosas", icon: <LayoutDashboard className={icon} aria-hidden="true" /> });
   if (viewer.role === "member") items.push({ href: "/colecciones", label: "Guardado", icon: <Bookmark className={icon} aria-hidden="true" /> });
   if (viewer.role === "admin") items.push({ href: "/admin", label: "Admin", icon: <ShieldCheck className={icon} aria-hidden="true" /> });
   items.push({ href: "/ajustes", label: "Ajustes", icon: <Settings className={icon} aria-hidden="true" /> });
@@ -35,19 +36,21 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <Wordmark href="/feed" />
             {isSimulation && (
               <SimBadge>
-                <span className="sm:hidden">Demo</span>
-                <span className="hidden sm:inline">Simulación</span>
+                <span className="lg:hidden">Demo</span>
+                <span className="hidden lg:inline">Simulación</span>
               </SimBadge>
             )}
           </div>
           <div className="flex items-center gap-1.5">
             {viewer.role !== "admin" && (
-              <Link href="/afinidades" className="ld-btn hidden sm:inline-flex" data-variant="ghost" data-size="sm">
-                Las 33
+              <Link href="/afinidades" className="ld-btn hidden sm:inline-flex" data-variant="ghost" data-size="sm" aria-label="Las 33 experiencias">
+                {/* Con la letra grande el rótulo completo solo cabe en escritorio. */}
+                <span className="lg:hidden" aria-hidden="true">33 experiencias</span>
+                <span className="hidden lg:inline" aria-hidden="true">Las 33 experiencias</span>
               </Link>
             )}
-            <Link href="/heritage" className="ld-btn hidden md:inline-flex" data-variant="ghost" data-size="sm">
-              Heritage
+            <Link href="/diosas" className="ld-btn hidden md:inline-flex" data-variant="ghost" data-size="sm">
+              Las Diosas
             </Link>
             <Link href="/notificaciones" className="ld-btn relative" data-variant="ghost" data-size="icon" aria-label={`Notificaciones${unread.notifications ? `, ${unread.notifications} sin leer` : ""}`}>
               <Bell className="h-5 w-5" aria-hidden="true" />

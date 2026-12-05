@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { DiamondAvatar } from "@/components/diamond";
+import { DiamondAvatar, ShineTitle, toneForRole } from "@/components/diamond";
 import { requireViewer } from "@/lib/auth/session";
 import { listConversations } from "@/lib/repos/messaging";
 import { timeAgo } from "@/lib/types";
@@ -15,15 +15,21 @@ export default async function MessagesPage() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <h1 className="display text-5xl">Mensajes</h1>
+      <ShineTitle tone={toneForRole(viewer.role)} className="text-5xl">
+        Mensajes
+      </ShineTitle>
+      <p className="mt-3 text-[var(--ink-soft)]">Aquí están tus chats. Cada uno es privado: solo lo leéis tú y la otra persona.</p>
       {conversations.length === 0 ? (
-        <p className="py-16 text-center text-[var(--ink-soft)]">
+        <p className="py-14 text-center text-[var(--ink-soft)]">
           {viewer.role === "member" ? (
             <>
-              Aún no tienes conversaciones. Abre un perfil en <Link href="/explorar" className="underline">Explorar</Link> y pulsa «Enviar mensaje».
+              Todavía no tienes ningún chat. Se abre uno cuando una Amante corresponde a tu llama, o cuando entras en su perfil desde{" "}
+              <Link href="/explorar" className="underline">Explorar</Link> y pulsas «Enviar mensaje».
             </>
+          ) : viewer.role === "professional" ? (
+            "Todavía no tienes ningún chat. Se abre uno cuando correspondes a una llama o cuando un Amado te escribe."
           ) : (
-            "Aún no tienes conversaciones. Aparecerán aquí cuando alguien te escriba."
+            "Todavía no tienes ningún chat. Aparecerán aquí cuando alguien te escriba."
           )}
         </p>
       ) : (

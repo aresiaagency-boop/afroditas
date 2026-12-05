@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { DiamondCard } from "@/components/diamond";
+import { DiamondCard, ShineTitle } from "@/components/diamond";
 import { requireRole } from "@/lib/auth/session";
 import { env } from "@/lib/env";
 import { getSocialConnections } from "@/lib/repos/studio";
@@ -25,11 +25,12 @@ export default async function ConnectionsPage() {
 
   return (
     <>
-      <h1 className="display text-5xl sm:text-6xl">
-        Redes <span className="display-italic plasma-text">conectadas</span>
-      </h1>
-      <p className="mt-2 max-w-2xl text-[var(--ink-soft)]">
-        Conecta tus propias cuentas con el permiso oficial de cada red. AFRODITAS nunca te pide la contraseña y solo publica lo que tú apruebes.
+      <ShineTitle tone="diosa" className="text-5xl sm:text-6xl">
+        Redes <span className="display-italic">conectadas</span>
+      </ShineTitle>
+      <p className="mt-3 max-w-2xl text-[var(--ink-soft)]">
+        Aquí conectas tus propias cuentas de Instagram, TikTok y otras redes. Se hace con el permiso oficial de cada red: AFRODITAS nunca
+        te pide la contraseña. Y solo se publica lo que tú apruebes.
       </p>
       <ul className="mt-6 grid gap-4 sm:grid-cols-2">
         {connections.map((c) => {
@@ -48,8 +49,8 @@ export default async function ConnectionsPage() {
               </button>
               <p id={`why-${c.provider}`} className="mt-2 text-xs text-[var(--ink-faint)]">
                 {p.ready
-                  ? "La app del proveedor está configurada; falta completar su revisión de permisos antes de abrir la conexión."
-                  : "Aún no disponible: falta registrar la app de AFRODITAS en este proveedor."}
+                  ? "Casi lista: falta que esta red revise y apruebe los permisos de AFRODITAS. Hasta entonces no se puede conectar."
+                  : "Todavía no se puede conectar: falta dar de alta AFRODITAS en esta red."}
               </p>
             </DiamondCard>
           );

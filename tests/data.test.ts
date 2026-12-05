@@ -93,7 +93,7 @@ describe("búsqueda", () => {
   });
 });
 
-describe("Mission Control", () => {
+describe("Panel de control de Diosas", () => {
   it("la instantánea cuadra con los datos", async () => {
     const snap = await getLiveSnapshot(DEMO.pro);
     expect(snap.contacts.total).toBeGreaterThanOrEqual(5);

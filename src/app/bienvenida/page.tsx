@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { GlassNotificationProvider } from "@/components/diamond";
 import { WelcomeForm } from "@/components/experiences/welcome-form";
+import { SecurityNotice } from "@/components/shell/security-notice";
 import { Wordmark } from "@/components/shell/wordmark";
 import { requireViewer } from "@/lib/auth/session";
 
@@ -18,11 +19,13 @@ export default async function WelcomePage() {
           ¿Amante o <span className="display-italic plasma-text">Amado</span>?
         </h1>
         <p className="mt-3 max-w-xl text-[var(--ink-soft)]">
-          En AFRODITAS quien ofrece la experiencia es la Amante y quien la busca es el Amado. Elige una vez; después marcarás tus 33.
+          Amante: la que ofrece experiencias. Amado: quien las busca. Elige qué eres tú. Se elige una sola vez. Después marcarás tus 33
+          experiencias.
         </p>
-        <div className="ld-fold mt-8 p-6">
+        <div className="ld-fold mt-8 p-5 sm:p-6">
           <WelcomeForm />
         </div>
+        <SecurityNotice compact className="mt-6" />
       </main>
     </GlassNotificationProvider>
   );

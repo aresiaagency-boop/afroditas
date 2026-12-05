@@ -1,5 +1,5 @@
 {"id":"spark-memory-first","shared":["convivium","simposio"],"asAmante":true,"lastMemory":{"title":"Cena en la azotea","experienceId":"convivium"},"seed":"a","must_include":["Cena en la azotea"],"max":3}
-{"id":"spark-amado-memory","shared":["uncion"],"asAmante":false,"lastMemory":{"title":"Ritual de la unción","experienceId":"uncion"},"seed":"b","must_include":["Ritual de la unción","siguiente capítulo"],"max":3}
+{"id":"spark-amado-memory","shared":["uncion"],"asAmante":false,"lastMemory":{"title":"Tarde de manos de seda","experienceId":"uncion"},"seed":"b","must_include":["Tarde de manos de seda","siguiente capítulo"],"max":3}
 {"id":"spark-no-shared-amado","shared":[],"asAmante":false,"lastMemory":null,"seed":"c","must_include":["33"],"max":1}
 {"id":"spark-no-shared-amante","shared":[],"asAmante":true,"lastMemory":null,"seed":"c","must_include":["33"],"max":1}
 {"id":"spark-three-shared","shared":["primer-cafe","termas","arcilla","safo"],"asAmante":true,"lastMemory":null,"seed":"d","must_include":["Los dos elegimos"],"max":3}

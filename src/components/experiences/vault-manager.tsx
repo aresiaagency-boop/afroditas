@@ -31,7 +31,7 @@ export function VaultManager({ items, audience }: { items: VaultView[]; audience
     <div className="grid gap-3">
       <NewItem />
       {items.length === 0 ? (
-        <p className="py-6 text-center text-[var(--ink-soft)]">Tu reservado está vacío. Crea la primera pieza.</p>
+        <p className="py-6 text-center text-[var(--ink-soft)]">Tu reservado está vacío. Crea la primera pieza en «Nueva pieza».</p>
       ) : (
         items.map((item) => <Item key={item.id} item={item} audience={audience} />)
       )}
@@ -151,7 +151,7 @@ function NewItem() {
           <span>La pieza es mía y en ella salgo solo yo o adultos que me han dado permiso.</span>
         </label>
         <p className="text-xs text-[var(--ink-faint)]">
-          La subida del archivo se activará al conectar el almacenamiento de medios. Por ahora la pieza usa una portada generada; los
+          Todavía no se pueden subir archivos: falta conectar el almacenamiento. Por ahora cada pieza lleva una portada de ejemplo. Los
           permisos ya funcionan.
         </p>
         {state && !state.ok && (

@@ -25,7 +25,9 @@ export function Memory({
     <div className="grid gap-4">
       {entries.length === 0 ? (
         <p className="text-[var(--ink-soft)]">
-          {canCreate ? "Aún no hay recuerdos. Guarda el primero después de veros." : "Aún no hay recuerdos. Ella los guarda después de veros; tú añades tu nota."}
+          {canCreate
+            ? "Todavía no hay ninguno. Después de veros, guarda aquí el primero."
+            : "Todavía no hay ninguno. Ella los guarda después de veros; tú puedes añadir tu nota privada."}
         </p>
       ) : (
         <ol className="grid gap-2.5">

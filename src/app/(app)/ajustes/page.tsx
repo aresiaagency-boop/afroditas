@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { logout } from "@/app/actions";
-import { DiamondAvatar, DiamondCard } from "@/components/diamond";
+import { DiamondAvatar, DiamondCard, Fold, ShineTitle, toneForRole } from "@/components/diamond";
+import { SecurityNotice } from "@/components/shell/security-notice";
 import { SettingsPanel } from "@/components/social/settings-panel";
 import { requireViewer } from "@/lib/auth/session";
 import { q1 } from "@/lib/db";
@@ -13,10 +14,14 @@ const ROLE = { admin: "Administración", professional: "Amante", member: "Amado"
 export default async function SettingsPage() {
   const viewer = await requireViewer();
   const profile = await q1<{ is_private: boolean }>(`SELECT is_private FROM profiles WHERE user_id = $1::uuid`, [viewer.id]);
+  const tone = toneForRole(viewer.role);
 
   return (
     <div className="mx-auto max-w-2xl">
-      <h1 className="display text-5xl">Ajustes</h1>
+      <ShineTitle tone={tone} className="text-5xl">
+        Ajustes
+      </ShineTitle>
+      <p className="mt-3 text-[var(--ink-soft)]">Tu cuenta, tu privacidad y tus datos. Aquí decides qué se ve de ti.</p>
       <DiamondCard className="mt-6 p-5" plasma="live">
         <div className="flex items-center gap-4">
           <DiamondAvatar seed={viewer.alias} name={viewer.displayName} size={64} />
@@ -28,18 +33,23 @@ export default async function SettingsPage() {
           </div>
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
-          <span className="ld-chip" data-tone={viewer.ageVerified ? "ok" : "warn"}>
-            {viewer.ageVerified ? "Edad verificada" : "Mayoría de edad declarada, sin verificación documental"}
+          <span className="ld-chip !whitespace-normal !rounded-2xl" data-tone={viewer.ageVerified ? "ok" : "warn"}>
+            {viewer.ageVerified ? "Edad comprobada con documento" : "Has declarado que eres mayor de edad. Aún no se ha comprobado con un documento"}
           </span>
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
           <Link href={`/perfil/${viewer.alias}`} className="ld-btn" data-size="sm">Ver mi perfil</Link>
-          <Link href="/heritage" className="ld-btn" data-size="sm">Heritage</Link>
+          <Link href="/diosas" className="ld-btn" data-size="sm">Las Diosas</Link>
           <Link href="/notificaciones" className="ld-btn" data-size="sm">Notificaciones</Link>
         </div>
       </DiamondCard>
       <div className="mt-5">
-        <SettingsPanel isPrivate={profile?.is_private ?? false} canBePrivate={viewer.role === "member"} />
+        <Fold shine="safe" title="Seguridad de tu cuenta" hint="Aviso importante: tu cuenta solo la abres tú, con tu Google">
+          <SecurityNotice />
+        </Fold>
+      </div>
+      <div className="mt-5">
+        <SettingsPanel isPrivate={profile?.is_private ?? false} canBePrivate={viewer.role === "member"} tone={tone} />
       </div>
       <form action={logout} className="mt-6">
         <button className="ld-btn" type="submit">

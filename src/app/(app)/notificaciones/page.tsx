@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { markNotificationsRead } from "@/app/actions";
-import { LiquidDiamondButton } from "@/components/diamond";
+import { LiquidDiamondButton, ShineTitle, toneForRole } from "@/components/diamond";
 import { requireViewer } from "@/lib/auth/session";
 import { getNotifications } from "@/lib/repos/social";
 import { timeAgo } from "@/lib/types";
@@ -18,7 +18,9 @@ export default async function NotificationsPage() {
   return (
     <div className="mx-auto max-w-2xl">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="display text-4xl sm:text-5xl">Notificaciones</h1>
+        <ShineTitle tone={toneForRole(viewer.role)} className="text-4xl sm:text-5xl">
+          Notificaciones
+        </ShineTitle>
         {unread > 0 && (
           <form action={markNotificationsRead}>
             <LiquidDiamondButton type="submit" size="sm">
@@ -28,7 +30,7 @@ export default async function NotificationsPage() {
         )}
       </div>
       {items.length === 0 ? (
-        <p className="py-16 text-center text-[var(--ink-soft)]">Sin novedades. Aquí verás seguidores, mensajes y avisos de tu cuenta.</p>
+        <p className="py-16 text-center text-[var(--ink-soft)]">No hay nada nuevo. Aquí te avisamos de llamas, mensajes, seguidores y cambios en tu cuenta.</p>
       ) : (
         <ul className="mt-6 grid gap-2">
           {items.map((n) => {

@@ -3,7 +3,10 @@ import type { Universe } from "@/lib/types";
 /**
  * Las 33 experiencias de AFRODITAS.
  *
- * Cada una separa tres cosas (Heritage Engine):
+ * El `name` es el título de hoy, en llano («Cena sin Reloj»). El término antiguo
+ * (Convivium, Saturnalia, hetaira…) vive solo en `root`, como origen. Los `id` no cambian.
+ *
+ * Cada una separa tres cosas:
  *  - `root`  → HECHO histórico documentado, o el aviso expreso de que es leyenda o debate.
  *  - `line`  → la REINTERPRETACIÓN contemporánea que ofrece la casa, entre adultos.
  *  - `story` → relato para el Amado · `guide` → guía práctica para la Amante.
@@ -44,11 +47,77 @@ export const FAMILY_NAME: Record<ExperienceFamily, string> = {
   plural: "Plural",
 };
 
-export const UNIVERSE_META: Record<Universe, { name: string; origin: string; mood: string }> = {
-  venus: { name: "Venus", origin: "Roma", mood: "Banquete, baño y teatro" },
-  hathor: { name: "Hathor", origin: "Egipto", mood: "Perfume, música y espejo" },
-  ishtar: { name: "Ishtar", origin: "Babilonia", mood: "Poder, joya y pacto" },
-  aphrodite: { name: "Aphrodite", origin: "Grecia", mood: "Vino, palabra y deseo" },
+export const UNIVERSE_ORDER: readonly Universe[] = ["venus", "hathor", "ishtar", "aphrodite"];
+
+/**
+ * Las Diosas: las cuatro que dan nombre a los grupos de experiencias.
+ * Voz de narradora y palabras llanas. `documented` es lo que cuentan las fuentes;
+ * `legend` es mito y se dice como tal («cuentan que…», «dicen que…»). No se mezclan.
+ */
+export type UniverseMeta = {
+  name: string;
+  origin: string;
+  /** Quién es, en cuatro palabras. */
+  epithet: string;
+  /** Qué planes hay dentro, en una línea (pista del pliegue). */
+  mood: string;
+  /** Presentación corta: quién fue y qué vas a encontrar aquí. */
+  tale: string;
+  documented: string;
+  legend: string;
+  /** Frase que invita a seguir. */
+  hook: string;
+};
+
+export const UNIVERSE_META: Record<Universe, UniverseMeta> = {
+  venus: {
+    name: "Venus",
+    origin: "Roma",
+    epithet: "La del lujo sin prisa",
+    mood: "Cenas largas, baños calientes y fiestas",
+    tale: "La del lujo sin prisa. En Roma era la diosa del amor y de la buena vida: cenas largas, baños calientes, fiestas. Aquí están los planes que empiezan con una copa y se olvidan del reloj.",
+    documented:
+      "En Roma era la diosa del amor, la belleza y la fecundidad. La llamaban Venus Genetrix, «la madre», y Julio César le dedicó un templo en su foro en el año 46 a. C.",
+    legend:
+      "Cuentan que su hijo Eneas escapó de Troya en llamas y que de él descienden los romanos. Por eso, dicen, toda Roma se sentía un poco hija suya.",
+    hook: "Empieza por un café. Lo demás llega solo.",
+  },
+  hathor: {
+    name: "Hathor",
+    origin: "Egipto",
+    epithet: "La de los cinco sentidos",
+    mood: "Masaje, baño, espejo y ritmo lento",
+    tale: "La de los cinco sentidos. En Egipto la celebraban con música, perfume y baile hasta el amanecer. Aquí están los planes de piel: masaje, baño, espejo y ritmo lento.",
+    documented:
+      "Era la diosa egipcia del amor, la música, la danza y la alegría. La pintaban con cuernos de vaca y un disco solar. Sus objetos eran el sistro, que es un sonajero, y el espejo. Su templo mejor conservado está en Dendera.",
+    legend:
+      "Cuentan que un día su furia estuvo a punto de acabar con todo, y que la calmaron con cerveza teñida de rojo. Bebió, se le pasó el enfado y volvió a ser la diosa de la alegría. De ahí, dicen, viene su fiesta.",
+    hook: "Elige un aceite. El resto va despacio.",
+  },
+  ishtar: {
+    name: "Ishtar",
+    origin: "Babilonia",
+    epithet: "La que manda",
+    mood: "Juegos con reglas pactadas: roles y poder",
+    tale: "La que manda. Diosa del deseo y de la batalla: cuentan que bajó al inframundo y volvió. Aquí están los juegos con reglas pactadas: roles, poder y quién obedece hoy.",
+    documented:
+      "Diosa de Mesopotamia del amor y de la guerra, heredera de la Inanna de los sumerios. Su emblema es la estrella de ocho puntas, que también es el de AFRODITAS. La Puerta de Ishtar de Babilonia se levantó hacia el 575 a. C.",
+    legend:
+      "Cuentan que bajó al inframundo y que en cada una de sus siete puertas tuvo que dejar una joya o una prenda. Llegó sin nada. Y aun así volvió.",
+    hook: "Primero se pacta todo. Después, alguien manda.",
+  },
+  aphrodite: {
+    name: "Aphrodite",
+    origin: "Grecia",
+    epithet: "La de la complicidad",
+    mood: "Planes de pareja, de gala y de fiesta",
+    tale: "La de la complicidad. Dicen que nació de la espuma del mar. Aquí están los planes de pareja: la cita de gala, la novia por una tarde, la fiesta entre amigos.",
+    documented:
+      "Diosa griega del amor y la belleza. Su gran santuario estuvo en Pafos, en la isla de Chipre. La estatua que le hizo Praxíteles en el siglo IV a. C., la Afrodita de Cnido, fue un hito del desnudo femenino en la escultura griega.",
+    legend:
+      "Dicen que nació de la espuma del mar: así lo cuenta el poeta Hesíodo. Y que tenía un ceñidor bordado que volvía irresistible a quien lo llevaba puesto.",
+    hook: "Mira cuál te apetece hoy y enciéndela.",
+  },
 };
 
 export const INTENSITY_NAME = { 1: "Suave", 2: "Intensa", 3: "Extrema" } as const;
@@ -57,7 +126,7 @@ const X: Array<Omit<Experience, "n">> = [
   /* ── VENUS · ROMA ─────────────────────────────────────────── */
   {
     id: "primer-cafe",
-    name: "El Primer Café",
+    name: "Café con Chispa",
     universe: "venus",
     family: "compania",
     line: "Una hora en una terraza para mirarse antes de todo lo demás.",
@@ -77,7 +146,7 @@ const X: Array<Omit<Experience, "n">> = [
   },
   {
     id: "convivium",
-    name: "Convivium",
+    name: "Cena sin Reloj",
     universe: "venus",
     family: "compania",
     line: "Una cena larga, sin reloj, donde el postre no está en la carta.",
@@ -97,7 +166,7 @@ const X: Array<Omit<Experience, "n">> = [
   },
   {
     id: "termas",
-    name: "Termas",
+    name: "Spa para Dos",
     universe: "venus",
     family: "ritual",
     line: "Baño compartido: agua caliente, vapor, aceite y manos sin prisa.",
@@ -117,7 +186,7 @@ const X: Array<Omit<Experience, "n">> = [
   },
   {
     id: "saturnalia",
-    name: "Saturnalia",
+    name: "La Noche del Revés",
     universe: "venus",
     family: "juego",
     line: "Una noche con los papeles cambiados: quien suele mandar, obedece.",
@@ -137,7 +206,7 @@ const X: Array<Omit<Experience, "n">> = [
   },
   {
     id: "mascaras",
-    name: "Máscaras",
+    name: "Dos Desconocidos",
     universe: "venus",
     family: "juego",
     line: "Juego de rol con vestuario: dos desconocidos que se inventan.",
@@ -157,7 +226,7 @@ const X: Array<Omit<Experience, "n">> = [
   },
   {
     id: "ars-amatoria",
-    name: "Ars Amatoria",
+    name: "Cartas Subidas de Tono",
     universe: "venus",
     family: "arte",
     line: "Lectura en voz alta y cartas: la seducción escrita antes de tocarse.",
@@ -177,7 +246,7 @@ const X: Array<Omit<Experience, "n">> = [
   },
   {
     id: "floralia",
-    name: "Floralia",
+    name: "Baile Solo para Ti",
     universe: "venus",
     family: "arte",
     line: "Un baile para un solo espectador, con flores y poca tela.",
@@ -197,7 +266,7 @@ const X: Array<Omit<Experience, "n">> = [
   },
   {
     id: "villa",
-    name: "La Villa",
+    name: "Finde a Puerta Cerrada",
     universe: "venus",
     family: "compania",
     line: "Un fin de semana encerrados en un hotel, sin agenda y sin que falte nada.",
@@ -219,7 +288,7 @@ const X: Array<Omit<Experience, "n">> = [
   /* ── HATHOR · EGIPTO ──────────────────────────────────────── */
   {
     id: "uncion",
-    name: "La Unción",
+    name: "Manos de Seda",
     universe: "hathor",
     family: "ritual",
     line: "Masaje sensual con aceites perfumados, de los pies a la nuca.",
@@ -239,7 +308,7 @@ const X: Array<Omit<Experience, "n">> = [
   },
   {
     id: "canto-arpa",
-    name: "El Canto del Arpa",
+    name: "Serenata Privada",
     universe: "hathor",
     family: "arte",
     line: "Ella canta para ti. Y sigue cantando mientras tú la haces perder el compás.",
@@ -259,7 +328,7 @@ const X: Array<Omit<Experience, "n">> = [
   },
   {
     id: "danza-hathor",
-    name: "Danza de Hathor",
+    name: "Velos Fuera",
     universe: "hathor",
     family: "arte",
     line: "Danza con velos y percusión que termina sobre ti.",
@@ -279,7 +348,7 @@ const X: Array<Omit<Experience, "n">> = [
   },
   {
     id: "leche-miel",
-    name: "Leche y Miel",
+    name: "Baño de Leche y Miel",
     universe: "hathor",
     family: "ritual",
     line: "Baño de leche tibia y miel, y después nadie tiene prisa por secarse.",
@@ -299,7 +368,7 @@ const X: Array<Omit<Experience, "n">> = [
   },
   {
     id: "espejo",
-    name: "El Espejo",
+    name: "Mírame Mirarte",
     universe: "hathor",
     family: "juego",
     line: "Todo ocurre frente a un espejo grande: mirar y ser mirado.",
@@ -319,7 +388,7 @@ const X: Array<Omit<Experience, "n">> = [
   },
   {
     id: "pintura-piel",
-    name: "Pintura sobre Piel",
+    name: "Body Painting",
     universe: "hathor",
     family: "arte",
     line: "Pintaros el cuerpo con pincel y con las manos, y seguir sin lavaros.",
@@ -339,7 +408,7 @@ const X: Array<Omit<Experience, "n">> = [
   },
   {
     id: "poemas-nilo",
-    name: "Poemas del Nilo",
+    name: "Versos al Oído",
     universe: "hathor",
     family: "arte",
     line: "Poesía de amor recitada al oído, verso a verso, prenda a prenda.",
@@ -359,7 +428,7 @@ const X: Array<Omit<Experience, "n">> = [
   },
   {
     id: "fiesta-embriaguez",
-    name: "Fiesta de la Embriaguez",
+    name: "Fiesta hasta el Amanecer",
     universe: "hathor",
     family: "compania",
     line: "Una noche de música alta, baile y vino, de las que acaban al amanecer.",
@@ -379,7 +448,7 @@ const X: Array<Omit<Experience, "n">> = [
   },
   {
     id: "loto-azul",
-    name: "Loto Azul",
+    name: "Tantra a Fuego Lento",
     universe: "hathor",
     family: "ritual",
     line: "Respiración, aroma y caricia muy lenta: una hora para llegar adonde otros llegan en minutos.",
@@ -401,7 +470,7 @@ const X: Array<Omit<Experience, "n">> = [
   /* ── ISHTAR · BABILONIA ───────────────────────────────────── */
   {
     id: "siete-puertas",
-    name: "Las Siete Puertas",
+    name: "Siete Prendas, Siete Deseos",
     universe: "ishtar",
     family: "arte",
     line: "Siete prendas, siete umbrales: en cada uno ella entrega una y pide algo a cambio.",
@@ -421,7 +490,7 @@ const X: Array<Omit<Experience, "n">> = [
   },
   {
     id: "matrimonio-sagrado",
-    name: "Matrimonio Sagrado",
+    name: "Noche Entera y Desayuno",
     universe: "ishtar",
     family: "compania",
     line: "Una noche entera como pareja: cena, cama, sueño y despertar juntos.",
@@ -441,7 +510,7 @@ const X: Array<Omit<Experience, "n">> = [
   },
   {
     id: "senora-batalla",
-    name: "Señora de la Batalla",
+    name: "Ella Manda",
     universe: "ishtar",
     family: "poder",
     line: "Dominación: ella manda con la voz, tú obedeces y lo agradeces.",
@@ -461,7 +530,7 @@ const X: Array<Omit<Experience, "n">> = [
   },
   {
     id: "lazos",
-    name: "Lazos de Lapislázuli",
+    name: "Seda y Antifaz",
     universe: "ishtar",
     family: "poder",
     line: "Ataduras suaves con seda y los ojos vendados: rendirse a lo que venga.",
@@ -481,7 +550,7 @@ const X: Array<Omit<Experience, "n">> = [
   },
   {
     id: "tablilla",
-    name: "La Tablilla",
+    name: "Las Reglas del Juego",
     universe: "ishtar",
     family: "poder",
     line: "Un pacto escrito y firmado antes de jugar: deseos, límites y condiciones.",
@@ -496,12 +565,12 @@ const X: Array<Omit<Experience, "n">> = [
       "Añade la palabra de seguridad y la duración.",
       "Guardad el pacto en la memoria de encuentros: se puede reescribir.",
     ],
-    care: "El «no» de la tablilla no se negocia durante el juego. Cualquiera puede retirarse del pacto.",
+    care: "El «no» que escribisteis no se negocia durante el juego. Cualquiera puede retirarse del pacto.",
     spark: "Tres columnas: quiero, quizá, no. ¿Qué pones en la primera?",
   },
   {
     id: "disciplina",
-    name: "Disciplina de Ishtar",
+    name: "Dulce Castigo",
     universe: "ishtar",
     family: "poder",
     line: "Sado consensuado: azote, pinza y contraste entre el golpe y la caricia.",
@@ -521,7 +590,7 @@ const X: Array<Omit<Experience, "n">> = [
   },
   {
     id: "adorno",
-    name: "El Adorno",
+    name: "Lencería a la Carta",
     universe: "ishtar",
     family: "juego",
     line: "Fetiches de vestuario: tacón, medias, cuero, látex, lencería. Tú eliges, ella lo lleva.",
@@ -541,7 +610,7 @@ const X: Array<Omit<Experience, "n">> = [
   },
   {
     id: "jardines",
-    name: "Jardines Colgantes",
+    name: "Maleta para Dos",
     universe: "ishtar",
     family: "compania",
     line: "Escapada de varios días: viajar juntos y que el destino sea lo de menos.",
@@ -561,7 +630,7 @@ const X: Array<Omit<Experience, "n">> = [
   },
   {
     id: "arcilla",
-    name: "Arcilla",
+    name: "Barro a Cuatro Manos",
     universe: "ishtar",
     family: "arte",
     line: "Modelar barro a cuatro manos con la música adecuada, y dejar que el barro siga.",
@@ -583,7 +652,7 @@ const X: Array<Omit<Experience, "n">> = [
   /* ── APHRODITE · GRECIA ───────────────────────────────────── */
   {
     id: "simposio",
-    name: "Simposio",
+    name: "Verdad o Prenda",
     universe: "aphrodite",
     family: "juego",
     line: "Velada de vino, preguntas atrevidas y juegos con prenda.",
@@ -603,7 +672,7 @@ const X: Array<Omit<Experience, "n">> = [
   },
   {
     id: "hetaira",
-    name: "Hetaira",
+    name: "Tu +1 de Gala",
     universe: "aphrodite",
     family: "compania",
     line: "Acompañante para un evento: conversación, presencia y complicidad en público.",
@@ -623,7 +692,7 @@ const X: Array<Omit<Experience, "n">> = [
   },
   {
     id: "safo",
-    name: "Safo",
+    name: "Ellas Dos y Tú",
     universe: "aphrodite",
     family: "plural",
     line: "Dúo: dos amantes que se desean entre sí y te invitan a mirar y a entrar.",
@@ -643,7 +712,7 @@ const X: Array<Omit<Experience, "n">> = [
   },
   {
     id: "tres-gracias",
-    name: "Las Tres Gracias",
+    name: "Tres no son Multitud",
     universe: "aphrodite",
     family: "plural",
     line: "Trío con tu pareja: ella se une a los dos, con las reglas que pongáis.",
@@ -663,7 +732,7 @@ const X: Array<Omit<Experience, "n">> = [
   },
   {
     id: "tiaso",
-    name: "Tíaso",
+    name: "Fiesta Privada Liberal",
     universe: "aphrodite",
     family: "plural",
     line: "Fiesta privada entre varias parejas y amantes: ambiente liberal con anfitriona.",
@@ -683,7 +752,7 @@ const X: Array<Omit<Experience, "n">> = [
   },
   {
     id: "palestra",
-    name: "Palestra",
+    name: "Lucha con Aceite",
     universe: "aphrodite",
     family: "juego",
     line: "Lucha de juguete con el cuerpo aceitado: fuerza, risa y piel que resbala.",
@@ -703,7 +772,7 @@ const X: Array<Omit<Experience, "n">> = [
   },
   {
     id: "cenidor",
-    name: "El Ceñidor de Afrodita",
+    name: "Novia por una Tarde",
     universe: "aphrodite",
     family: "compania",
     line: "Experiencia de novia: besos, ternura, complicidad y deseo sin guion.",

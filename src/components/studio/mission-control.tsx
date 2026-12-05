@@ -155,7 +155,7 @@ export function MissionControl({ initial, availableNow, simulation }: { initial:
         <div className="min-w-[17rem]">
           <PlasmaToggle
             label="Disponible ahora"
-            description="Te muestra arriba en Explorar."
+            description="Actívalo y sales arriba en Explorar, marcada como disponible."
             checked={available}
             disabled={pending}
             onChange={(next) => {
@@ -177,7 +177,7 @@ export function MissionControl({ initial, availableNow, simulation }: { initial:
             value={snap.messages.unread || snap.messages.threads.length}
           >
           {snap.messages.threads.length === 0 ? (
-            <p className="py-6 text-sm text-[var(--ink-soft)]">Nadie te ha escrito todavía.</p>
+            <p className="py-6 text-sm text-[var(--ink-soft)]">Nadie te ha escrito todavía. Cuando llegue un mensaje, lo verás aquí.</p>
           ) : (
             <ul className="mt-3 grid gap-1">
               {snap.messages.threads.map((t) => (
@@ -207,17 +207,20 @@ export function MissionControl({ initial, availableNow, simulation }: { initial:
             value={snap.flames.pending}
           >
             <p className="text-sm text-[var(--ink-soft)]">
-              {snap.flames.pending} {snap.flames.pending === 1 ? "llama por corresponder" : "llamas por corresponder"} · {snap.flames.matches} match · ofreces {snap.flames.offered} de las 33.
+              Llama: es el «me gustas» de un Amado. Si le correspondes, hay match y podéis escribiros.
+            </p>
+            <p className="mt-2 text-sm text-[var(--ink-soft)]">
+              {snap.flames.pending} {snap.flames.pending === 1 ? "llama por corresponder" : "llamas por corresponder"} · {snap.flames.matches} match · ofreces {snap.flames.offered} de las 33 experiencias.
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               <Link href="/llamas" className={`ld-btn ${snap.flames.pending ? "ld-ember" : ""}`} data-size="sm">Ver llamas</Link>
-              <Link href="/afinidades" className="ld-btn" data-variant="ghost" data-size="sm">Mis 33</Link>
+              <Link href="/afinidades" className="ld-btn" data-variant="ghost" data-size="sm">Mis 33 experiencias</Link>
             </div>
           </Fold>
 
-          <Fold tone={snap.requests.length ? "ferrari" : "lilac"} title="Solicitudes de contacto" hint={snap.requests.length ? "Aceptas o rechazas tú" : "Ninguna pendiente"} value={snap.requests.length}>
+          <Fold tone={snap.requests.length ? "ferrari" : "lilac"} title="Solicitudes de contacto" hint={snap.requests.length ? "Amados que piden hablar contigo. Tú aceptas o rechazas" : "Ninguna pendiente"} value={snap.requests.length}>
           {snap.requests.length === 0 ? (
-            <p className="py-6 text-sm text-[var(--ink-soft)]">No hay solicitudes pendientes.</p>
+            <p className="py-6 text-sm text-[var(--ink-soft)]">No hay solicitudes pendientes. Cuando un Amado pida hablar contigo, la verás aquí y decidirás tú.</p>
           ) : (
             <ul className="mt-3 grid gap-3">
               {snap.requests.map((r) => (
@@ -248,9 +251,10 @@ export function MissionControl({ initial, availableNow, simulation }: { initial:
             hint={snap.agenda[0] ? `Siguiente: ${dayFmt.format(new Date(snap.agenda[0].startsAt))}, ${timeFmt.format(new Date(snap.agenda[0].startsAt))}` : "Agenda libre"}
             value={snap.agenda.length}
           >
+            <p className="pb-3 text-sm text-[var(--ink-soft)]">Tus citas, apuntadas por ti. Es privada: AFRODITAS no reserva ni confirma nada en tu nombre.</p>
             <LiquidDiamondButton size="sm" onClick={() => setApptOpen(true)}>Añadir cita</LiquidDiamondButton>
           {snap.agenda.length === 0 ? (
-            <p className="py-6 text-sm text-[var(--ink-soft)]">No tienes citas próximas. Añade la primera.</p>
+            <p className="py-6 text-sm text-[var(--ink-soft)]">No tienes citas próximas. Pulsa «Añadir cita» para apuntar la primera.</p>
           ) : (
             <ul className="mt-3 grid gap-3">
               {snap.agenda.map((a) => (
@@ -285,11 +289,11 @@ export function MissionControl({ initial, availableNow, simulation }: { initial:
               <EarningsChart daily={e.daily} />
             </div>
             <p className="mt-4 text-sm text-[var(--ink-soft)]">
-              Por cobrar en citas próximas: <span className="data font-semibold text-[var(--ink)]">{formatMoney(e.pendingCents)}</span>. Las citas las registras tú: AFRODITAS no las cobra ni las intermedia.
+              Lo que tienes apuntado por cobrar en tus próximas citas: <span className="data font-semibold text-[var(--ink)]">{formatMoney(e.pendingCents)}</span>. Las citas las apuntas tú: AFRODITAS no las cobra ni hace de intermediaria.
             </p>
             <p className="eyebrow mt-5">De dónde viene · 30 días</p>
           {e.bySource.length === 0 ? (
-            <p className="py-6 text-sm text-[var(--ink-soft)]">Aún no hay ingresos registrados.</p>
+            <p className="py-6 text-sm text-[var(--ink-soft)]">Todavía no hay ingresos apuntados.</p>
           ) : (
             <ul className="mt-4 grid gap-3.5">
               {e.bySource.map((s) => (
@@ -308,6 +312,7 @@ export function MissionControl({ initial, availableNow, simulation }: { initial:
           </Fold>
 
           <Fold tone="lilac" title="Tu público" hint={`${snap.contacts.newThisWeek} contactos nuevos esta semana`} value={snap.contacts.total}>
+            <p className="pb-4 text-sm text-[var(--ink-soft)]">Cuánta gente te sigue y cuánto gusta lo que publicas.</p>
             <dl className="data grid grid-cols-2 gap-3 text-center sm:grid-cols-4">
               {[
                 ["Contactos", snap.contacts.total],

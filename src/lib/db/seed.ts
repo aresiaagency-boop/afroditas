@@ -295,13 +295,13 @@ export async function seedSimulation(db: Db): Promise<void> {
     DEMO.pro, uid(51), "simposio", "La baraja de preguntas", day(3), "Perdió a propósito. La próxima vez, doble prenda.", "",
   ]);
   await ins(`INSERT INTO encounters (pro_id, member_id, experience_id, title, happened_on, pro_note, member_note) VALUES ($1,$2,$3,$4,$5,$6,$7)`, [
-    uid(11), DEMO.member, "uncion", "Ritual de la unción", day(19), "", "Aceite de mirra. Repetir en invierno.",
+    uid(11), DEMO.member, "uncion", "Tarde de manos de seda", day(19), "", "Aceite de mirra. Repetir en invierno.",
   ]);
 
   const vault = async (id: string, ownerId: string, kind: string, title: string) =>
     ins(`INSERT INTO vault_items (id, owner_id, kind, title, media_seed) VALUES ($1,$2,$3,$4,$5)`, [id, ownerId, kind, title, `vault-${id.slice(-4)}`]);
   await vault(uid(7001), DEMO.pro, "photo", "Sesión del espejo");
-  await vault(uid(7002), DEMO.pro, "video", "Ensayo de las siete puertas");
+  await vault(uid(7002), DEMO.pro, "video", "Ensayo de las siete prendas");
   await vault(uid(7003), DEMO.pro, "photo", "Azotea, última luz");
   await vault(uid(7011), uid(11), "photo", "Estudio junto al mar");
   await vault(uid(7012), uid(11), "video", "Aceite y música");

@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { runAgentAction, setAgentTaskStatus } from "@/app/actions";
-import { DiamondAvatar, DiamondCard, LiquidDiamondButton, useNotify } from "@/components/diamond";
+import { DiamondAvatar, DiamondCard, LiquidDiamondButton, ShineTitle, useNotify } from "@/components/diamond";
 import { timeAgo } from "@/lib/types";
 
 type Agent = { id: string; name: string; role: string; does: string; placeholder: string };
@@ -86,11 +86,12 @@ export function AgentConsole({ agents, tasks, now }: { agents: Agent[]; tasks: T
         </DiamondCard>
 
         <section aria-labelledby="tasks-h">
-          <h2 id="tasks-h" className="display text-3xl">
+          <ShineTitle as="h2" id="tasks-h" tone="diosa" className="text-3xl">
             Propuestas de tus agentes
-          </h2>
+          </ShineTitle>
+          <p className="mt-2 text-sm text-[var(--ink-soft)]">Lo que te han preparado. Nada se usa hasta que tú pulses «Aprobar».</p>
           {tasks.length === 0 ? (
-            <p className="py-8 text-[var(--ink-soft)]">Todavía no hay propuestas. Elige un agente y cuéntale qué necesitas.</p>
+            <p className="py-8 text-[var(--ink-soft)]">Todavía no hay propuestas. Elige un agente, escribe qué necesitas y pulsa «Enviar».</p>
           ) : (
             <ul className="mt-4 grid gap-3">
               {tasks.map((t) => (
@@ -100,7 +101,7 @@ export function AgentConsole({ agents, tasks, now }: { agents: Agent[]; tasks: T
                       {name(t.agent)} <span className="font-normal text-[var(--ink-faint)]">· {timeAgo(t.createdAt, now)}</span>
                     </p>
                     <div className="flex gap-1.5">
-                      {t.provider === "simulation" && <span className="ld-chip" data-tone="warn">Plantilla de simulación</span>}
+                      {t.provider === "simulation" && <span className="ld-chip" data-tone="warn">Texto de ejemplo</span>}
                       <span className="ld-chip" data-tone={STATUS[t.status]?.tone}>{STATUS[t.status]?.label ?? t.status}</span>
                     </div>
                   </div>

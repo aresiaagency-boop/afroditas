@@ -13,6 +13,9 @@
   position: absolute;
   inset: 0;
   z-index: -1;
+  /* El escenario se funde con el fondo de la página por todos los lados: sin bordes de rectángulo. */
+  -webkit-mask-image: radial-gradient(ellipse 58% 80% at 68% 50%, #000 52%, transparent 100%);
+  mask-image: radial-gradient(ellipse 58% 80% at 68% 50%, #000 52%, transparent 100%);
 }
 
 .poster,
@@ -55,9 +58,7 @@
 .veil {
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(90deg, #100710 0%, rgb(16 7 16 / 0.9) 32%, rgb(16 7 16 / 0) 56%),
-    linear-gradient(180deg, rgb(16 7 16 / 0.7) 0%, rgb(16 7 16 / 0) 16%, rgb(16 7 16 / 0) 82%, #100710 100%);
+  background: linear-gradient(90deg, #100710 0%, rgb(16 7 16 / 0.9) 32%, rgb(16 7 16 / 0) 56%);
   pointer-events: none;
 }
 
@@ -108,6 +109,8 @@
     width: 100%;
     aspect-ratio: 1 / 1;
     max-height: 62svh;
+    -webkit-mask-image: radial-gradient(ellipse 72% 72% at 50% 50%, #000 56%, transparent 100%);
+    mask-image: radial-gradient(ellipse 72% 72% at 50% 50%, #000 56%, transparent 100%);
   }
 
   .poster {
@@ -115,7 +118,7 @@
   }
 
   .veil {
-    background: linear-gradient(180deg, rgb(16 7 16 / 0.55) 0%, rgb(16 7 16 / 0) 14%, rgb(16 7 16 / 0) 78%, #100710 100%);
+    display: none;
   }
 
   .copy {

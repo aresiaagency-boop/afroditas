@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { DiamondCard, LiquidDiamondButton, SimBadge } from "@/components/diamond";
+import { SecurityNotice } from "@/components/shell/security-notice";
 import { Wordmark } from "@/components/shell/wordmark";
 import { googleConfigured } from "@/lib/auth/google";
 import { getViewer } from "@/lib/auth/session";
@@ -14,8 +15,8 @@ const ERRORS: Record<string, string> = {
 };
 
 const DEMO_ROLES = [
-  { role: "member", title: "Amado", who: "Adrián", text: "Sus 33, llamas, match, mensajes y colecciones." },
-  { role: "professional", title: "Amante", who: "Valeria Noir", text: "Mission Control, sus 33, llamas, reservado y agentes de IA." },
+  { role: "member", title: "Amado", who: "Adrián", text: "Sus 33 experiencias, llamas, match, mensajes y colecciones." },
+  { role: "professional", title: "Amante", who: "Valeria Noir", text: "Panel de control de Diosas, sus 33 experiencias, llamas, reservado y agentes de IA." },
   { role: "admin", title: "Administración", who: "AFRODITAS", text: "Moderación, usuarios, auditoría e integraciones." },
 ] as const;
 
@@ -30,7 +31,10 @@ export default async function EntrarPage({ searchParams }: { searchParams: Promi
       <h1 className="display mt-8 text-5xl sm:text-6xl">
         Entra a tu <span className="display-italic plasma-text">cuenta</span>
       </h1>
-      <p className="mt-3 text-[var(--ink-soft)]">Tu identidad de acceso es privada: en tu perfil solo se ve el alias que elijas.</p>
+      <p className="mt-3 text-[var(--ink-soft)]">
+        Se entra con tu cuenta de Google, sin contraseñas nuevas. Nadie ve tu nombre real ni tu correo: en tu perfil solo aparece el alias
+        que tú elijas.
+      </p>
 
       {error && (
         <p role="alert" className="ld-chip mt-5 !whitespace-normal !rounded-2xl !px-4 !py-3" data-tone="warn">
@@ -50,15 +54,18 @@ export default async function EntrarPage({ searchParams }: { searchParams: Promi
               Continuar con Google
             </button>
             <p id="google-off" className="mt-3 text-sm text-[var(--ink-soft)]">
-              Falta configurar el cliente OAuth de Google (GOOGLE_CLIENT_ID y GOOGLE_CLIENT_SECRET) en Vercel.
+              El botón de Google todavía no está activado aquí. Para quien administra el sitio: falta configurar el cliente OAuth de Google
+              (GOOGLE_CLIENT_ID y GOOGLE_CLIENT_SECRET) en Vercel.
             </p>
           </>
         )}
         <p className="mt-4 text-xs text-[var(--ink-faint)]">
-          Entrar con Google identifica tu cuenta, pero no acredita tu edad. Las Amantes pasan además una verificación
-          independiente antes de publicar.
+          Google nos dice que la cuenta es tuya, pero no tu edad. Por eso el perfil de una Amante no lo ve nadie hasta que moderación
+          comprueba su edad con un documento.
         </p>
       </DiamondCard>
+
+      <SecurityNotice className="mt-6" />
 
       {demoLoginEnabled && (
         <section className="mt-8" aria-labelledby="demo-h">
@@ -68,7 +75,10 @@ export default async function EntrarPage({ searchParams }: { searchParams: Promi
             </h2>
             <SimBadge />
           </div>
-          <p className="mt-2 text-sm text-[var(--ink-soft)]">Cuentas y datos ficticios. Nada de lo que hagas aquí llega a personas reales.</p>
+          <p className="mt-2 text-sm text-[var(--ink-soft)]">
+            Entra con un perfil de ejemplo para ver la app por dentro. Las cuentas y los datos son ficticios: nada de lo que hagas aquí llega
+            a personas reales.
+          </p>
           <div className="mt-4 grid gap-3">
             {DEMO_ROLES.map((d) => (
               <form key={d.role} action="/api/auth/demo" method="post">

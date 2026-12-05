@@ -1,7 +1,7 @@
 import { BadgeCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { DiamondAvatar, JewelArt, LiquidSearch } from "@/components/diamond";
+import { DiamondAvatar, JewelArt, LiquidSearch, ShineTitle } from "@/components/diamond";
 import { requireViewer } from "@/lib/auth/session";
 import { searchProfessionals } from "@/lib/repos/social";
 import { formatMoney } from "@/lib/types";
@@ -33,9 +33,12 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
 
   return (
     <div>
-      <h1 className="display text-5xl sm:text-6xl">
-        Explorar <span className="display-italic plasma-text">perfiles</span>
-      </h1>
+      <ShineTitle tone="amado" className="text-5xl sm:text-6xl">
+        Explorar <span className="display-italic">perfiles</span>
+      </ShineTitle>
+      <p className="mt-3 max-w-2xl text-[var(--ink-soft)]">
+        Aquí están las Amantes. Busca por alias, ciudad o etiqueta, o filtra por diosa. Entra en un perfil para ver qué ofrece.
+      </p>
       <div className="mt-6 max-w-2xl">
         <LiquidSearch action="/explorar" defaultValue={sp.q} />
       </div>
@@ -56,7 +59,7 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
       </p>
 
       {results.length === 0 ? (
-        <p className="py-16 text-center text-[var(--ink-soft)]">Ningún perfil coincide. Prueba con otra ciudad o quita algún filtro.</p>
+        <p className="py-16 text-center text-[var(--ink-soft)]">No hay ningún perfil con esa búsqueda. Prueba con otra ciudad o quita algún filtro.</p>
       ) : (
         <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {results.map((p) => (

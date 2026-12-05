@@ -20,6 +20,10 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
+  // «Heritage» pasó a llamarse «Las Diosas»: los enlaces antiguos siguen llegando.
+  async redirects() {
+    return [{ source: "/heritage", destination: "/diosas", permanent: true }];
+  },
 };
 
 export default nextConfig;

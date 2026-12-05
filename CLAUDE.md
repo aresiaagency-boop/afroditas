@@ -1,9 +1,17 @@
 # AFRODITAS V4 · guía para agentes
 
 Red social para adultos. **Amantes** (rol `professional`) gestionan su cuenta, sus 33 experiencias,
-su agenda y sus ganancias. **Amados** (rol `member`) eligen sus 33, encienden llamas y, si ella
+su agenda y sus ganancias. **Amados** (rol `member`) eligen sus 33 experiencias, encienden llamas y, si ella
 corresponde, hay match y conversación. En la interfaz se dice siempre Amante / Amado; en código y
 base de datos los roles siguen siendo `professional` / `member` / `admin`.
+
+Vocabulario de la interfaz (los nombres de archivos, componentes y API no cambian):
+
+| Se dice | Qué es | Dónde |
+|---|---|---|
+| «Las 33 experiencias» | El catálogo. Nunca «Las 33» a secas | `/afinidades` |
+| «Las Diosas» | El nombre colectivo de las Amantes y la página de Venus, Hathor, Ishtar y Aphrodite | `/diosas` (`/heritage` redirige) |
+| «Panel de control de Diosas» | El panel de la Amante (antes «Mission Control») | `/studio` |
 
 Lee `MEMORY.md` antes de empezar y actualízalo al terminar.
 
@@ -31,7 +39,7 @@ npm run build          # next build
 npm run db:migrate     # aplica db/migrations a DATABASE_URL (-- --status para listar)
 npm run db:seed-demo   # datos ficticios en un Postgres vacío (SEED_DEMO=datos-ficticios)
 npm run e2e            # Playwright contra BASE_URL; necesita servidor recién arrancado
-npm run screenshots    # capturas de todas las pantallas por rol en artifacts/screens
+npm run screenshots    # capturas de todas las pantallas por rol en artifacts/screens (y la portada viva, con movimiento)
 npm run doctor         # diagnóstico del entorno: variables, Postgres, Redis, n8n, despliegue (APP_URL)
 npm run secrets        # genera AUTH_SECRET, TOKEN_ENCRYPTION_KEY y WEBHOOK_SIGNING_SECRET en tu terminal
 npm run n8n:deploy     # despliega n8n/workflows por la API de n8n (N8N_BASE_URL, N8N_API_KEY); -- --verify [--relay] lo comprueba
@@ -43,8 +51,9 @@ Antes de dar algo por hecho: `lint`, `typecheck`, `test`, `build`, y si toca int
 
 - `src/app/(app)/…` páginas con sesión · `src/app/actions.ts`, `src/app/experience-actions.ts` Server Actions
 - `src/lib/auth` sesión, RBAC (`rbac.ts`) y `guard()` · `src/lib/repos` todo el SQL · `src/lib/security` firma, cifrado, filtro, límites
-- `src/lib/experiences/catalog.ts` las 33 (relato, guía, raíz histórica, cuidados) · `sparks.ts` chispas
+- `src/lib/experiences/catalog.ts` las 33 experiencias (relato, guía, raíz histórica, cuidados) y `UNIVERSE_META` (los textos de cada diosa) · `sparks.ts` chispas
 - `src/components/diamond` sistema de diseño Liquid Diamond · `src/app/globals.css` tokens y clases `ld-*`
+- `src/components/shell` cabecera, emblema, `SecurityNotice` (aviso de seguridad), `landing-sections.tsx` (la portada después del hero) y la portada viva: `goddess-hero.tsx` + `spark-engine.ts` (chispas en canvas sobre `public/hero/diosa.*`)
 - `db/migrations` SQL único para Postgres y PGlite · `src/lib/db/seed.ts` datos ficticios
 - `worker/` reintentos del outbox y sondeo de medios · `n8n/workflows` flujos importables
 - `eval/*.jsonl` casos de evaluación · `tests/` · `scripts/e2e.mjs`, `scripts/screenshots.mjs`
@@ -58,7 +67,11 @@ Antes de dar algo por hecho: `lint`, `typecheck`, `test`, `build`, y si toca int
 - Validación con zod en el borde. Un Server Action devuelve `ActionResult`, no lanza.
 - Componentes de servidor por defecto; `"use client"` solo con estado o eventos.
 - Interfaz sobria: cada bloque de información es un `Fold` (se pliega y despliega). Nada de paneles cargados.
-- Rojo Ferrari con latido (`ld-ember`, `ld-heartbeat`) significa una sola cosa: coincidencia. No lo uses de adorno.
+- Rojo Ferrari con latido (`ld-ember`, `ld-heartbeat`) = coincidencia en las vistas de comparación; en la tira de mis
+  elecciones, rojo que late = experiencia que aún no has elegido (decisión de la dueña, 2026-12-05). No lo uses de adorno.
+- Títulos con luz (`ShineTitle`, `shineClass`): `diosa` lo de la Amante, `amado` lo del Amado (con `Polaris`), `safe` seguridad,
+  `plasma` administración y la frase de las cuatro culturas. En páginas compartidas, `toneForRole(viewer.role)`.
+- No se promete seguridad absoluta en ningún texto («inhackeable» y parecidos): se dice lo que hace el código.
 - Respeta `prefers-reduced-motion` y contraste AA. Foco visible siempre.
 
 ## Archivos prohibidos

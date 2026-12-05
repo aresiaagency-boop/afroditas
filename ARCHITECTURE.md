@@ -74,9 +74,9 @@ guía, cuidados, chispa). La base guarda solo el id elegido.
 
 1. Tras Google, `/bienvenida`: Amante o Amado, alias, mayoría de edad y permiso para guardar elecciones íntimas.
    Una Amante nueva queda invisible para terceros hasta que administración verifica su edad.
-2. `/afinidades`: las 33 en cuatro universos plegables. Cada una se enciende o se apaga. Al abrirla, el servidor devuelve el relato (Amado) o la guía (Amante).
+2. `/afinidades` («Las 33 experiencias»): arriba, la tira de mis elecciones («Has escogido N de 33 experiencias»); debajo, las 33 experiencias en cuatro diosas plegables. Cada una se enciende o se apaga. Al abrirla, el servidor devuelve el relato (Amado) o la guía (Amante).
 3. El Amado ve en cada perfil y en `/llamas` la constelación de 33 gemas: laten en rojo Ferrari las que él desea y ella ofrece.
-4. El Amado enciende una llama. La Amante la ve en `/llamas` y en Mission Control, con las coincidencias y nada más.
+4. El Amado enciende una llama. La Amante la ve en `/llamas` y en el Panel de control de Diosas (`/studio`), con las coincidencias y nada más.
 5. Si ella corresponde: match, conversación abierta y notificación.
 6. En el chat, «chispa» pide a Hermes hasta tres frases a partir de lo compartido y del último recuerdo. Rellenan el borrador; no se envían solas.
 7. La Amante guarda recuerdos en la memoria de encuentros; cada parte añade su nota privada.

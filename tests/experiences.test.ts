@@ -24,7 +24,7 @@ beforeAll(async () => {
   expect((await getDb()).driver).toBe("pglite-simulation");
 });
 
-describe("catálogo de las 33", () => {
+describe("catálogo de las 33 experiencias", () => {
   it("son exactamente 33, con identificador y número únicos", () => {
     expect(EXPERIENCES.length).toBe(33);
     expect(EXPERIENCE_COUNT).toBe(33);
@@ -287,7 +287,7 @@ describe("reservado: ella decide a quién, qué y hasta cuándo", () => {
     const titles = (await vaultVisibleTo(LEO, VALERIA)).map((i) => i.title);
     expect(titles).toContain("Sesión del espejo");
     expect(titles).not.toContain("Azotea, última luz"); // permiso caducado hace 24 h
-    expect(titles).not.toContain("Ensayo de las siete puertas"); // nunca concedido
+    expect(titles).not.toContain("Ensayo de las siete prendas"); // nunca concedido
   });
 
   it("sin permiso no se ve nada", async () => {

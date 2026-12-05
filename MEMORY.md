@@ -6,7 +6,7 @@ Memoria persistente entre sesiones. Cada sesión termina actualizando este archi
 
 Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructura real».
 
-- `eslint .`, `tsc --noEmit`, `next build` limpios. `vitest run`: 108 tests en 5 archivos.
+- `eslint .`, `tsc --noEmit`, `next build` limpios. `vitest run`: 127 tests en 6 archivos (2026-12-05, cuarta parte; antes 108 en 5).
 - E2E (`scripts/e2e.mjs`): 39/39 en simulación (PGlite) y 39/39 contra PostgreSQL 16 + Redis + n8n 2.50.7 locales, con los eventos del outbox en `delivered`.
 - Migraciones 0001–0004 aplican en PostgreSQL 16 con `npm run db:migrate`; `db:seed-demo` carga 15 cuentas ficticias.
 - El flujo n8n `afroditas-events-router.v1` acepta firma válida y rechaza: sin token (401), otro secreto (403), cuerpo manipulado (401), token de otro evento (401), token caducado (403), duplicado (idempotente).
@@ -21,6 +21,17 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 - La imagen Docker del worker construye y arranca como usuario sin privilegios. En este contenedor `npm install` dentro de `docker build` necesita la CA del proxy (`--network host` + `NODE_EXTRA_CA_CERTS`); es cosa del entorno de pruebas, el Dockerfile no cambia.
 - `npm run doctor` probado contra PostgreSQL + Redis locales y la app arrancada (13 correctas) y con servicios caídos (sale con código 1).
 - Estado real visto desde fuera el 2026-12-05: el n8n de EasyPanel responde pero `POST /webhook/afroditas-events` da 404 (flujos sin importar o sin publicar); GitHub no registra despliegues de Vercel; el repo es público y su única rama es la de trabajo.
+
+### Portada viva y medios con Higgsfield (2026-12-05, cuarta parte)
+
+- La portada (`GoddessHero` + `spark-engine.ts`) funciona en `next start`: el vídeo WebM alimenta ~37.000 chispas en un canvas 2D a 55–60 fps en Chromium sin GPU, a 1440 y 390 px. E2E 39/39 y 50 capturas sin errores de consola, HTTP ni desbordes con la portada integrada.
+- **El Chromium de Playwright de este contenedor no decodifica MP4 H.264** (se queda colgado esperando el vídeo). Sí decodifica WebM/VP9. Por eso el hero sirve primero `diosa.webm`; para revisar un MP4, extrae fotogramas con `ffmpeg` (filtro `tile`).
+- Las capturas van con `reducedMotion: "reduce"`: de la portada solo verían el póster. `scripts/screenshots.mjs` añade al final dos capturas con movimiento (`anon_portada-viva-portal-*` y `-diosa-*`).
+- En capturas `fullPage`, la barra flotante y el fondo fijo aparecen «a media página»: es del método de captura, no un defecto.
+- Higgsfield por MCP, plan *starter*: `seedance_2_5` exige plan Plus; se usa `seedance_2_0` con `mode: "fast"` (720p, 4–15 s, `start_image`, `generate_audio: false`): 6 s = 15 créditos, 10 s ≈ 25. Imágenes con `gpt_image_2_6`. Subida: `media_upload` → `curl` PUT → `media_confirm`. `jobs_wait` espera 15 s como máximo por llamada.
+- Hosts que hubo que permitir en el entorno para Higgsfield: `upload.higgsfield.ai`, `d2ol7oe51mr4n9.cloudfront.net` (subidas) y `d8j0ntlcm91z4.cloudfront.net` (resultados).
+- Vídeo final de la diosa: trabajo `2691034b-85c6-4c56-9d21-a310217562c1` (10 s, 1280×720, ojos esmeralda). Imagen clave: `f2a061fd-e032-47f6-b21c-3039e5b629f6`. Codificado con ffmpeg a WebM VP9 (1,5 MB) y MP4 faststart (1,7 MB), sin audio.
+- Playwright desde fuera del repo: `createRequire("/usr/local/lib/node_modules_global/")("playwright")`. `sharp` y `typescript` salen de `node_modules` del repo.
 
 ### Infraestructura real (2026-12-05, por API)
 
@@ -66,6 +77,9 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 - Selector E2E `.ld-gem` global: cuenta también las gemas de la lista con nombres (69, no 33). Hay que acotar a `[role="img"][aria-label$="coincidencias de 33"]`.
 - E2E sobre una base ya usada: falsos positivos y negativos. Siempre servidor recién arrancado o `TRUNCATE` + reseed + `redis flushall`.
 - La puerta de edad se pinta tras hidratar: `isVisible()` inmediato falla en frío; usar `waitFor`.
+- Escenario del hero con degradados a `#100710` en los bordes: se veía un rectángulo, porque el fondo de la página no es de un solo color. Solución: máscara radial (`mask-image`) sobre el escenario.
+- `canvas` leyendo un vídeo desde `file://`: el lienzo queda «manchado» y `getImageData` falla. Las pruebas del motor necesitan un servidor HTTP del mismo origen.
+- Un subagente no debe editar `CLAUDE.md` ni `.claude/` por encargo de otro agente: el Maker lo dejó como parche y lo aplicó la sesión principal porque documenta decisiones que pidió la dueña.
 
 ## Decisiones de producto tomadas (revisables por la dueña del producto)
 
@@ -75,14 +89,28 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 - Relatos sensuales y sugerentes, no pornográficos. La guía de la Amante es práctica y breve.
 - Las 33 se reparten en cuatro universos: Venus/Roma 8, Hathor/Egipto 9, Ishtar/Babilonia 9, Aphrodite/Grecia 7. Cada una separa lo documentado de la leyenda en `root`.
 - Una Amante no es visible para nadie (feed, Explorar, afinidades, perfil, llamas) hasta que administración verifica su edad. Ella sí se ve y puede preparar su cuenta.
+- **Vocabulario (2026-12-05):** «Las 33 experiencias» (nunca «Las 33» a secas), «Las Diosas» (`/diosas`; antes Heritage), «Panel de control de Diosas» (`/studio`; antes Mission Control). Lo vigila `tests/interface.test.ts`.
+- **Nombres nuevos de las 33 experiencias** (más actuales y pícaros; los `id` no cambian): viven en `src/lib/experiences/catalog.ts` y pasan `screenText`.
+- **Rojo Ferrari que late, dos usos:** coincidencia en las vistas de comparación y, en la tira «Has escogido N de 33 experiencias», las que aún no se han elegido («te están llamando»). Las elegidas, rosa que gira. Lo pidió la dueña; contradice la regla anterior de «solo coincidencia» y por eso se cambió en `CLAUDE.md`.
+- **Tonos de título:** `diosa` (rosa) lo de la Amante, `amado` (diamante + estrella Polaris) lo del Amado, `safe` (verde) seguridad y pliegues del chat, `plasma` la frase de las cuatro culturas.
+- **No se escribe «inhackeable»** ni ninguna promesa de seguridad absoluta, aunque se pidió: es una afirmación que no se puede demostrar y expone a la casa. El aviso verde dice lo que hace el código: se entra solo con la cuenta de Google propia, es personal e intransferible, AFRODITAS no ve ni guarda contraseñas, y la seguridad de la entrada la pone Google. Revisable por la dueña.
+- **Portada:** la diosa formada por chispas sustituye a la tarjeta de perfil de ejemplo. Lema: «Tus fantasías, en manos de diosas.» El texto no promete encuentros ni precios: ellas eligen qué ofrecen, él qué desea, y lo que coincide abre conversación.
+- **Documentos comerciales** (presupuesto, presentación para casas, tarifas): no se suben al repositorio, que es público. Se entregan como archivos en el chat.
 - Tras Google, `/bienvenida` pregunta una sola vez: Amante o Amado, alias, mayoría de edad y permiso explícito para guardar las elecciones íntimas (RGPD art. 9).
 
-## Última sesión (2026-12-05, tercera parte)
+## Última sesión (2026-12-05, cuarta parte)
+
+- Rediseño pedido por la dueña: renombres, texto al 112,5 %, títulos con brillo por rol, tira de elecciones, aviso de seguridad verde, nombres nuevos de las 33 experiencias, Las Diosas contadas para cualquiera, botones `diamond` y `rose`, portada explicada paso a paso.
+- Portada viva: vídeo de la diosa generado con Higgsfield y dibujado con chispas de plasma en canvas (motor propio, sin dependencias).
+- Maker (interfaz y textos) y sesión principal (portada) trabajaron a la vez sobre el mismo checkout repartiendo archivos; el Verifier comprobó después.
+- Presentación comercial de 15 pantallas (PDF + HTML interactivo) entregada en el chat; no está en el repositorio.
+
+## Sesión anterior (2026-12-05, tercera parte)
 
 - Instalación real por API: variables en Vercel, credencial y flujos en n8n, enrutador publicado y verificado. Nuevo `scripts/n8n-deploy.mjs` (`npm run n8n:deploy`, opciones `--verify` y `--relay`).
 - La dueña pegó en el chat la API key de n8n y el token de Vercel: quedan guardados como secretos de red del entorno; se le recomendó rotarlos.
 
-## Sesión anterior (2026-12-05, segunda parte)
+## Segunda parte (2026-12-05)
 
 - Preparada la puesta en marcha real sin credenciales: `docs/DEPLOY_RUNBOOK.md`, `npm run doctor`, `npm run secrets`, migraciones opcionales en el build de Vercel (`MIGRATE_ON_BUILD=true`, `vercel.json`).
 
@@ -105,4 +133,6 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 8. Retirada de consentimiento de preferencias íntimas desde Ajustes (hoy: desmarcar o eliminar la cuenta).
 9. Revisión legal por jurisdicción antes del lanzamiento (ver `SECURITY.md`).
 10. Falta la URL de la página de referencia que se quería clonar: nunca llegó en el mensaje original.
-11. Rutinas: triage automático cuando falle CI, revisión al abrir un PR y resumen diario. Están descritas en `ROADMAP.md`; no se han programado.
+11. Membresías de Amados (Oro, Ultra, Macho Alfa) y cuota de gestión de Amantes: están en la presentación comercial, no en el código. Necesitan pasarela de pago aprobada y revisión legal.
+12. Portada viva: probarla en móviles reales de gama baja (aquí solo Chromium de escritorio emulando 390 px) y en Safari; si va justa, subir `step` a 5 en pantallas estrechas.
+13. Rutinas: triage automático cuando falle CI, revisión al abrir un PR y resumen diario. Están descritas en `ROADMAP.md`; no se han programado.

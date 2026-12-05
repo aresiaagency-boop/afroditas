@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef } from "react";
 import { refreshMediaJobs, requestMedia, type ActionResult } from "@/app/actions";
-import { DiamondCard, JewelArt, LiquidDiamondButton, PlasmaSelect, PlasmaTextarea, useNotify } from "@/components/diamond";
+import { DiamondCard, JewelArt, LiquidDiamondButton, PlasmaSelect, PlasmaTextarea, ShineTitle, useNotify } from "@/components/diamond";
 import { timeAgo } from "@/lib/types";
 
 type Job = { id: string; kind: string; prompt: string; provider: string; status: string; resultUrl: string | null; resultSeed: string | null; error: string | null; createdAt: string };
@@ -46,7 +46,9 @@ export function ContentStudio({ jobs, now, live }: { jobs: Job[]; now: number; l
     <div className="grid gap-6 lg:grid-cols-[24rem_1fr]">
       <DiamondCard className="self-start p-5" plasma="live">
         <form ref={formRef} action={action} className="grid gap-4">
-          <h2 className="display text-2xl">Nueva pieza</h2>
+          <ShineTitle as="h2" tone="diosa" className="text-2xl">
+            Nueva pieza
+          </ShineTitle>
           <PlasmaSelect id="kind" name="kind" label="Formato" defaultValue="cover">
             <option value="cover">Portada</option>
             <option value="image">Imagen artística</option>
@@ -60,8 +62,8 @@ export function ContentStudio({ jobs, now, live }: { jobs: Job[]; now: number; l
           </label>
           <p className="text-xs text-[var(--ink-faint)]">
             {live
-              ? "Higgsfield rechaza el contenido explícito: usa este estudio para material artístico y editorial."
-              : "Higgsfield no está conectado en este entorno: el resultado será una portada procedural de simulación."}
+              ? "El generador (Higgsfield) no acepta contenido explícito. Úsalo para imágenes artísticas y de estilo."
+              : "El generador (Higgsfield) no está conectado aquí: verás una portada de ejemplo, no una imagen real."}
           </p>
           {state && !state.ok && <p role="alert" className="text-sm text-[#ff9ad1]">{state.error}</p>}
           <LiquidDiamondButton type="submit" variant="primary" disabled={pending}>
@@ -71,11 +73,11 @@ export function ContentStudio({ jobs, now, live }: { jobs: Job[]; now: number; l
       </DiamondCard>
 
       <section aria-labelledby="jobs-h">
-        <h2 id="jobs-h" className="display text-3xl">
+        <ShineTitle as="h2" id="jobs-h" tone="diosa" className="text-3xl">
           Tu biblioteca
-        </h2>
+        </ShineTitle>
         {jobs.length === 0 ? (
-          <p className="py-8 text-[var(--ink-soft)]">Aún no has generado nada. Describe tu primera pieza a la izquierda.</p>
+          <p className="py-8 text-[var(--ink-soft)]">Aún no has generado nada. Describe tu primera pieza en «Nueva pieza» y pulsa «Generar».</p>
         ) : (
           <ul className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-live="polite">
             {jobs.map((j) => (

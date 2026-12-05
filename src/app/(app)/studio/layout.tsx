@@ -5,7 +5,7 @@ export default async function StudioLayout({ children }: { children: React.React
   const viewer = await requireRole("professional");
   return (
     <div>
-      <p className="eyebrow">Studio · @{viewer.alias}</p>
+      <p className="eyebrow">Tu panel · @{viewer.alias}</p>
       <div className="mt-3">
         <StudioTabs />
       </div>

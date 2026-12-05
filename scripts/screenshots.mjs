@@ -11,7 +11,7 @@ const filter = process.argv[2];
 
 const ROUTES = {
   anon: ["/", "/entrar"],
-  member: ["/feed", "/explorar", "/afinidades", "/llamas", "/perfil/valeria.noir", "/perfil/isis.dorada", "/mensajes", "/mensajes/00000000-0000-4000-8000-000000004050", "/colecciones", "/notificaciones", "/heritage", "/ajustes"],
+  member: ["/feed", "/explorar", "/afinidades", "/llamas", "/perfil/valeria.noir", "/perfil/isis.dorada", "/mensajes", "/mensajes/00000000-0000-4000-8000-000000004050", "/colecciones", "/notificaciones", "/diosas", "/ajustes"],
   professional: ["/studio", "/afinidades", "/llamas", "/studio/reservado", "/studio/agentes", "/studio/contenido", "/studio/conexiones", "/mensajes"],
   admin: ["/admin"],
 };
@@ -46,6 +46,29 @@ for (const [role, routes] of Object.entries(ROUTES)) {
     await ctx.close();
   }
 }
+// La portada viva se captura aparte y con movimiento: el resto de capturas van con «reducir movimiento» y solo verían el póster.
+if (!filter || "/".includes(filter) || "portada".includes(filter)) {
+  for (const [vpName, viewport] of Object.entries(VIEWPORTS)) {
+    const ctx = await browser.newContext({ viewport, deviceScaleFactor: SCALE });
+    await ctx.addCookies([{ name: "afr_adult", value: "1", url: BASE }]);
+    const page = await ctx.newPage();
+    page.on("console", (m) => m.type() === "error" && problems.push(`[portada viva/${vpName}] console: ${m.text()}`));
+    page.on("pageerror", (e) => problems.push(`[portada viva/${vpName}] pageerror: ${e.message}`));
+    await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
+    const live = await page.locator('section[data-live="true"]').waitFor({ timeout: 15000 }).then(() => true, () => false);
+    if (!live) problems.push(`[portada viva/${vpName}] las chispas no arrancaron (¿vídeo sin descargar o sin decodificar?)`);
+    else {
+      await page.waitForTimeout(2800);
+      await page.screenshot({ path: `${OUT}/anon_portada-viva-portal-${vpName}.png` });
+      await page.waitForFunction(() => document.querySelector("section[data-live] video")?.ended, null, { timeout: 15000 }).catch(() => problems.push(`[portada viva/${vpName}] el vídeo no llegó al final`));
+      await page.waitForTimeout(600);
+      await page.screenshot({ path: `${OUT}/anon_portada-viva-diosa-${vpName}.png` });
+      console.log("ok", `anon_portada-viva-{portal,diosa}-${vpName}.png`);
+    }
+    await ctx.close();
+  }
+}
+
 await browser.close();
 if (problems.length) {
   console.error("\nPROBLEMAS:\n" + problems.join("\n"));

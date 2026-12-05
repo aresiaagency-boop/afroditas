@@ -7,7 +7,8 @@ mucho aire, un solo gesto fuerte por pantalla.
 
 | Token | Valor | Uso |
 |---|---|---|
-| `--color-ferrari` | `#FF2800` | Coincidencia, urgencia, lo que late |
+| `--color-ferrari` | `#FF2800` | Coincidencia, urgencia, lo que late; en la tira de mis elecciones, lo que aún te llama |
+| `--color-safe` | `#2BFF9E` | Seguridad: el aviso de seguridad y los títulos `shine-safe`. Nada más |
 | `--color-pink` | `#FF1493` | Acción principal, selección |
 | `--color-lilac` | `#C8A2FF` | Información en calma, «ella ofrece» |
 | `--color-fuchsia` | `#FF00CF` | Tramo del plasma |
@@ -20,12 +21,79 @@ Tipografía autoalojada: **Bodoni Moda** (títulos, `.display`, `.display-italic
 (texto), **Geist Mono** (cifras, `.data`, `.eyebrow`). Radio de gema `1.75rem`; píldora `999px`.
 Curva `--ease-liquid: cubic-bezier(0.22, 1, 0.36, 1)`.
 
+Tamaño base: `html { font-size: 112.5% }` (18 px). Todo lo medido en `rem` crece con él; los puntos de corte
+(`sm`, `md`, `lg`) no, porque las consultas de medios usan el tamaño inicial del navegador. `.eyebrow` va a `0.74rem`.
+En móvil la barra flotante reparte el ancho entre sus elementos y recorta la etiqueta visible; el nombre completo
+va en `ariaLabel` de cada `DockItem`.
+
 ## Componentes (`src/components/diamond`)
 
 `LiquidDiamondButton` / `LiquidDiamondLink` · `LivingPlasmaBorder` · `DiamondCard` · `GlassModal` ·
 `PlasmaInput` / `PlasmaTextarea` / `PlasmaSelect` · `FloatingDock` · `DiamondAvatar` · `DiamondGallery` ·
 `LiquidSearch` · `PlasmaToggle` · `GlassNotificationProvider` + `useNotify` · `DiamondDashboard` /
-`DiamondStat` · `JewelArt` (portadas generadas) · `Fold` · `IshtarStar` (emblema, en `shell/`).
+`DiamondStat` · `JewelArt` (portadas generadas) · `Fold` · `ShineTitle` / `shineClass` / `toneForRole` ·
+`Polaris` · `IshtarStar` (emblema, en `shell/`) · `SecurityNotice` (aviso de seguridad, en `shell/`).
+
+## Botones
+
+`LiquidDiamondButton` y `LiquidDiamondLink` aceptan `variant`:
+
+| `variant` | Aspecto | Uso |
+|---|---|---|
+| `primary` | Cristal con borde de plasma vivo | La acción principal de la pantalla |
+| `glass` | Cristal en calma con borde de plasma | Acciones secundarias |
+| `ghost` | Solo texto | Enlaces discretos |
+| `diamond` | Blanco tallado con brillo frío y destello que lo recorre solo. Texto `#14081a` | Llamada principal sobre fondo oscuro (hero) |
+| `rose` | Rosa con halo que respira y el mismo destello. Texto blanco | La otra llamada del hero |
+
+`diamond` y `rose` no llevan borde de plasma. En `rose`, bajo el texto hay un velo magenta oscuro y el texto lleva
+halo, porque el blanco sobre el tramo claro del degradado no alcanza el contraste AA por sí solo. Los dos conservan
+el anillo de foco y, con `forced-colors`, pasan a `ButtonFace` / `ButtonText`.
+
+## Títulos con luz: `shine`
+
+```tsx
+<ShineTitle tone="amado" className="text-5xl">Llamas</ShineTitle>   // h1 por defecto; `as="h2"` para secciones
+<span className={shineClass("safe")}>Tu cuenta solo la abres tú.</span>
+```
+
+| Tono | Clase | Para qué |
+|---|---|---|
+| `diosa` | `.shine.shine-diosa` | Lo de la Amante: el panel y sus pestañas, su vista de Llamas, Las Diosas |
+| `amado` | `.shine.shine-amado` + `Polaris` | Lo del Amado: Explorar, Colecciones, su vista de Llamas y de las 33 experiencias |
+| `safe` | `.shine.shine-safe` | Seguridad: el aviso y los pliegues del chat que guardan lo íntimo |
+| `plasma` | `.shine.shine-plasma` | Administración y la frase «Treinta y tres experiencias traídas de Roma, Egipto, Babilonia y Grecia» |
+
+- En páginas que ven varios roles, el tono sale de quien mira: `toneForRole(viewer.role)`.
+- La clase va en un `<span>` dentro del título, no en el título: así el degradado sigue al texto cuando parte en varias líneas.
+- `Polaris` es la estrella de cuatro puntas del Amado: decorativa (`aria-hidden`), `0.5em`, parpadea despacio.
+- `Fold` acepta `shine="<tono>"`: ilumina el título del pliegue y lo sube a `1.25rem` / 650.
+- Con `forced-colors` el texto vuelve a `CanvasText`; con movimiento reducido, el brillo se queda quieto.
+
+## Aviso de seguridad: `SecurityNotice`
+
+Bloque verde que respira (`.ld-safe`), con rótulo «Aviso importante de seguridad», título `shine-safe` y cuatro
+puntos numerados. Variante `compact` para pantallas con poco sitio. Está en `/entrar`, `/bienvenida` (compacto),
+`/ajustes` (dentro de un `Fold`) y al final de la portada. En simulación añade una línea que aclara que la demostración
+entra con perfiles de ejemplo. El texto dice lo que el código hace y no promete seguridad absoluta.
+
+## Portada viva: `GoddessHero`
+
+La estrella de Ishtar estalla en chispas de plasma, las chispas forman un portal y, dentro, a la diosa de ojos esmeralda.
+Es la única animación de página entera: no se repite en ninguna otra pantalla.
+
+- `src/components/shell/spark-engine.ts`: motor sin React. Lee cada fotograma del vídeo en una rejilla y lo dibuja con
+  miles de chispas en un `<canvas>`. Cada chispa gira alrededor de su sitio, huye del puntero y vuelve. `burst()` deshace
+  la figura y las chispas la rehacen; `pulse()` es el empujón suave al acercarse a un botón.
+- `src/components/shell/goddess-hero.tsx`: el vídeo (`public/hero/diosa.webm`, respaldo `.mp4`) nunca se ve directamente,
+  solo alimenta a las chispas. Se reproduce una vez y cada 16 s la diosa se deshace y se vuelve a formar. Tocar la escena
+  hace lo mismo. Botón visible «Pausar animación».
+- Con `prefers-reduced-motion` o «ahorro de datos» no se descarga el vídeo: queda `public/hero/diosa.jpg`. Fuera de
+  pantalla, el motor se detiene.
+- El escenario lleva una máscara radial para fundirse con el fondo de la página; el texto va sobre un velo oscuro a la izquierda.
+  Por debajo de 64 rem la diosa va arriba, en un cuadrado, y el texto debajo.
+- Para cambiar la escena: sustituye los tres archivos de `public/hero/` (mismo encuadre: figura centrada al 68 % del ancho)
+  y ajusta `REFORM_FROM`, el segundo del vídeo en que empieza a formarse.
 
 ## Plegar y desplegar: `Fold`
 
@@ -36,33 +104,42 @@ Regla de la casa: **cada bloque de información es una línea que respira y se a
 ```
 
 - Es un `<details>` nativo: funciona con teclado y sin JavaScript.
-- Cerrado muestra título, una línea de resumen (`hint`) y una cifra (`value`). Con eso debe bastar para decidir si abrirlo.
+- Cerrado muestra título, un resumen (`hint`, como mucho dos líneas) y una cifra (`value`). Con eso debe bastar para decidir si abrirlo.
+- `shine="diosa" | "amado" | "safe" | "plasma"` ilumina el título (ver «Títulos con luz»).
 - El punto `ld-beat` respira despacio; el tono dice el estado: `ferrari` hay algo que te espera, `pink` normal, `lilac` en calma.
 - `name` agrupa paneles que se cierran entre sí (acordeón).
 - Como mucho un `Fold` abierto por defecto en cada pantalla.
 
-## Las 33: gemas y latido
+## Las 33 experiencias: gemas y latido
 
 | Clase | Qué es |
 |---|---|
-| `.ld-gem[data-state]` | Una gema por experiencia. `shared` rojo Ferrari que late · `theirs` lila, ella ofrece · `mine` contorno rosa, solo tú · `none` apagada |
+| `.ld-gem[data-state]` | Una gema por experiencia. Comparando: `shared` rojo Ferrari que late · `theirs` lila, ella ofrece · `mine` contorno rosa, solo tú · `none` apagada. En mis elecciones: `chosen` plasma rosa que gira sobre sí mismo (3,2 s, sin moverse del sitio) · `calling` rojo Ferrari que late |
 | `.ld-heartbeat` | Doble latido (sístole-diástole) escalonado por `--i`: las coincidencias no laten a la vez, se propagan |
 | `.ld-ember` | Halo Ferrari que respira, para la cifra de coincidencias y las etiquetas compartidas |
 | `.ld-xp[data-on]` | Fila de experiencia en `/afinidades`; encendida gana borde de plasma |
 | `.ld-xp-toggle[aria-pressed]` | Botón de llama: encender / apagar |
 | `.ld-story` | Relato con capitular Bodoni |
 
-El rojo Ferrari con latido significa **coincidencia** y nada más. Si todo late, nada atrae.
+Rojo Ferrari con latido = **coincidencia** en las vistas de comparación; en la tira de mis elecciones, rojo que
+late = experiencia que aún no has elegido (decisión de la dueña, 2026-12-05). Fuera de esos dos sitios no se usa.
 
-`Constellation` muestra siempre las 33, agrupadas por universo, con `role="img"` y la etiqueta
-«N coincidencias de 33». `AffinityList` las nombra y añade una leyenda; el estado no depende solo del color:
-forma (relleno, contorno, apagada) y texto oculto para lectores de pantalla.
+`Constellation` muestra siempre las 33 experiencias, agrupadas por diosa. Tiene dos modos:
+
+- **Comparación** (`mine` + `theirs`): `role="img"` y la etiqueta «N coincidencias de 33». Late lo que coincide.
+- **Mis elecciones** (`own` + `tone`): título «Has escogido N de 33 experiencias» con luz en el tono del rol, la tira
+  con esa misma frase como etiqueta, y la leyenda «Rosa que gira: ya son tuyas» · «Rojo que late: te están llamando».
+
+`AffinityList` las nombra y añade una leyenda en llano; con `view="theirs"` (quien mira no es un Amado comparando)
+no hay coincidencias ni nada que lata. El estado no depende solo del color: forma (relleno, contorno, apagada)
+y texto oculto para lectores de pantalla.
 
 ## Movimiento
 
 - Plasma del borde: gira despacio (7–11 s). Latido: 1,5 s, escalonado 70 ms por gema. Respiración: 3,2 s.
-- `prefers-reduced-motion: reduce` deja plasma, latido y respiración en reposo; el estado se sigue leyendo por color y forma.
-- `forced-colors`: bordes y gemas pasan a colores del sistema.
+- Brillo de los títulos: 6 s. Gema elegida: una vuelta cada 3,2 s (ángulo registrado con `@property --gem-a`). Destello de los botones `diamond` y `rose`: 4,6 s.
+- `prefers-reduced-motion: reduce` deja plasma, latido, respiración, brillo y destellos en reposo; el estado se sigue leyendo por color y forma.
+- `forced-colors`: bordes y gemas pasan a colores del sistema (`chosen` rellena, `calling` solo contorno), los títulos con luz vuelven al color de texto y el aviso de seguridad y los botones nuevos usan colores del sistema.
 
 ## Accesibilidad (WCAG 2.2 AA)
 
@@ -77,6 +154,11 @@ forma (relleno, contorno, apagada) y texto oculto para lectores de pantalla.
 Segunda persona, frases cortas, sin exclamaciones. Los botones dicen lo que pasa: «Encender llama»,
 «Corresponder», «Dar permiso», «Retirar». Los vacíos invitan: «Tu reservado está vacío. Crea la primera pieza.»
 Amante y Amado, siempre con mayúscula inicial.
+
+Se escribe para quien llega de nuevas: una idea por frase, palabras de la calle, y cada cosa explicada la primera vez
+que aparece. Nombres fijos: «Las 33 experiencias» (nunca «Las 33» a secas), «Las Diosas» (las Amantes en conjunto y la
+página `/diosas`), «Panel de control de Diosas» (el panel de la Amante, `/studio`). En Las Diosas se separa lo
+documentado de la leyenda: la leyenda empieza por «Cuentan que…» o «Dicen que…».
 
 ## Control de calidad visual
 

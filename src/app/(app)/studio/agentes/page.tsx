@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ShineTitle } from "@/components/diamond";
 import { AgentConsole } from "@/components/studio/agent-console";
 import { AGENT_LIST } from "@/lib/agents/catalog";
 import { requireRole } from "@/lib/auth/session";
@@ -15,15 +16,16 @@ export default async function AgentsPage() {
 
   return (
     <>
-      <h1 className="display text-5xl sm:text-6xl">
-        Tus <span className="display-italic plasma-text">agentes</span>
-      </h1>
-      <p className="mt-2 max-w-2xl text-[var(--ink-soft)]">
-        Cinco asistentes de IA trabajan para tu cuenta: redactan, planifican, ordenan tu bandeja, vigilan tu seguridad y leen tus números.
+      <ShineTitle tone="diosa" className="text-5xl sm:text-6xl">
+        Tus <span className="display-italic">agentes</span>
+      </ShineTitle>
+      <p className="mt-3 max-w-2xl text-[var(--ink-soft)]">
+        Son cinco ayudantes de inteligencia artificial. Tú les pides algo y te dejan una propuesta: un texto, un plan, un borrador. Tú
+        decides si la usas. No escriben a nadie ni publican nada por ti.
       </p>
       <p className="data mt-3 text-sm text-[var(--ink-soft)]">
         Este mes: {usage?.calls ?? 0} peticiones · {(usage?.input_tokens ?? 0) + (usage?.output_tokens ?? 0)} tokens
-        {!live && " · modelo no conectado: las respuestas son plantillas de simulación"}
+        {!live && " · la IA no está conectada aquí: las respuestas son textos de ejemplo"}
       </p>
       <div className="mt-6">
         <AgentConsole

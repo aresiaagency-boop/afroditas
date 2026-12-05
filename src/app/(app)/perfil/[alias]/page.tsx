@@ -1,7 +1,7 @@
 import { BadgeCheck, Lock } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { DiamondAvatar, DiamondCard, Fold, JewelArt } from "@/components/diamond";
+import { DiamondAvatar, DiamondCard, Fold, JewelArt, Polaris, ShineTitle, shineClass, toneForRole } from "@/components/diamond";
 import { AffinityList, Constellation } from "@/components/experiences/constellation";
 import { FlameButton } from "@/components/experiences/flame-button";
 import { ProfileActions } from "@/components/social/profile-actions";
@@ -33,7 +33,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ alias:
   const hidden = profile.isPrivate && !isSelf && viewer.role !== "admin" && !isPro;
   const [posts, services] = hidden ? [[], []] : await Promise.all([getPostsByAuthor(viewer, profile.userId), isPro ? getServices(profile.userId) : Promise.resolve([])]);
 
-  // Las 33: lo que ella ofrece frente a lo que desea quien mira. Los deseos de un Amado solo se muestran a él mismo.
+  // Las 33 experiencias: lo que ella ofrece frente a lo que desea quien mira. Los deseos de un Amado solo se muestran a él mismo.
   const amadoLooking = isPro && viewer.role === "member" && !isSelf;
   const [theirs, mine, flame, reserved] = await Promise.all([
     isPro || isSelf ? getChoices(profile.userId) : Promise.resolve([]),
@@ -50,6 +50,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ alias:
   ]);
   const shared = affinity(mine, theirs).shared;
   const showAffinity = (isPro || isSelf) && !hidden && (theirs.length > 0 || isSelf);
+  const tone = toneForRole(viewer.role);
 
   return (
     <div className="mx-auto max-w-4xl">
@@ -71,14 +72,15 @@ export default async function ProfilePage({ params }: { params: Promise<{ alias:
               ))}
             </dl>
           </div>
-          <h1 className="display mt-4 flex items-center gap-2 text-4xl sm:text-5xl">
-            {profile.displayName}
-            {profile.verified && <BadgeCheck className="h-6 w-6 text-[#c8a2ff]" aria-label="Perfil verificado" />}
+          <h1 className="display mt-4 flex flex-wrap items-center gap-2 text-4xl sm:text-5xl">
+            <span className={shineClass(tone)}>{profile.displayName}</span>
+            {tone === "amado" && <Polaris />}
+            {profile.verified && <BadgeCheck className="h-6 w-6 flex-none text-[#c8a2ff]" aria-label="Perfil verificado" />}
           </h1>
           <p className="mt-1 text-[var(--ink-soft)]">
             @{profile.alias}
             {profile.city && ` · ${profile.city}`}
-            {profile.universe && ` · Universo ${UNIVERSE_NAME[profile.universe]}`}
+            {profile.universe && ` · Diosa: ${UNIVERSE_NAME[profile.universe]}`}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             {profile.availableNow && (
@@ -123,36 +125,72 @@ export default async function ProfilePage({ params }: { params: Promise<{ alias:
               <Fold
                 open={amadoLooking && shared.length > 0}
                 tone={shared.length ? "ferrari" : "lilac"}
-                title="Las 33"
+                title="Las 33 experiencias de AFRODITAS"
                 hint={
                   isSelf
-                    ? isPro ? "Lo que ofreces" : "Lo que deseas"
+                    ? isPro ? "Las que ofreces tú" : "Las que deseas tú"
                     : amadoLooking
-                      ? shared.length ? "Laten las que deseas tú y ofrece ella" : "Lo que ofrece. Aún no coincidís"
-                      : `Lo que ofrece ${profile.displayName}`
+                      ? shared.length ? "Están latiendo las que coincidís tú y ella" : "Las que ofrece ella. Aún no coincidís en ninguna"
+                      : `Las que ofrece ${profile.displayName}`
                 }
                 value={
                   amadoLooking ? (
-                    <span className={shared.length ? "ld-ember rounded-full px-2.5 py-1" : undefined}>{shared.length} en común</span>
+                    <span className={shared.length ? "ld-ember rounded-full px-2.5 py-1" : undefined}>
+                      {shared.length}
+                      {/* En móvil la cifra va sola para dejar sitio al título; el lector de pantalla la oye entera. */}
+                      <span className="max-sm:sr-only"> en común</span>
+                    </span>
                   ) : (
                     `${theirs.length}/${EXPERIENCE_COUNT}`
                   )
                 }
               >
-                <div className="pb-4">
-                  <Constellation mine={amadoLooking ? mine : theirs} theirs={theirs} />
+                {/* Qué es esta sección, en llano, antes de las gemas. */}
+                <p className="max-w-[62ch] pb-4 text-[var(--ink-soft)]">
+                  {isSelf ? (
+                    <>
+                      Cada gema es una de las 33 experiencias de AFRODITAS. Estas son las que {isPro ? "ofreces" : "deseas"} tú, tal como las
+                      guardaste. Debajo las tienes con su nombre. Puedes cambiarlas cuando quieras.
+                    </>
+                  ) : amadoLooking ? (
+                    <>
+                      Cada gema es una de las 33 experiencias de AFRODITAS. <strong className="font-semibold text-[var(--ink)]">Las que laten en rojo</strong>{" "}
+                      las deseas tú y las ofrece ella: ahí coincidís. Las lilas solo las ofrece ella. Las de borde rosa solo las deseas tú.
+                      Debajo las tienes con su nombre. ¿Y ahora qué? Si te gusta lo que ves, pulsa «Encender llama», arriba. Si ella
+                      corresponde, hay match y podéis escribiros.
+                    </>
+                  ) : (
+                    <>
+                      Cada gema es una de las 33 experiencias de AFRODITAS. Las lilas son las que ofrece {profile.displayName}. Debajo las
+                      tienes con su nombre.
+                    </>
+                  )}
+                </p>
+                <div className="pb-5">
+                  {isSelf ? (
+                    <Constellation own={theirs} tone={tone} />
+                  ) : (
+                    // Comparación: solo un Amado tiene deseos que comparar. Para cualquier otra persona nada late.
+                    <Constellation mine={amadoLooking ? mine : []} theirs={theirs} />
+                  )}
                 </div>
-                <AffinityList mine={amadoLooking ? mine : []} theirs={theirs} mineLabel="Solo tú" theirsLabel={isSelf ? "Elegidas" : "Ella ofrece"} />
+                <AffinityList
+                  mine={amadoLooking ? mine : []}
+                  theirs={theirs}
+                  mineLabel="Solo tú"
+                  theirsLabel={isSelf ? "Elegidas" : "Ella ofrece"}
+                  view={isSelf ? "own" : amadoLooking ? "compare" : "theirs"}
+                />
                 {isSelf && (
                   <a href="/afinidades" className="ld-btn mt-5" data-size="sm">
-                    Cambiar mis 33
+                    Cambiar mis 33 experiencias
                   </a>
                 )}
               </Fold>
             )}
 
             {reserved.length > 0 && (
-              <Fold tone="ferrari" title="Reservado para ti" hint={`${profile.displayName} te ha abierto estas piezas`} value={reserved.length}>
+              <Fold tone="ferrari" title="Reservado para ti" hint={`Fotos y vídeos que ${profile.displayName} te ha abierto solo a ti`} value={reserved.length}>
                 <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                   {reserved.map((r) => (
                     <li key={r.id} className="overflow-hidden rounded-2xl ring-1 ring-white/15">
@@ -171,7 +209,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ alias:
             )}
 
             {services.length > 0 && (
-              <Fold tone="pink" title="Carta de servicios" hint="Las condiciones se acuerdan directamente con ella" value={services.length}>
+              <Fold tone="pink" title="Carta de servicios" hint="Sus servicios, con el precio que pone ella. Los detalles los habláis vosotros" value={services.length}>
                 <ul className="grid gap-3 sm:grid-cols-2">
                   {services.map((s) => (
                     <DiamondCard key={s.id} as="li" className="p-5" plasma="none">
@@ -189,11 +227,11 @@ export default async function ProfilePage({ params }: { params: Promise<{ alias:
           </div>
 
           <section className="mt-10" aria-labelledby="galeria-h">
-            <h2 id="galeria-h" className="display text-3xl">
+            <ShineTitle as="h2" id="galeria-h" tone={tone} className="text-3xl">
               Galería
-            </h2>
+            </ShineTitle>
             {posts.length === 0 ? (
-              <p className="py-10 text-center text-[var(--ink-soft)]">Aún no hay publicaciones en esta galería.</p>
+              <p className="py-10 text-center text-[var(--ink-soft)]">Aquí aparecen las fotos y publicaciones de este perfil. Todavía no hay ninguna.</p>
             ) : (
               <ul className="mt-5 grid grid-cols-3 gap-1.5 sm:gap-2.5">
                 {posts.map((p) => (

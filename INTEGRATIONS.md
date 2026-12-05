@@ -31,7 +31,7 @@ La plantilla completa de variables está en `docs/ENVIRONMENT.md`.
 
 Contrato, cabeceras y puesta en marcha en `n8n/README.md`. Resumen:
 
-- Salida: `POST {N8N_WEBHOOK_BASE_URL}/afroditas-events` con sobre `{id, type, version, owner, occurredAt, payload}`. El payload lleva identificadores, nunca datos personales ni las elecciones de las 33.
+- Salida: `POST {N8N_WEBHOOK_BASE_URL}/afroditas-events` con sobre `{id, type, version, owner, occurredAt, payload}`. El payload lleva identificadores, nunca datos personales ni las elecciones de las 33 experiencias.
 - Autenticación: `Authorization: Bearer <JWT HS256>` con `bsha` (SHA-256 del cuerpo), `jti` (= id del evento) y caducidad de 120 s; además `x-afroditas-signature` (HMAC) para receptores que no sean n8n.
 - Entrada: `POST /api/events/n8n` acepta JWT o HMAC, rechaza repeticiones e ignora duplicados (`webhook_receipts`).
 - El secreto vive en la credencial «JWT Auth» de n8n, en Vercel y en el worker. Nunca en el JSON del flujo.

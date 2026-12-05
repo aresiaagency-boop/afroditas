@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { DiamondGallery, JewelArt } from "@/components/diamond";
+import { DiamondGallery, JewelArt, ShineTitle } from "@/components/diamond";
 import { requireViewer } from "@/lib/auth/session";
 import { getCollections, getSavedPosts } from "@/lib/repos/social";
 
@@ -15,12 +15,13 @@ export default async function CollectionsPage({ searchParams }: { searchParams: 
 
   return (
     <div>
-      <h1 className="display text-5xl">
-        Tus <span className="display-italic plasma-text">colecciones</span>
-      </h1>
+      <ShineTitle tone="amado" className="text-5xl">
+        Tus <span className="display-italic">colecciones</span>
+      </ShineTitle>
+      <p className="mt-3 max-w-2xl text-[var(--ink-soft)]">Lo que guardas para volver a verlo. Solo lo ves tú.</p>
       {collections.length === 0 ? (
         <p className="py-16 text-center text-[var(--ink-soft)]">
-          Aún no has guardado nada. Pulsa el marcador de cualquier publicación del <Link href="/feed" className="underline">feed</Link> para guardarla en Favoritos.
+          Aún no has guardado nada. En <Link href="/feed" className="underline">Inicio</Link>, pulsa el marcador de una publicación y se guardará aquí, en Favoritos.
         </p>
       ) : (
         <>

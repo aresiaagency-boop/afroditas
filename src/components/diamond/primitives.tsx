@@ -59,12 +59,23 @@ export function DiamondCard({
 }
 
 /* ── LiquidDiamondButton ────────────────────────────────────── */
+/**
+ * `diamond`: plata y hielo, texto oscuro (masculino). `rose`: rosa que resplandece.
+ * Las dos llevan un destello que las cruza solo, sin esperar al cursor.
+ */
+export type ButtonVariant = "primary" | "glass" | "ghost" | "diamond" | "rose";
+
 type BtnBase = {
-  variant?: "primary" | "glass" | "ghost";
+  variant?: ButtonVariant;
   size?: "md" | "sm" | "icon";
   children: ReactNode;
   className?: string;
 };
+
+/** El borde de plasma vivo acompaña a `primary` y `glass`; `diamond` y `rose` traen su propio resplandor. */
+function hasPlasmaRing(variant: ButtonVariant) {
+  return variant === "primary" || variant === "glass";
+}
 
 export function LiquidDiamondButton({
   variant = "glass",
@@ -75,7 +86,7 @@ export function LiquidDiamondButton({
 }: BtnBase & Omit<ComponentProps<"button">, "className" | "children">) {
   return (
     <button
-      className={cx("ld-btn", variant !== "ghost" && "ld-plasma", className)}
+      className={cx("ld-btn", hasPlasmaRing(variant) && "ld-plasma", className)}
       data-variant={variant}
       data-size={size}
       data-quiet={variant === "glass" ? "true" : undefined}
@@ -98,7 +109,7 @@ export function LiquidDiamondLink({
   return (
     <Link
       href={href}
-      className={cx("ld-btn", variant !== "ghost" && "ld-plasma", className)}
+      className={cx("ld-btn", hasPlasmaRing(variant) && "ld-plasma", className)}
       data-variant={variant}
       data-size={size}
       data-quiet={variant === "glass" ? "true" : undefined}
@@ -324,6 +335,58 @@ export function SimBadge({ children = "Simulación" }: { children?: ReactNode })
   );
 }
 
+/* ── Títulos con luz propia ─────────────────────────────────── */
+/**
+ * El tono dice para quién es la pantalla: `diosa` (Amantes), `amado` (Amados),
+ * `safe` (seguridad) y `plasma` (administración y la frase de la casa).
+ */
+export type ShineTone = "diosa" | "amado" | "safe" | "plasma";
+
+export function shineClass(tone: ShineTone) {
+  return `shine shine-${tone}`;
+}
+
+/** En las pantallas compartidas el título toma el tono de quien mira. */
+export function toneForRole(role: "admin" | "professional" | "member"): ShineTone {
+  return role === "professional" ? "diosa" : role === "member" ? "amado" : "plasma";
+}
+
+/** Estrella polar de cuatro puntas que titila. Decorativa: va junto a los títulos del Amado. */
+export function Polaris({ className }: { className?: string }) {
+  return (
+    <svg className={cx("polaris", className)} viewBox="-50 -50 100 100" aria-hidden="true" focusable="false">
+      <path d="M0 -50 L7 -7 L50 0 L7 7 L0 50 L-7 7 L-50 0 L-7 -7 Z" fill="#fff" />
+    </svg>
+  );
+}
+
+/**
+ * Título iluminado. El degradado va en un tramo en línea para que siga al texto
+ * aunque parta en varias líneas; con tono `amado` añade la estrella polar.
+ */
+export function ShineTitle({
+  tone,
+  as: Tag = "h1",
+  star = tone === "amado",
+  className,
+  children,
+  ...rest
+}: {
+  tone: ShineTone;
+  as?: "h1" | "h2" | "h3" | "p";
+  /** Estrella polar al final. Por defecto, solo en el tono `amado`. */
+  star?: boolean;
+  className?: string;
+  children: ReactNode;
+} & Omit<ComponentProps<"h1">, "className" | "children" | "ref">) {
+  return (
+    <Tag className={cx("display", className)} {...rest}>
+      <span className={shineClass(tone)}>{children}</span>
+      {star && <Polaris />}
+    </Tag>
+  );
+}
+
 /* ── Fold ───────────────────────────────────────────────────── */
 /**
  * Panel plegable. Cerrado ocupa una línea: punto que respira, título, pista y cifra.
@@ -335,6 +398,7 @@ export function Fold({
   value,
   open,
   tone,
+  shine,
   name,
   className,
   children,
@@ -346,17 +410,19 @@ export function Fold({
   value?: ReactNode;
   open?: boolean;
   tone?: "pink" | "ferrari" | "lilac";
+  /** Título más grande y con luz propia, en el tono indicado. */
+  shine?: ShineTone;
   /** Los paneles con el mismo nombre se cierran entre sí. */
   name?: string;
   className?: string;
   children: ReactNode;
 }) {
   return (
-    <details className={cx("ld-fold", className)} open={open} data-tone={tone} name={name}>
+    <details className={cx("ld-fold", className)} open={open} data-tone={tone} data-shine={shine} name={name}>
       <summary>
         <span className="ld-beat" aria-hidden="true" />
         <span className="min-w-0 flex-1">
-          <span className="ld-fold-title">{title}</span>
+          <span className="ld-fold-title">{shine ? <span className={shineClass(shine)}>{title}</span> : title}</span>
           {hint && <span className="ld-fold-hint">{hint}</span>}
         </span>
         {value != null && <span className="ld-fold-value data">{value}</span>}

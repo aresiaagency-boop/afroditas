@@ -99,7 +99,7 @@ export function Chat({ conversationId, messages, otherName, canDraft }: { conver
         {sparks.length > 0 && (
           <div className="ld-fold p-3" role="group" aria-label="Chispas sugeridas por Hermes">
             <p className="eyebrow flex items-center gap-2">
-              <span className="ld-beat" style={{ ["--beat" as string]: "#ff2800" }} aria-hidden="true" /> Chispas de Hermes · elige una y hazla tuya
+              <span className="ld-beat" style={{ ["--beat" as string]: "#ff2800" }} aria-hidden="true" /> Chispas de Hermes (IA) · frases para empezar. Elige una, cámbiala y envíala tú
             </p>
             <ul className="mt-2 grid gap-1.5">
               {sparks.map((s) => (
@@ -142,7 +142,7 @@ export function Chat({ conversationId, messages, otherName, canDraft }: { conver
                   send();
                 }
               }}
-              placeholder={`Mensaje para ${otherName}`}
+              placeholder="Escribe tu mensaje"
             />
           </span>
           <LiquidDiamondButton type="button" size="icon" onClick={spark} disabled={pending} aria-expanded={sparks.length > 0} aria-label="Pedir una chispa a Hermes">

@@ -7,7 +7,7 @@ Lo que no se ejecuta no está verificado. Este documento dice qué se ejecuta, c
 | Capa | Comando | Qué cubre |
 |---|---|---|
 | Estático | `npm run lint` · `npm run typecheck` | ESLint y TypeScript estricto |
-| Unidad e integración | `npm test` | 5 archivos sobre PGlite con migraciones y seed reales |
+| Unidad e integración | `npm test` | 6 archivos: 5 sobre PGlite con migraciones y seed reales y 1 de interfaz (HTML de componentes de servidor, sin navegador) |
 | Evaluaciones | `npm run eval` | `eval/*.jsonl`: filtro de seguridad, agentes, chispas |
 | Compilación | `npm run build` | `next build` |
 | Extremo a extremo | `npm run e2e` | 39 comprobaciones con navegador real, los tres roles |
@@ -17,7 +17,8 @@ Lo que no se ejecuta no está verificado. Este documento dice qué se ejecuta, c
 
 - `tests/security.test.ts` firma HMAC y JWT, cifrado, cursor, límites, RBAC, filtro.
 - `tests/data.test.ts` feed con cursor, visibilidad, mensajes, panel en vivo.
-- `tests/experiences.test.ts` catálogo de las 33, dos voces, afinidad, llamas y match, Amante sin verificar, chispas, memoria, reservado.
+- `tests/experiences.test.ts` catálogo de las 33 experiencias, dos voces, afinidad, llamas y match, Amante sin verificar, chispas, memoria, reservado.
+- `tests/interface.test.ts` nombres nuevos del catálogo, textos de Las Diosas (filtro y leyenda marcada), `Constellation` en sus dos modos, títulos con luz, aviso de seguridad, nombres antiguos que no deben volver, redirección de `/heritage`.
 - `tests/worker.test.ts` reintentos del outbox, backoff, sondeo de medios.
 - `tests/evals.test.ts` ejecuta los casos de `eval/`.
 
@@ -46,8 +47,8 @@ BASE_URL=http://localhost:3100 npm run e2e
 - Usa `localhost`, no `127.0.0.1`: el login de demostración comprueba el origen.
 - Contra PostgreSQL real: `DATABASE_URL`, `AUTH_SECRET`, `ALLOW_DEMO_LOGIN=true`, migrar, `npm run db:seed-demo`; entre ejecuciones, vaciar tablas y Redis.
 
-Recorrido: puertas de acceso → Amado (feed, comentario, filtro, solicitud, mensaje, las 33, relato,
-coincidencias, llama) → Amante (Mission Control plegado, solicitud, agenda, ganancias, agentes, medios,
+Recorrido: puertas de acceso → Amado (feed, comentario, filtro, solicitud, mensaje, las 33 experiencias, relato,
+coincidencias, llama) → Amante (Panel de control de Diosas plegado, solicitud, agenda, ganancias, agentes, medios,
 publicación, corresponder, chispa, guía, permiso del reservado) → Amado (ve lo que le abrieron, match)
 → Administración (moderación y auditoría).
 
@@ -67,7 +68,7 @@ que solo lata lo que coincide. `SCALE=2` para capturas que vaya a ver una person
 |---|---|
 | `eslint .` | limpio |
 | `tsc --noEmit` | limpio |
-| `vitest run` | 108 de 108 |
+| `vitest run` | 127 de 127 |
 | `next build` | correcto, 28 rutas |
 | E2E en simulación | 39 de 39 |
 | E2E con PostgreSQL 16 + Redis + n8n 2.50.7 locales | 39 de 39, eventos entregados |
@@ -79,6 +80,10 @@ que solo lata lo que coincide. `SCALE=2` para capturas que vaya a ver una person
 | `npm run doctor` | probado con servicios locales en pie y caídos |
 | n8n real (EasyPanel) · enrutador | `npm run n8n:deploy -- --verify --relay`: 6 de 6 (firmado 200, repetido 200, sin token 401, cuerpo manipulado 401, otro secreto 403, token de otro evento 401) |
 | Vercel real · build de vista previa | correcto (estado READY); la app desplegada no se ha abierto ni probado |
+
+Con el cambio de voz y luz (V4.2) se han repetido, en simulación, `eslint`, `tsc`, `vitest`, `next build`, E2E y capturas
+(más una pasada de desbordes a 360, 640, 700, 768, 900, 1024 y 1100 px). Las filas de PostgreSQL, Redis, n8n, Docker,
+`doctor` y Vercel son anteriores a ese cambio y no se han repetido con él.
 
 ## Fuera de la verificación
 

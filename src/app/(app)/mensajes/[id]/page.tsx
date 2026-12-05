@@ -2,7 +2,7 @@ import { ChevronLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { DiamondAvatar, Fold } from "@/components/diamond";
+import { DiamondAvatar, Fold, Polaris, shineClass, toneForRole } from "@/components/diamond";
 import { Memory } from "@/components/experiences/memory";
 import { Chat } from "@/components/social/chat";
 import { requireViewer } from "@/lib/auth/session";
@@ -22,6 +22,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
   const [ctx, encounters] = await Promise.all([sharedInConversation(conv.id, viewer.id), listEncounters(conv.id, viewer.id)]);
   const shared = ctx?.shared ?? [];
   const isAmante = conv.proId === viewer.id;
+  const tone = toneForRole(viewer.role);
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -31,17 +32,29 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
         </Link>
         <DiamondAvatar seed={conv.other.alias} name={conv.other.displayName} size={44} />
         <div>
-          <h1 className="display text-2xl leading-tight">{conv.other.displayName}</h1>
+          <h1 className="display text-2xl leading-tight">
+            <span className={shineClass(tone)}>{conv.other.displayName}</span>
+            {tone === "amado" && <Polaris />}
+          </h1>
           <Link href={`/perfil/${conv.other.alias}`} className="text-sm text-[var(--ink-soft)] underline-offset-4 hover:underline">
             @{conv.other.alias}
           </Link>
         </div>
       </div>
       <div className="mt-4 grid gap-2.5">
-        <Fold tone={shared.length ? "ferrari" : "lilac"} title="Lo que os une" hint={shared.length ? "Experiencias que elegisteis los dos" : "Aún no coincidís en ninguna de las 33"} value={shared.length} name="conv">
+        {/* Los dos pliegues del chat llevan el título grande y en verde: son lo que hace vuestra esta conversación. */}
+        <Fold
+          shine="safe"
+          tone={shared.length ? "ferrari" : "lilac"}
+          title="Lo que os une"
+          hint={shared.length ? "Las experiencias que elegisteis los dos" : "Aún no coincidís en ninguna de las 33 experiencias"}
+          value={shared.length}
+          name="conv"
+        >
           {shared.length === 0 ? (
             <p className="text-[var(--ink-soft)]">
-              Cuando los dos marquéis la misma experiencia en <Link href="/afinidades" className="underline underline-offset-4">Las 33</Link>, aparecerá aquí.
+              Aquí salen las experiencias que habéis marcado los dos. Cuando coincidáis en alguna de{" "}
+              <Link href="/afinidades" className="underline underline-offset-4">Las 33 experiencias</Link>, aparecerá aquí.
             </p>
           ) : (
             <ul className="flex flex-wrap gap-2">
@@ -53,7 +66,18 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
             </ul>
           )}
         </Fold>
-        <Fold tone="pink" title="Memoria de encuentros" hint={encounters[0] ? `Último: ${encounters[0].title}` : "Lo ya vivido, para no perderlo"} value={encounters.length} name="conv">
+        <Fold
+          shine="safe"
+          tone="pink"
+          title="Memoria de encuentros"
+          hint={encounters[0] ? `Último: ${encounters[0].title}` : "Tus notas privadas de cada cita. Solo las ves tú"}
+          value={encounters.length}
+          name="conv"
+        >
+          <p className="pb-4 text-sm text-[var(--ink-soft)]">
+            Memoria de encuentros: un apunte por cada vez que os veis. {isAmante ? "Lo guardas tú después de la cita." : "Lo guarda ella después de la cita."}{" "}
+            Cada uno escribe su propia nota y la otra persona no la ve.
+          </p>
           <Memory
             conversationId={conv.id}
             canCreate={isAmante}

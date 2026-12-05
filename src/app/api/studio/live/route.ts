@@ -3,7 +3,7 @@ import { can } from "@/lib/auth/rbac";
 import { getViewer } from "@/lib/auth/session";
 import { getLiveSnapshot } from "@/lib/repos/studio";
 
-/** Instantánea de Mission Control. El cliente la sondea cada pocos segundos. */
+/** Instantánea del Panel de control de Diosas. El cliente la sondea cada pocos segundos. */
 export async function GET() {
   const viewer = await getViewer();
   if (!viewer) return NextResponse.json({ error: "No autenticado" }, { status: 401 });

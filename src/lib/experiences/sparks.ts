@@ -35,8 +35,8 @@ export function sparksFor(opts: {
   if (out.length === 0) {
     out.push(
       opts.asAmante
-        ? "Aún no coincidimos en ninguna de las 33. Dime qué te da curiosidad y te digo por dónde empezaría."
-        : "He estado mirando tus 33. ¿Cuál me recomendarías para empezar a conocerte?",
+        ? "Aún no coincidimos en ninguna de las 33 experiencias. Dime qué te da curiosidad y te digo por dónde empezaría."
+        : "He estado mirando tus 33 experiencias. ¿Cuál me recomendarías para empezar a conocerte?",
     );
   }
   return out.slice(0, 3);

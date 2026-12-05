@@ -2,9 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { requestMyData, setProfilePrivate } from "@/app/actions";
-import { DiamondCard, GlassModal, LiquidDiamondButton, PlasmaToggle, useNotify } from "@/components/diamond";
+import { DiamondCard, GlassModal, LiquidDiamondButton, PlasmaToggle, ShineTitle, useNotify, type ShineTone } from "@/components/diamond";
 
-export function SettingsPanel({ isPrivate, canBePrivate }: { isPrivate: boolean; canBePrivate: boolean }) {
+export function SettingsPanel({ isPrivate, canBePrivate, tone }: { isPrivate: boolean; canBePrivate: boolean; tone: ShineTone }) {
   const notify = useNotify();
   const [priv, setPriv] = useState(isPrivate);
   const [confirming, setConfirming] = useState(false);
@@ -13,11 +13,13 @@ export function SettingsPanel({ isPrivate, canBePrivate }: { isPrivate: boolean;
   return (
     <div className="grid gap-5">
       <DiamondCard className="p-5" aria-labelledby="priv-h">
-        <h2 id="priv-h" className="display text-2xl">Privacidad</h2>
+        <ShineTitle as="h2" id="priv-h" tone={tone} className="text-2xl">
+          Privacidad
+        </ShineTitle>
         <div className="mt-2">
           <PlasmaToggle
             label="Cuenta privada"
-            description={canBePrivate ? "Otras personas solo verán tu alias y tu avatar." : "Los perfiles de Amante son públicos para poder aparecer en Explorar."}
+            description={canBePrivate ? "Si la activas, los demás solo ven tu alias y tu foto de perfil." : "Una Amante no puede ocultar su perfil: tiene que verse para salir en Explorar."}
             checked={priv}
             disabled={pending || !canBePrivate}
             onChange={(next) => {
@@ -33,12 +35,14 @@ export function SettingsPanel({ isPrivate, canBePrivate }: { isPrivate: boolean;
             }}
           />
         </div>
-        <p className="mt-2 text-sm text-[var(--ink-soft)]">Tu correo de acceso nunca se muestra a nadie. Para bloquear a alguien, abre su perfil y pulsa «Bloquear».</p>
+        <p className="mt-2 text-sm text-[var(--ink-soft)]">Tu correo nunca se enseña a nadie. Para que alguien deje de verte y de escribirte, abre su perfil y pulsa «Bloquear».</p>
       </DiamondCard>
 
       <DiamondCard className="p-5" aria-labelledby="data-h">
-        <h2 id="data-h" className="display text-2xl">Tus datos</h2>
-        <p className="mt-2 text-sm text-[var(--ink-soft)]">Puedes pedir una copia de todo lo que guardamos de ti o la eliminación de tu cuenta.</p>
+        <ShineTitle as="h2" id="data-h" tone={tone} className="text-2xl">
+          Tus datos
+        </ShineTitle>
+        <p className="mt-2 text-sm text-[var(--ink-soft)]">Puedes pedir una copia de todo lo que guardamos de ti, o que borremos tu cuenta. Las dos peticiones las tramita el equipo.</p>
         <div className="mt-4 flex flex-wrap gap-3">
           <LiquidDiamondButton
             disabled={pending}

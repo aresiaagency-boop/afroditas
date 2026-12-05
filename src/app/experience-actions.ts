@@ -26,7 +26,7 @@ const welcomeSchema = z.object({
   displayName: z.string().trim().min(2, "Escribe el nombre que se verá en tu perfil.").max(40),
   city: z.string().trim().max(60),
   adult: z.literal("on", "Confirma que eres mayor de 18 años."),
-  intimate: z.literal("on", "Necesitamos tu permiso para guardar tus elecciones de las 33."),
+  intimate: z.literal("on", "Necesitamos tu permiso para guardar tus elecciones de las 33 experiencias."),
 });
 
 export async function completeWelcome(_prev: ActionResult | null, form: FormData): Promise<ActionResult> {
@@ -60,7 +60,7 @@ export async function completeWelcome(_prev: ActionResult | null, form: FormData
   redirect("/afinidades?bienvenida=1");
 }
 
-/* ── Las 33 ─────────────────────────────────────────────────── */
+/* ── Las 33 experiencias ────────────────────────────────────── */
 export async function toggleExperience(experienceId: string, on: boolean): Promise<ActionResult> {
   const v = await guard("experience.choose", 120);
   if ("error" in v) return { ok: false, error: v.error };
