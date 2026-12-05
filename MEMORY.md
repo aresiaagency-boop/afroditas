@@ -42,7 +42,9 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 - El proyecto de Vercel tiene el preset de framework en «None»: sin `vercel.json` con `"framework": "nextjs"` el despliegue falla con «No Output Directory named "public"». Rama de producción: `main`, que no existe. Node 26.x. Las vistas previas exigen sesión de Vercel (`ssoProtection`).
 - El enrutador no guarda ejecuciones correctas (`saveDataSuccessExecution: none`): que la lista de ejecuciones salga vacía no significa que no reciba.
 
-- Dominio público `https://afroditas-one.vercel.app`: el 2026-12-05 responde 404 `DEPLOYMENT_NOT_FOUND` (no hay ningún despliegue de producción válido; el único intento, del commit 4fefde4, falló). El host está permitido en la red del entorno de la sesión para probarlo con navegador.
+- **Producción publicada (2026-12-05, quinta parte):** `https://afroditas-one.vercel.app` sirve el commit `461bb89` en **modo simulación** (sin `DATABASE_URL`): `/api/health` → `{"status":"ok","database":"pglite-simulation","simulation":true}`. La dueña lo confirmó expresamente («Publicar la demo ahora»). Comprobado con navegador a 1440 y 390 px: puerta de edad, portada viva (el WebM se reproduce), entrada de demostración como Amado, `/afinidades`, perfil y `/diosas`, sin errores de consola ni HTTP. `/heritage` → 308 `/diosas`. Cabeceras de seguridad presentes. PGlite arranca en funciones de Vercel con Node 26.
+- Webhook de entrada de la app publicada (`POST /api/events/n8n`, firma HMAC): firmado 200, repetido 200 `duplicate:true`, manipulado 401, sin firma 401, caducado 401.
+- n8n con la URL pública: `APP_URL=https://afroditas-one.vercel.app … n8n-deploy --verify --relay` → 6 de 6 y el flujo «Salud de integraciones» (`YpzW0RHD9sRoelFC`) **publicado**, cada hora. Su primera ejecución programada no se ha visto todavía (no guarda las correctas; mirar las fallidas).
 - Las trazas del build (`.next/server/app/**/*.nft.json`, 31) incluyen `pglite.wasm`, `pglite.data`, `initdb.wasm` y las 4 migraciones: el modo simulación lleva lo que necesita para arrancar en funciones de Vercel. No sustituye a verlo en ejecución.
 - `robots: noindex, nofollow` en toda la app (`src/app/layout.tsx`): una demostración pública no se indexa.
 
@@ -56,8 +58,8 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 
 ## No verificado (requiere credenciales o acceso real)
 
-- La app en ejecución sobre Vercel: los builds de vista previa terminan bien, pero nadie ha abierto la app desplegada (protección de Vercel y host fuera de la red de la sesión). Tampoco PGlite sobre Node 26 en funciones de Vercel.
-- Entrega de eventos desde la app desplegada al n8n real, y el flujo de salud (necesita URL pública).
+- La app real sobre Vercel con PostgreSQL: producción funciona solo en simulación (ver «Infraestructura real»); con `DATABASE_URL` y migraciones en el build no se ha probado.
+- Entrega de eventos desde la app desplegada al n8n real (en simulación no se generan eventos reales) y una ejecución programada del flujo de salud.
 - PostgreSQL, Redis y worker de EasyPanel (solo se probó con equivalentes locales).
 - Google OAuth en vivo (falta `GOOGLE_CLIENT_ID/SECRET` y la URI de redirección en Google Cloud).
 - OpenAI en vivo. Higgsfield en vivo y el esquema exacto de sus modelos. Evolution API. vidIQ.
@@ -67,8 +69,9 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 
 ## Intentos fallidos
 
+- «Depura el navegador» desde una sesión en la nube (2026-12-05): no hay herramienta de navegador de la dueña ni equipo conectado (`list_computer_folders` vacío), `gcloud` no tiene sesión y el panel de EasyPanel es una IP por HTTP que la red de la sesión no admite. Lo que exige su navegador con sesión iniciada (crear el cliente OAuth de Google, leer las credenciales de PostgreSQL en EasyPanel, sacar la clave de API de Higgsfield) se hace desde Claude en su ordenador con la extensión de Chrome, o a mano con `docs/DEPLOY_RUNBOOK.md`.
 - Operar los paneles web (EasyPanel, Google Cloud) desde una sesión en la nube: no hay navegador de la dueña; el panel de EasyPanel es una IP por HTTP que la red de la sesión no alcanza ni se puede autorizar. Vercel y n8n sí se operan por API con los secretos de red del entorno. Para EasyPanel y Google: `docs/DEPLOY_RUNBOOK.md` a mano o una sesión local con Claude in Chrome.
-- Crear el despliegue de producción por la API de Vercel (`POST /v13/deployments`, `target: production`) desde la sesión, con la dueña habiéndolo pedido: lo deniega el clasificador de permisos de la sesión. No se rodea. Vía que queda: la dueña pulsa «Promote to Production» en el último despliegue de vista previa, o autoriza esa acción en la sesión.
+- Crear el despliegue de producción por la API de Vercel (`POST /v13/deployments`, `target: production`, `gitSource` con el commit): el clasificador de permisos de la sesión lo deniega mientras la dueña no lo confirme **en esa misma conversación con una respuesta expresa**; una petición general («publica», «pon en marcha») no basta. Con la confirmación (pregunta directa y respuesta «Publicar…») pasó a la primera. No se rodea: se pregunta.
 - `--verify` directo contra el n8n real desde la sesión: «No token provided» en todo (el proxy quita `Authorization`). Solución: `--relay`.
 - Un hook del plugin `claude-seo-ai` bloquea comandos de shell que contengan algo parecido a una redirección hacia `*.key` (por ejemplo una flecha de función seguida de `e.key`). Escribe el script con la herramienta de archivos y evita ese patrón.
 
@@ -101,7 +104,12 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 - **Documentos comerciales** (presupuesto, presentación para casas, tarifas): no se suben al repositorio, que es público. Se entregan como archivos en el chat.
 - Tras Google, `/bienvenida` pregunta una sola vez: Amante o Amado, alias, mayoría de edad y permiso explícito para guardar las elecciones íntimas (RGPD art. 9).
 
-## Última sesión (2026-12-05, cuarta parte)
+## Última sesión (2026-12-05, quinta parte)
+
+- Publicada la demo en producción con confirmación expresa de la dueña; comprobada desde fuera con navegador, `doctor` y eventos firmados. Flujo de salud de n8n publicado.
+- Quedó a medias una petición anterior: «crear de nuevo el contrato, con diseño, en formato de empresa de construcción, en PDF en inglés y español». En esta sesión no existe ningún contrato previo (solo presupuesto y presentación): hay que preguntar a cuál se refiere.
+
+## Cuarta parte (2026-12-05)
 
 - Rediseño pedido por la dueña: renombres, texto al 112,5 %, títulos con brillo por rol, tira de elecciones, aviso de seguridad verde, nombres nuevos de las 33 experiencias, Las Diosas contadas para cualquiera, botones `diamond` y `rose`, portada explicada paso a paso.
 - Portada viva: vídeo de la diosa generado con Higgsfield y dibujado con chispas de plasma en canvas (motor propio, sin dependencias).
@@ -126,9 +134,9 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 
 ## Próximos pasos
 
-1. La dueña pidió publicar el acceso público (2026-12-05). Falta el despliegue de producción: «Promote to Production» en Vercel sobre el último despliegue READY. Después, desde la sesión: `APP_URL=https://afroditas-one.vercel.app npm run doctor`, capturas con `BASE_URL` y, si todo va bien, `APP_URL=… npm run n8n:deploy -- --verify --relay` para publicar el flujo de salud.
-2. Decisiones de la dueña para producción: exponer PostgreSQL de EasyPanel con TLS y poner `DATABASE_URL` en Vercel; crear `main` (rama de producción de Vercel) o cambiar la rama de producción; autorizar el despliegue. Sin `DATABASE_URL`, producción sería una simulación pública con acceso de demostración: no desplegar así.
-3. Con la app en una URL pública: `APP_URL=… npm run n8n:deploy -- --verify --relay` para publicar el flujo de salud, y `npm run doctor`.
+1. Producción está fijada en el commit `461bb89`: la rama de producción de Vercel es `main`, que no existe, así que los commits nuevos solo generan vistas previas. Para actualizar producción: crear `main` (necesita permiso expreso para empujar a otra rama) o repetir el despliegue por API con confirmación expresa de la dueña.
+2. Para pasar de demo a plataforma real faltan tres cosas que solo puede hacer la dueña en su navegador: (a) PostgreSQL de EasyPanel alcanzable desde Vercel con TLS y contraseña larga → `DATABASE_URL` en Vercel (producción); (b) cliente OAuth web en Google Cloud (proyecto `afroditas-516800`) con origen `https://afroditas-one.vercel.app` y redirección `https://afroditas-one.vercel.app/api/auth/google/callback` → `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` y `ADMIN_EMAILS` en Vercel; (c) clave de API de Higgsfield → `HIGGSFIELD_API_KEY`. Después, nuevo despliegue de producción y `APP_URL=… npm run doctor`.
+3. Mirar en n8n que el flujo de salud no acumula ejecuciones fallidas tras sus primeras horas.
 4. Worker en EasyPanel con el mismo `WEBHOOK_SIGNING_SECRET` (copiarlo desde Vercel) y la URL interna de PostgreSQL.
 5. Configurar Google OAuth (URI de redirección `https://<dominio>/api/auth/google/callback`) y probar el alta real → `/bienvenida`.
 6. Elegir almacenamiento de medios (Vercel Blob o S3 compatible en EasyPanel, con aprobación) para que el reservado y el feed acepten fotos y vídeos reales con URLs firmadas de corta duración.
