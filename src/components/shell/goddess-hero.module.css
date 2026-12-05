@@ -1,0 +1,142 @@
+/* Portada viva: la diosa de chispas ocupa todo el ancho; el texto va sobre la mitad oscura. */
+.hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: center;
+  width: 100%;
+  min-height: min(46rem, 86svh);
+  overflow: hidden;
+}
+
+.stage {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+.poster,
+.sparks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.poster {
+  object-fit: cover;
+  object-position: 100% 50%;
+  transition: opacity 0.9s ease;
+}
+
+.sparks {
+  opacity: 0;
+  transition: opacity 0.9s ease;
+}
+
+/* El vídeo solo alimenta a las chispas: nunca se ve directamente. */
+.video {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.hero[data-live="true"] .poster {
+  opacity: 0;
+}
+
+.hero[data-live="true"] .sparks {
+  opacity: 1;
+}
+
+/* Velo: garantiza el contraste del texto sobre cualquier fotograma. */
+.veil {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, #100710 0%, rgb(16 7 16 / 0.9) 32%, rgb(16 7 16 / 0) 56%),
+    linear-gradient(180deg, rgb(16 7 16 / 0.7) 0%, rgb(16 7 16 / 0) 16%, rgb(16 7 16 / 0) 82%, #100710 100%);
+  pointer-events: none;
+}
+
+.copy {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 72rem;
+  margin-inline: auto;
+  padding: 3rem 1.25rem 4rem;
+}
+
+.copy > * {
+  max-width: 33rem;
+}
+
+.pause {
+  position: absolute;
+  right: 1.25rem;
+  bottom: 1rem;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.95rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: rgb(255 244 252 / 0.86);
+  background: rgb(16 7 16 / 0.6);
+  box-shadow: inset 0 0 0 1px rgb(255 244 252 / 0.24);
+  cursor: pointer;
+}
+
+.pause:hover {
+  color: #fff;
+  background: rgb(255 20 147 / 0.3);
+}
+
+/* Móvil: la diosa arriba, centrada; el texto debajo. */
+@media (max-width: 63.99rem) {
+  .hero {
+    display: block;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .stage {
+    position: relative;
+    inset: auto;
+    z-index: 0;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    max-height: 62svh;
+  }
+
+  .poster {
+    object-position: 91% 50%;
+  }
+
+  .veil {
+    background: linear-gradient(180deg, rgb(16 7 16 / 0.55) 0%, rgb(16 7 16 / 0) 14%, rgb(16 7 16 / 0) 78%, #100710 100%);
+  }
+
+  .copy {
+    padding: 0.5rem 1.25rem 3rem;
+  }
+
+  .pause {
+    position: static;
+    display: block;
+    margin: -1.5rem 1.25rem 2rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sparks {
+    display: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .veil {
+    display: none;
+  }
+}

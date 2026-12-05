@@ -1,0 +1,160 @@
+"use client";
+
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { mountSparks, type SparkHandle } from "./spark-engine";
+import s from "./goddess-hero.module.css";
+
+/** Segundo del vídeo en que el torbellino empieza a formar a la diosa: desde ahí se repite cada ciclo. */
+const REFORM_FROM = 3.6;
+/** Cada cuánto se deshace y se vuelve a formar, en milisegundos. */
+const CYCLE_MS = 16000;
+
+/**
+ * Portada viva. El emblema de Ishtar estalla en chispas de plasma, las chispas forman un portal y, dentro,
+ * a la diosa. Las chispas huyen del puntero, se deshacen al tocar y vuelven a formarla.
+ * Sin JavaScript o con «reducir movimiento» queda la imagen fija de la diosa.
+ */
+export function GoddessHero({ children }: { children: ReactNode }) {
+  const stage = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const video = useRef<HTMLVideoElement>(null);
+  const engine = useRef<SparkHandle | null>(null);
+  const [live, setLive] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const pausedRef = useRef(false);
+
+  useEffect(() => {
+    const host = stage.current;
+    const cv = canvas.current;
+    const vid = video.current;
+    if (!host || !cv || !vid) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // Con «ahorro de datos» tampoco se descarga el vídeo: queda la imagen fija.
+    if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
+
+    const narrow = host.clientWidth < 640;
+    const handle = mountSparks(cv, vid, {
+      step: 4,
+      size: 2,
+      underlay: 0.5,
+      scale: narrow ? Math.min(window.devicePixelRatio || 1, 2) : 1,
+      centerY: 0.5,
+    });
+    if (!handle) return;
+    engine.current = handle;
+
+    let visible = true;
+    let waitReady = 0;
+    const play = () => void vid.play().catch(() => undefined);
+    const sync = () => {
+      if (visible && !pausedRef.current) {
+        handle.start();
+        if (!vid.ended) play();
+      } else {
+        handle.stop();
+        vid.pause();
+      }
+    };
+    const whenReady = () => {
+      if (handle.ready()) setLive(true);
+      else waitReady = window.setTimeout(whenReady, 120);
+    };
+    const onData = () => {
+      sync();
+      whenReady();
+    };
+    if (vid.readyState >= 2) onData();
+    else {
+      vid.addEventListener("loadeddata", onData, { once: true });
+      // El vídeo no se pide hasta saber que se va a animar.
+      vid.preload = "auto";
+      vid.load();
+    }
+
+    const reform = () => {
+      handle.burst();
+      vid.currentTime = REFORM_FROM;
+      play();
+    };
+    const cycle = window.setInterval(() => {
+      if (visible && !pausedRef.current && vid.ended) reform();
+    }, CYCLE_MS);
+
+    const seen = new IntersectionObserver(([entry]) => {
+      visible = Boolean(entry?.isIntersecting);
+      sync();
+    });
+    seen.observe(host);
+
+    const move = (e: PointerEvent) => handle.point(e.clientX, e.clientY);
+    const leave = () => handle.point(null);
+    const down = (e: PointerEvent) => {
+      if ((e.target as HTMLElement).closest("a, button")) return;
+      handle.point(e.clientX, e.clientY);
+      if (!pausedRef.current) reform();
+    };
+    const near = (e: Event) => {
+      if ((e.target as HTMLElement).closest?.("a")) handle.pulse();
+    };
+    const section = host.parentElement ?? host;
+    section.addEventListener("pointermove", move);
+    section.addEventListener("pointerleave", leave);
+    section.addEventListener("pointerdown", down);
+    section.addEventListener("pointerover", near);
+    section.addEventListener("focusin", near);
+
+    return () => {
+      window.clearInterval(cycle);
+      window.clearTimeout(waitReady);
+      seen.disconnect();
+      vid.removeEventListener("loadeddata", onData);
+      section.removeEventListener("pointermove", move);
+      section.removeEventListener("pointerleave", leave);
+      section.removeEventListener("pointerdown", down);
+      section.removeEventListener("pointerover", near);
+      section.removeEventListener("focusin", near);
+      handle.stop();
+      engine.current = null;
+    };
+  }, []);
+
+  function toggle() {
+    const next = !pausedRef.current;
+    pausedRef.current = next;
+    setPaused(next);
+    const vid = video.current;
+    if (next) {
+      engine.current?.stop();
+      vid?.pause();
+    } else {
+      engine.current?.start();
+      if (vid && !vid.ended) void vid.play().catch(() => undefined);
+    }
+  }
+
+  return (
+    <section className={s.hero} data-live={live ? "true" : undefined}>
+      <div
+        ref={stage}
+        className={s.stage}
+        role="img"
+        aria-label="La diosa de AFRODITAS: la estrella de Ishtar estalla en chispas de plasma rosa que forman un portal y, dentro, a una diosa de ojos esmeralda que tiende la mano"
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element -- imagen fija de respaldo, ya optimizada; es además el póster del vídeo */}
+        <img className={s.poster} src="/hero/diosa.jpg" alt="" width={1280} height={720} fetchPriority="high" />
+        <video ref={video} className={s.video} muted playsInline preload="none" poster="/hero/diosa.jpg" aria-hidden="true" tabIndex={-1}>
+          <source src="/hero/diosa.webm" type="video/webm" />
+          <source src="/hero/diosa.mp4" type="video/mp4" />
+        </video>
+        <canvas ref={canvas} className={s.sparks} aria-hidden="true" />
+        <span className={s.veil} aria-hidden="true" />
+      </div>
+      <div className={s.copy}>{children}</div>
+      {live && (
+        <button type="button" className={s.pause} onClick={toggle} aria-pressed={paused}>
+          {paused ? "Reanudar animación" : "Pausar animación"}
+        </button>
+      )}
+    </section>
+  );
+}
