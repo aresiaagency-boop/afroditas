@@ -30,6 +30,10 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 - El proyecto de Vercel tiene el preset de framework en «None»: sin `vercel.json` con `"framework": "nextjs"` el despliegue falla con «No Output Directory named "public"». Rama de producción: `main`, que no existe. Node 26.x. Las vistas previas exigen sesión de Vercel (`ssoProtection`).
 - El enrutador no guarda ejecuciones correctas (`saveDataSuccessExecution: none`): que la lista de ejecuciones salga vacía no significa que no reciba.
 
+- Dominio público `https://afroditas-one.vercel.app`: el 2026-12-05 responde 404 `DEPLOYMENT_NOT_FOUND` (no hay ningún despliegue de producción válido; el único intento, del commit 4fefde4, falló). El host está permitido en la red del entorno de la sesión para probarlo con navegador.
+- Las trazas del build (`.next/server/app/**/*.nft.json`, 31) incluyen `pglite.wasm`, `pglite.data`, `initdb.wasm` y las 4 migraciones: el modo simulación lleva lo que necesita para arrancar en funciones de Vercel. No sustituye a verlo en ejecución.
+- `robots: noindex, nofollow` en toda la app (`src/app/layout.tsx`): una demostración pública no se indexa.
+
 ### Cómo trabaja un agente en la nube con estas APIs
 
 - El entorno «afroditas» de la sesión guarda dos secretos de red: `X-N8N-API-KEY` para el host de n8n y `Authorization` para `api.vercel.com`. El proxy **sustituye** esas cabeceras: envía cualquier valor de relleno. El token de Vercel es de equipo: usa siempre `?teamId=` o `?slug=aresiaagency`.
@@ -52,6 +56,7 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 ## Intentos fallidos
 
 - Operar los paneles web (EasyPanel, Google Cloud) desde una sesión en la nube: no hay navegador de la dueña; el panel de EasyPanel es una IP por HTTP que la red de la sesión no alcanza ni se puede autorizar. Vercel y n8n sí se operan por API con los secretos de red del entorno. Para EasyPanel y Google: `docs/DEPLOY_RUNBOOK.md` a mano o una sesión local con Claude in Chrome.
+- Crear el despliegue de producción por la API de Vercel (`POST /v13/deployments`, `target: production`) desde la sesión, con la dueña habiéndolo pedido: lo deniega el clasificador de permisos de la sesión. No se rodea. Vía que queda: la dueña pulsa «Promote to Production» en el último despliegue de vista previa, o autoriza esa acción en la sesión.
 - `--verify` directo contra el n8n real desde la sesión: «No token provided» en todo (el proxy quita `Authorization`). Solución: `--relay`.
 - Un hook del plugin `claude-seo-ai` bloquea comandos de shell que contengan algo parecido a una redirección hacia `*.key` (por ejemplo una flecha de función seguida de `e.key`). Escribe el script con la herramienta de archivos y evita ese patrón.
 
@@ -90,7 +95,7 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 
 ## Próximos pasos
 
-1. La dueña abre una vista previa de Vercel y confirma que carga en simulación (nadie la ha visto en ejecución).
+1. La dueña pidió publicar el acceso público (2026-12-05). Falta el despliegue de producción: «Promote to Production» en Vercel sobre el último despliegue READY. Después, desde la sesión: `APP_URL=https://afroditas-one.vercel.app npm run doctor`, capturas con `BASE_URL` y, si todo va bien, `APP_URL=… npm run n8n:deploy -- --verify --relay` para publicar el flujo de salud.
 2. Decisiones de la dueña para producción: exponer PostgreSQL de EasyPanel con TLS y poner `DATABASE_URL` en Vercel; crear `main` (rama de producción de Vercel) o cambiar la rama de producción; autorizar el despliegue. Sin `DATABASE_URL`, producción sería una simulación pública con acceso de demostración: no desplegar así.
 3. Con la app en una URL pública: `APP_URL=… npm run n8n:deploy -- --verify --relay` para publicar el flujo de salud, y `npm run doctor`.
 4. Worker en EasyPanel con el mismo `WEBHOOK_SIGNING_SECRET` (copiarlo desde Vercel) y la URL interna de PostgreSQL.
