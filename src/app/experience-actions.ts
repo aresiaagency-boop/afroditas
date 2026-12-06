@@ -14,6 +14,7 @@ import {
   addEncounter, answerFlame, createVaultItem, deleteVaultItem, grantVault, lightFlame, listEncounters, quenchFlame, revokeVault,
   setChoice, setEncounterNote, sharedInConversation,
 } from "@/lib/repos/experiences";
+import { canLightFlame } from "@/lib/repos/billing";
 import { rateLimit } from "@/lib/security/ratelimit";
 
 const uuid = z.uuid();
@@ -86,6 +87,14 @@ export async function lightFlameAction(proAlias: string): Promise<ActionResult> 
   const v = await guard("flame.light", 20, 600);
   if ("error" in v) return { ok: false, error: v.error };
   if (!alias.safeParse(proAlias).success) return { ok: false, error: "Perfil no válido." };
+  // Las llamas van con el paquete: sin paquete no se enciende ninguna y cada uno tiene su cupo mensual.
+  const room = await canLightFlame(v.id, proAlias);
+  if (!room.ok) {
+    return {
+      ok: false,
+      error: room.reason === "no-plan" ? "Para encender llamas necesitas un paquete. Míralos en Membresías." : `Has usado tus ${room.limit} llamas de este mes. Con un paquete superior tienes más.`,
+    };
+  }
   const res = await lightFlame(v.id, proAlias);
   if (!res) return { ok: false, error: "No se pudo encender. Ese perfil no está disponible." };
   if (res.fresh) {

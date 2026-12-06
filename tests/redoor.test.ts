@@ -175,8 +175,8 @@ describe("El Portal Rojo: quien no debe, no puede", () => {
     expect(can("professional", "redoor.decide")).toBe(true);
     expect(can("member", "redoor.decide")).toBe(false);
     expect(can("admin", "redoor.enter")).toBe(false);
-    expect(can("admin", "ultravip.grant")).toBe(true);
-    expect(can("member", "ultravip.grant")).toBe(false);
+    expect(can("admin", "membership.manage")).toBe(true);
+    expect(can("member", "membership.manage")).toBe(false);
   });
 
   it("un Amado sin ULTRAVIP tiene la puerta cerrada aunque dé su consentimiento", async () => {

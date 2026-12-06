@@ -2,7 +2,8 @@
 
 import { useTransition } from "react";
 import { resolveReport, setUserStatus, verifyProfessional, type ActionResult } from "@/app/actions";
-import { grantUltravip } from "@/app/redoor-actions";
+import { dismissPlanRequest, grantPlan } from "@/app/billing-actions";
+import { getPlan, MEMBER_PLANS } from "@/lib/billing/plans";
 import { useNotify } from "@/components/diamond";
 
 function useAct() {
@@ -30,7 +31,7 @@ export function ReportButtons({ id }: { id: string }) {
   );
 }
 
-export function UserButtons({ id, status, canVerify, ultravip }: { id: string; status: string; canVerify: boolean; /** `undefined` si la cuenta no es de un Amado. */ ultravip?: boolean }) {
+export function UserButtons({ id, status, canVerify, role, plan }: { id: string; status: string; canVerify: boolean; role: string; /** Paquete vigente, si lo tiene. */ plan: string | null }) {
   const { pending, act } = useAct();
   return (
     <div className="-mr-4 flex flex-wrap justify-end gap-2">
@@ -46,14 +47,29 @@ export function UserButtons({ id, status, canVerify, ultravip }: { id: string; s
           Verificar
         </button>
       )}
-      {ultravip !== undefined && (
-        <button
+      {role === "member" && (
+        <select
           className="ld-btn"
           data-size="sm"
+          aria-label="Paquete del Amado"
           disabled={pending}
-          onClick={() => act(() => grantUltravip(id, ultravip ? null : 30), ultravip ? "Acceso ULTRAVIP retirado" : "ULTRAVIP durante 30 días")}
+          value={plan ?? ""}
+          onChange={(e) => {
+            const next = e.target.value || null;
+            act(() => grantPlan(id, next), next ? `${getPlan(next)?.name ?? "Paquete"} activo durante 30 días` : "Paquete retirado");
+          }}
         >
-          {ultravip ? "Quitar ULTRAVIP" : "ULTRAVIP 30 días"}
+          <option value="">Sin paquete</option>
+          {MEMBER_PLANS.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+      )}
+      {role === "professional" && (
+        <button className="ld-btn" data-size="sm" disabled={pending} onClick={() => act(() => grantPlan(id, plan ? null : "diosa-gestion"), plan ? "Cuota retirada" : "Diosa Gestión activa durante 30 días")}>
+          {plan ? "Quitar cuota" : "Activar cuota"}
         </button>
       )}
       {status === "active" ? (
@@ -65,6 +81,20 @@ export function UserButtons({ id, status, canVerify, ultravip }: { id: string; s
           Reactivar
         </button>
       )}
+    </div>
+  );
+}
+
+export function PlanRequestButtons({ requestId, userId, plan }: { requestId: string; userId: string; plan: string }) {
+  const { pending, act } = useAct();
+  return (
+    <div className="ld-actions">
+      <button className="ld-btn ld-plasma" data-variant="primary" data-size="sm" disabled={pending} onClick={() => act(() => grantPlan(userId, plan), "Paquete activo durante 30 días")}>
+        <span className="relative">Activar 30 días</span>
+      </button>
+      <button className="ld-btn" data-variant="ghost" data-size="sm" disabled={pending} onClick={() => act(() => dismissPlanRequest(requestId), "Solicitud descartada")}>
+        Descartar
+      </button>
     </div>
   );
 }

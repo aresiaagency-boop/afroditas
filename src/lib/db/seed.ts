@@ -301,8 +301,18 @@ export async function seedSimulation(db: Db): Promise<void> {
     await ins(`INSERT INTO consents (user_id, kind) VALUES ($1,'redoor') ON CONFLICT DO NOTHING`, [userId]);
     for (const id of ids) await ins(`INSERT INTO redside_choices (user_id, practice_id) VALUES ($1,$2) ON CONFLICT DO NOTHING`, [userId, id]);
   };
-  // Adrián y Leo son ULTRAVIP; el resto de Amados, no.
+  // Paquetes: Adrián y Leo tienen El Portal Rojo (eso los hace ULTRAVIP); Mateo, Oro; Santi, Ultra; Hugo, Macho Alfa; Nico, ninguno.
+  const member = async (userId: string, plan: string) =>
+    ins(`INSERT INTO memberships (user_id, plan, current_period_end) VALUES ($1,$2,$3) ON CONFLICT (user_id) DO NOTHING`, [userId, plan, ahead(24 * 30)]);
+  await member(DEMO.member, "portal-rojo");
+  await member(uid(51), "portal-rojo");
+  await member(uid(52), "oro");
+  await member(uid(53), "ultra");
+  await member(uid(54), "macho-alfa");
+  for (const p of PROS) await member(uid(p.n), "diosa-gestion");
   await ins(`UPDATE users SET ultravip_until = $2 WHERE id = ANY($1::uuid[])`, [[DEMO.member, uid(51)], ahead(24 * 30)]);
+  // Nico ha pedido Oro y espera a que la casa lo active.
+  await ins(`INSERT INTO membership_requests (user_id, plan, created_at) VALUES ($1,'oro',$2)`, [uid(55), ago(3)]);
   await redoor(DEMO.member, ["a-sus-pies", "banquete-sobre-la-piel", "cera-tibia", "hielo-y-fuego", "crecida-del-nilo", "reina-sentada", "jardines-colgantes", "atado-al-mastil", "adoracion"]);
   await redoor(uid(51), ["azotes-lupercalia", "amo-por-una-noche", "sala-de-espejos", "desnudo-ante-la-reina", "leon-de-ishtar", "vestido-de-onfale"]);
   await redoor(DEMO.pro, ["azotes-lupercalia", "amo-por-una-noche", "a-sus-pies", "sala-de-espejos", "desnudo-ante-la-reina", "reina-sentada", "adoracion", "un-dia-a-sus-ordenes", "atado-al-mastil"]);

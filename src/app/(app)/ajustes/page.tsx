@@ -44,6 +44,18 @@ export default async function SettingsPage() {
         </div>
       </DiamondCard>
       <div className="mt-5">
+        {viewer.role !== "admin" && (
+          <Fold tone="pink" title="Membresía" hint={viewer.role === "professional" ? "Tu cuota mensual" : "Tu paquete y los demás"}>
+            <p className="max-w-[62ch] text-[var(--ink-soft)]">
+              {viewer.role === "professional" ? "Aquí ves tu cuota y hasta cuándo está activa." : "Aquí ves tu paquete, cuántas llamas te quedan este mes y lo que abre cada uno."}
+            </p>
+            <p className="mt-3">
+              <Link href="/membresias" className="ld-btn" data-size="sm">
+                Ver membresías
+              </Link>
+            </p>
+          </Fold>
+        )}
         <Fold shine="safe" title="Seguridad de tu cuenta" hint="Aviso importante: tu cuenta solo la abres tú, con tu Google">
           <SecurityNotice />
         </Fold>

@@ -19,7 +19,7 @@ const STATUS: Record<ProposalStatus, { label: string; tone?: "ok" | "warn" | "li
   withdrawn: { label: "Retirada" },
 };
 
-const NO_PRICE = "AFRODITAS no pone precio a ninguna práctica, no reserva y no cobra encuentros. El índice de cada una mide cuánto exige, no cuánto cuesta.";
+const NO_PRICE = "AFRODITAS no pone precio a ninguna práctica, no reserva y no cobra encuentros. El paquete paga la entrada a la sección; el índice de cada práctica mide cuánto exige, no cuánto cuesta.";
 
 function Excluded() {
   return (
@@ -67,7 +67,7 @@ export default async function RedoorPage() {
         <p className="ld-chip mt-6 !whitespace-normal !rounded-2xl !px-4 !py-3" data-tone="warn" role="status">
           {isAmante
             ? "Podrás abrir tu Portal Rojo cuando administración haya verificado tu edad."
-            : "Esta sección es solo para Amados ULTRAVIP. El acceso lo concede la casa; dentro de la app no se cobra nada."}
+            : "Esta sección es solo para quien tiene el paquete El Portal Rojo, el más alto de la casa. Con él eres ULTRAVIP."}
         </p>
         <p className="mt-4 max-w-xl text-sm text-[var(--ink-faint)]">{NO_PRICE}</p>
         <div className="mt-8 grid gap-3">
@@ -75,7 +75,10 @@ export default async function RedoorPage() {
           <Excluded />
         </div>
         {!isAmante && (
-          <p className="mt-6">
+          <p className="ld-actions mt-6">
+            <Link href="/membresias" className="ld-btn ld-plasma" data-variant="primary" data-size="sm">
+              <span className="relative">Ver los paquetes</span>
+            </Link>
             <Link href="/cupido" className="ld-btn" data-size="sm">
               Preguntar a Cupido
             </Link>

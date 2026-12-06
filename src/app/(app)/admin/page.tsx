@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { DiamondCard, DiamondDashboard, DiamondStat } from "@/components/diamond";
-import { ReportButtons, UserButtons } from "@/components/studio/admin-actions";
+import { PlanRequestButtons, ReportButtons, UserButtons } from "@/components/studio/admin-actions";
+import { formatEuros, getPlan } from "@/lib/billing/plans";
 import { requireRole } from "@/lib/auth/session";
 import { integrationStatuses } from "@/lib/integrations/registry";
 import { getAdminOverview } from "@/lib/repos/admin";
+import { listOpenRequests } from "@/lib/repos/billing";
 import { timeAgo } from "@/lib/types";
 import { requestNow } from "@/lib/now";
 
@@ -26,6 +28,7 @@ export default async function AdminPage() {
   await requireRole("admin");
   const { counts, reports, users, audit, outbox, ai } = await getAdminOverview();
   const integrations = integrationStatuses();
+  const planRequests = await listOpenRequests();
   const now = requestNow();
   const open = reports.filter((r) => r.status === "open");
 
@@ -86,6 +89,31 @@ export default async function AdminPage() {
           </p>
         </DiamondCard>
 
+        <DiamondCard className="p-5 md:col-span-6 lg:col-span-12" aria-labelledby="plans-h" plasma={planRequests.length ? "live" : "quiet"}>
+          <h2 id="plans-h" className="display text-2xl">Solicitudes de paquete</h2>
+          <p className="mt-1 text-sm text-[var(--ink-soft)]">
+            Quien pide un paquete espera aquí. Actívalo cuando hayas confirmado el pago; dura 30 días.
+          </p>
+          {planRequests.length === 0 ? (
+            <p className="py-4 text-sm text-[var(--ink-soft)]">No hay solicitudes abiertas.</p>
+          ) : (
+            <ul className="mt-3 grid gap-3">
+              {planRequests.map((r) => (
+                <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl p-3 ring-1 ring-white/10">
+                  <p className="min-w-0">
+                    <span className="font-semibold [overflow-wrap:anywhere]">{r.displayName}</span>{" "}
+                    <span className="text-[var(--ink-faint)] [overflow-wrap:anywhere]">@{r.alias}</span>
+                    <span className="block text-sm text-[var(--ink-soft)]">
+                      {r.plan.name} · {formatEuros(r.plan.monthlyCents)} al mes
+                    </span>
+                  </p>
+                  <PlanRequestButtons requestId={r.id} userId={r.userId} plan={r.plan.id} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </DiamondCard>
+
         <DiamondCard className="p-5 md:col-span-6 lg:col-span-8" aria-labelledby="users-h">
           <h2 id="users-h" className="display text-2xl">Usuarios</h2>
           {/* Lista en vez de tabla: en móvil cada persona ocupa dos líneas (quién y qué es; estado y acciones) y nada obliga a deslizar de lado. */}
@@ -115,9 +143,9 @@ export default async function AdminPage() {
                     <span className="sr-only">Estado: </span>
                     <span className="ld-chip" data-tone={u.status === "active" ? undefined : "warn"}>{u.status === "active" ? "Activa" : "Suspendida"}</span>
                     {u.role === "professional" && <span className="ld-chip" data-tone={u.verified ? "ok" : "warn"}>{u.verified ? "Verificada" : "Sin verificar"}</span>}
-                    {u.ultravip && <span className="ld-chip" data-tone="ok">ULTRAVIP</span>}
+                    {u.plan && <span className="ld-chip" data-tone="ok">{getPlan(u.plan)?.name ?? u.plan}</span>}
                   </p>
-                  <div className="ml-auto md:justify-self-end">{u.role !== "admin" && <UserButtons id={u.id} status={u.status} canVerify={u.role === "professional" && !u.verified} ultravip={u.role === "member" ? u.ultravip : undefined} />}</div>
+                  <div className="ml-auto md:justify-self-end">{u.role !== "admin" && <UserButtons id={u.id} status={u.status} canVerify={u.role === "professional" && !u.verified} role={u.role} plan={u.plan} />}</div>
                 </div>
               </li>
             ))}

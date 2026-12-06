@@ -7,6 +7,7 @@ import { Constellation } from "@/components/experiences/constellation";
 import { AnswerFlameButton, FlameButton } from "@/components/experiences/flame-button";
 import { requireViewer } from "@/lib/auth/session";
 import { EXPERIENCE_COUNT, getExperience } from "@/lib/experiences/catalog";
+import { flameAllowance } from "@/lib/repos/billing";
 import { amantesForAmado, flamesForAmante, getChoices, type AmadoFlame, type AmanteAffinity } from "@/lib/repos/experiences";
 
 export const metadata: Metadata = { title: "Llamas" };
@@ -149,7 +150,7 @@ export default async function FlamesPage() {
     );
   }
 
-  const all = await amantesForAmado(viewer.id);
+  const [all, allowance] = await Promise.all([amantesForAmado(viewer.id), flameAllowance(viewer.id)]);
   const matches = all.filter((a) => a.flame === "match");
   const lit = all.filter((a) => a.flame === "lit");
   const rest = all.filter((a) => a.flame === "none");
@@ -166,6 +167,9 @@ export default async function FlamesPage() {
       <div className="mt-5 flex flex-wrap gap-3">
         <Link href="/afinidades" className="ld-btn" data-size="sm">
           Mis 33 experiencias · {mine.length} {mine.length === 1 ? "elegida" : "elegidas"}
+        </Link>
+        <Link href="/membresias" className="ld-btn" data-variant="ghost" data-size="sm">
+          {allowance.plan ? (allowance.left === null ? `${allowance.plan.name} · llamas sin límite` : `${allowance.plan.name} · te quedan ${allowance.left} llamas`) : "Sin paquete · ver membresías"}
         </Link>
         <Link href="/cupido" className="ld-btn" data-variant="ghost" data-size="sm">
           Cupido

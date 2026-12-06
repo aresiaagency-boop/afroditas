@@ -6,9 +6,8 @@ import { z } from "zod";
 import type { ActionResult } from "@/app/actions";
 import { guard, safetyError } from "@/lib/auth/guard";
 import { q } from "@/lib/db";
-import { audit } from "@/lib/repos/admin";
 import {
-  acceptRedoor, createProposal, decideProposal, leaveRedoor, redoorAccess, revokeAgreement, setRedsideChoice, setUltravip, signAgreement, withdrawProposal,
+  acceptRedoor, createProposal, decideProposal, leaveRedoor, redoorAccess, revokeAgreement, setRedsideChoice, signAgreement, withdrawProposal,
 } from "@/lib/repos/redoor";
 import { cupidAdvise, type CupidAdvice } from "@/lib/redside/cupid";
 
@@ -46,7 +45,7 @@ export async function enterRedoor(_prev: ActionResult | null, form: FormData): P
   if (form.get("adult") !== "on" || form.get("intimate") !== "on" || form.get("rules") !== "on") return { ok: false, error: "Para entrar hay que marcar las tres casillas." };
   const access = await redoorAccess(v.id);
   if (!access) return { ok: false, error: CLOSED };
-  if (access.role === "member" && !access.ultravip) return { ok: false, error: "El Portal Rojo es solo para Amados ULTRAVIP." };
+  if (access.role === "member" && !access.ultravip) return { ok: false, error: "El Portal Rojo es solo para quien tiene el paquete El Portal Rojo." };
   if (access.role === "professional" && !access.ageVerified) return { ok: false, error: "Podrás abrir tu Portal Rojo cuando administración haya verificado tu edad." };
   await acceptRedoor(v.id);
   revalidatePath("/portal-rojo");
@@ -167,17 +166,5 @@ export async function revokeRedoor(agreementId: string): Promise<ActionResult> {
   await notify(res.otherId, "Acuerdo retirado", `${v.displayName} ha retirado el acuerdo. Desde ahora no vale.`, `/portal-rojo/acuerdo/${agreementId}`);
   revalidatePath(`/portal-rojo/acuerdo/${agreementId}`);
   revalidatePath("/portal-rojo");
-  return { ok: true };
-}
-
-/* ── Administración: acceso ULTRAVIP ────────────────────────── */
-export async function grantUltravip(userId: string, days: number | null): Promise<ActionResult> {
-  const v = await guard("ultravip.grant", 60);
-  if ("error" in v) return { ok: false, error: v.error };
-  const span = days === null ? null : Math.round(Number(days));
-  if (!uuid.safeParse(userId).success || (span !== null && (!Number.isFinite(span) || span < 1 || span > 366))) return { ok: false, error: "Datos no válidos." };
-  if (!(await setUltravip(userId, span))) return { ok: false, error: "Solo un Amado puede ser ULTRAVIP." };
-  await audit(v.id, span === null ? "ultravip.revoke" : "ultravip.grant", userId, span === null ? {} : { days: span });
-  revalidatePath("/admin");
   return { ok: true };
 }

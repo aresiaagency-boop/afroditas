@@ -327,6 +327,25 @@ const AGREEMENT = "00000000-0000-4000-8000-000000007101"; // Adrián e Isis: fir
   await ctx.close();
 }
 
+// ── Membresías: paquetes, precios y activación por la casa ───
+{
+  const { ctx, page } = await session("member");
+  await page.goto(`${BASE}/membresias`);
+  await page.getByRole("heading", { name: "Elige tu paquete" }).waitFor();
+  const cards = await page.locator("li[data-plan]").evaluateAll((els) => els.map((el) => `${el.dataset.plan}:${el.querySelector(".data")?.textContent?.trim()}`));
+  check("Membresías muestra los cuatro paquetes del Amado con sus precios", cards.join(" | ") === "oro:99 € | ultra:249 € | macho-alfa:590 € | portal-rojo:1.490 €", cards.join(" | "));
+  check("el paquete del Amado de demostración es El Portal Rojo", (await page.locator("[data-membership-status]").innerText()).includes("El Portal Rojo"));
+  await ctx.close();
+}
+{
+  const { ctx, page } = await session("admin");
+  const request = page.locator("li", { hasText: "@nico.v" }).filter({ hasText: "Oro" });
+  await request.getByRole("button", { name: "Activar 30 días" }).click();
+  await page.getByText("Paquete activo durante 30 días").waitFor();
+  check("administración activa el paquete que pidió un Amado", true);
+  await ctx.close();
+}
+
 // ── Administración ───────────────────────────────────────────
 {
   const { ctx, page } = await session("admin");
