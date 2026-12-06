@@ -105,6 +105,7 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 - **No se escribe «inhackeable»** ni ninguna promesa de seguridad absoluta, aunque se pidió: es una afirmación que no se puede demostrar y expone a la casa. El aviso verde dice lo que hace el código: se entra solo con la cuenta de Google propia, es personal e intransferible, AFRODITAS no ve ni guarda contraseñas, y la seguridad de la entrada la pone Google. Revisable por la dueña.
 - **Portada:** la diosa formada por chispas sustituye a la tarjeta de perfil de ejemplo. Lema: «Tus fantasías, en manos de diosas.» El texto no promete encuentros ni precios: ellas eligen qué ofrecen, él qué desea, y lo que coincide abre conversación.
 - **Documentos comerciales** (presupuesto, presentación para casas, tarifas): no se suben al repositorio, que es público. Se entregan como archivos en el chat.
+- **Gmail y Drive no se usan en AFRODITAS** (decisión de la dueña, 2026-12-06). De Google solo el acceso (OIDC, ámbitos `openid email profile`). No habilitar esas APIs, ni crear un cliente para n8n con ellas, ni proponerlo.
 - Tras Google, `/bienvenida` pregunta una sola vez: Amante o Amado, alias, mayoría de edad y permiso explícito para guardar las elecciones íntimas (RGPD art. 9).
 
 ## Última sesión (2026-12-05, quinta parte)
