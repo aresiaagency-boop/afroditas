@@ -53,7 +53,7 @@ Antes de dar algo por hecho: `lint`, `typecheck`, `test`, `build`, y si toca int
 - `src/lib/auth` sesión, RBAC (`rbac.ts`) y `guard()` · `src/lib/repos` todo el SQL · `src/lib/security` firma, cifrado, filtro, límites
 - `src/lib/experiences/catalog.ts` las 33 experiencias (relato, guía, raíz histórica, cuidados) y `UNIVERSE_META` (los textos de cada diosa) · `sparks.ts` chispas
 - `src/components/diamond` sistema de diseño Liquid Diamond · `src/app/globals.css` tokens y clases `ld-*`
-- `src/components/shell` cabecera, emblema, `SecurityNotice` (aviso de seguridad), `landing-sections.tsx` (la portada después del hero) y la portada viva: `goddess-hero.tsx` + `spark-engine.ts` (chispas en canvas sobre `public/hero/diosa.*`)
+- `src/components/shell` cabecera, emblema, `SecurityNotice` (aviso de seguridad), `landing-sections.tsx` (la portada después del hero) y la portada viva: `goddess-hero.tsx` + `spark-engine.ts` (diamantes rosa en WebGL2 sobre `public/hero/diosa.*`; solo rosa, ojos de esmeralda)
 - `db/migrations` SQL único para Postgres y PGlite · `src/lib/db/seed.ts` datos ficticios
 - `worker/` reintentos del outbox y sondeo de medios · `n8n/workflows` flujos importables
 - `eval/*.jsonl` casos de evaluación · `tests/` · `scripts/e2e.mjs`, `scripts/screenshots.mjs`

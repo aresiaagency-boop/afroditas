@@ -1,4 +1,4 @@
-/* Portada viva: la diosa de chispas a la derecha y el texto a la izquierda; en estrecho, la diosa arriba. */
+/* Portada viva: la diosa de diamantes a la derecha y el texto a la izquierda; en estrecho, la diosa arriba. */
 .hero {
   position: relative;
   isolation: isolate;
@@ -36,7 +36,7 @@
   mask-image: radial-gradient(circle closest-side at 68% 50%, #000 70%, transparent 100%);
 }
 
-/* Las chispas se apagan al alejarse de la diosa: no pisan el texto ni dibujan un rectángulo contra el fondo. */
+/* Los diamantes se apagan al alejarse de la diosa: no pisan el texto ni dibujan un rectángulo contra el fondo. */
 .sparks {
   left: 0;
   width: 100%;
@@ -46,7 +46,7 @@
   mask-image: radial-gradient(circle at calc(var(--anchor) * 1%) 50%, #000 42cqh, transparent 62cqh);
 }
 
-/* El vídeo solo alimenta a las chispas: nunca se ve directamente. */
+/* El vídeo solo alimenta a los diamantes: nunca se ve directamente. */
 .video {
   position: absolute;
   width: 1px;

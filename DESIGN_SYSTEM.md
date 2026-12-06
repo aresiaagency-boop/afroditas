@@ -79,23 +79,33 @@ entra con perfiles de ejemplo. El texto dice lo que el código hace y no promete
 
 ## Portada viva: `GoddessHero`
 
-La estrella de Ishtar estalla en chispas de plasma, las chispas forman un portal y, dentro, a la diosa de ojos esmeralda.
+La estrella de Ishtar estalla en diamantes rosa, los diamantes forman un portal y, dentro, a la diosa.
 Es la única animación de página entera: no se repite en ninguna otra pantalla.
 
-- `src/components/shell/spark-engine.ts`: motor sin React. Lee cada fotograma del vídeo en una rejilla y lo dibuja con
-  miles de chispas en un `<canvas>`. Cada chispa gira alrededor de su sitio, huye del puntero y vuelve. `burst()` deshace
-  la figura y las chispas la rehacen; `pulse()` es el empujón suave al acercarse a un botón.
-- `src/components/shell/goddess-hero.tsx`: el vídeo (`public/hero/diosa.webm`, respaldo `.mp4`) nunca se ve directamente,
-  solo alimenta a las chispas. Se reproduce una vez y cada 16 s la diosa se deshace y se vuelve a formar. Tocar la escena
-  hace lo mismo. Botón visible «Pausar animación».
-- Con `prefers-reduced-motion` o «ahorro de datos» no se descarga el vídeo: queda `public/hero/diosa.jpg`. Fuera de
+**Regla de color:** en la animación solo hay rosa, de magenta profundo a rosa casi blanco. La única excepción son
+los dos ojos: esmeraldas verde profundo con un halo que late. Nada de dorados, pieles ni lilas.
+
+- `src/components/shell/spark-engine.ts`: motor en WebGL2, sin React. El vídeo se sube a la tarjeta gráfica como textura
+  y cada diamante toma de ahí su brillo; no se leen píxeles en JavaScript. Los diamantes están ordenados en una retícula
+  de rombos, tallados con cuatro facetas y tabla, y el tono de la figura lo da su brillo sobre una base rosa de la misma imagen.
+- Movimiento: cada diamante gira un poco alrededor de su sitio, huye del puntero y vuelve. `burst()` deshace la figura y
+  los diamantes la rehacen; `pulse()` es el empujón suave al acercarse a un botón. Además: destellos de cuatro puntas en
+  los diamantes más claros, una onda de luz que sale del centro cada pocos segundos, una respiración lenta de toda la
+  figura y un anillo de polvo de diamante que gira siempre alrededor.
+- Ojos: `EYES` en `goddess-hero.tsx` guarda dónde están en el vídeo y cuándo se encienden (segundo 7,5). Si cambia el vídeo, hay que volver a medirlos.
+- Resolución: el lienzo trabaja a los píxeles reales de la pantalla (tope ×2). Si la tarjeta no puede, baja la resolución
+  sola; sin tarjeta gráfica usa una versión más ligera; y si ni así pasa de cinco fotogramas por segundo, se para y vuelve
+  la imagen fija (`onGiveUp`).
+- `src/components/shell/goddess-hero.tsx`: el vídeo (`public/hero/diosa.webm`, respaldo `.mp4`) nunca se ve directamente.
+  Se reproduce una vez y cada 16 s la diosa se deshace y se vuelve a formar. Tocar la escena hace lo mismo. Botón visible «Pausar animación».
+- Con `prefers-reduced-motion`, «ahorro de datos» o sin WebGL2 no se descarga el vídeo: queda `public/hero/diosa.jpg`. Fuera de
   pantalla, el motor se detiene.
 - La figura se encaja a la altura del escenario, nunca a su ancho: en pantallas anchas no crece. Su centro cae en el ancla
   (`--anchor` en la hoja de estilos y `anchorX` en el motor, el mismo valor: 72 % en ancho, 50 % en estrecho).
-- Las chispas se apagan con una máscara circular alrededor de la diosa: no pisan el texto ni dibujan un rectángulo contra el fondo.
+- Los diamantes se apagan con una máscara circular alrededor de la diosa: no pisan el texto ni dibujan un rectángulo contra el fondo.
   Por debajo de 80 rem no caben lado a lado: la diosa va arriba y el texto debajo.
-- Para cambiar la escena: sustituye los tres archivos de `public/hero/` (mismo encuadre: figura centrada al 68 % del ancho)
-  y ajusta `REFORM_FROM`, el segundo del vídeo en que empieza a formarse.
+- Para cambiar la escena: sustituye los tres archivos de `public/hero/` (mismo encuadre: figura centrada al 68 % del ancho),
+  ajusta `REFORM_FROM` (el segundo en que empieza a formarse) y vuelve a medir `EYES`.
 
 ## Plegar y desplegar: `Fold`
 
