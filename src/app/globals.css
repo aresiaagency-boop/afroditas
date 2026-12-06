@@ -20,9 +20,10 @@
   --color-amethyst: #24102f;
   --color-safe: #2bff9e;
 
-  --font-display: "Bodoni Moda Variable", "Didot", "Bodoni MT", serif;
-  --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-mono: "Geist Mono Variable", ui-monospace, "SF Mono", monospace;
+  /* Delante va el mismo archivo latino, precargado con `next/font` (src/app/fonts.ts). */
+  --font-display: var(--font-display-latin), "Bodoni Moda Variable", "Didot", "Bodoni MT", serif;
+  --font-sans: var(--font-sans-latin), "Instrument Sans Variable", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-mono-latin), "Geist Mono Variable", ui-monospace, "SF Mono", monospace;
 
   --radius-gem: 1.75rem;
   --radius-pill: 999px;

@@ -106,10 +106,9 @@ function AmadoRow({ f }: { f: AmadoFlame }) {
 export default async function FlamesPage() {
   const viewer = await requireViewer();
   if (viewer.role === "admin") redirect("/admin");
-  const mine = await getChoices(viewer.id);
 
   if (viewer.role === "professional") {
-    const flames = await flamesForAmante(viewer.id);
+    const [mine, flames] = await Promise.all([getChoices(viewer.id), flamesForAmante(viewer.id)]);
     const pending = flames.filter((f) => f.flame === "lit");
     const matches = flames.filter((f) => f.flame === "match");
     return (
@@ -150,7 +149,7 @@ export default async function FlamesPage() {
     );
   }
 
-  const [all, allowance] = await Promise.all([amantesForAmado(viewer.id), flameAllowance(viewer.id)]);
+  const [mine, all, allowance] = await Promise.all([getChoices(viewer.id), amantesForAmado(viewer.id), flameAllowance(viewer.id)]);
   const matches = all.filter((a) => a.flame === "match");
   const lit = all.filter((a) => a.flame === "lit");
   const rest = all.filter((a) => a.flame === "none");

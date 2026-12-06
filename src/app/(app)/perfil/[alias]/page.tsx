@@ -31,11 +31,13 @@ export default async function ProfilePage({ params }: { params: Promise<{ alias:
   const isPro = profile.role === "professional";
   // Un perfil privado de miembro solo muestra su tarjeta básica a terceros.
   const hidden = profile.isPrivate && !isSelf && viewer.role !== "admin" && !isPro;
-  const [posts, services] = hidden ? [[], []] : await Promise.all([getPostsByAuthor(viewer, profile.userId), isPro ? getServices(profile.userId) : Promise.resolve([])]);
 
   // Las 33 experiencias: lo que ella ofrece frente a lo que desea quien mira. Los deseos de un Amado solo se muestran a él mismo.
   const amadoLooking = isPro && viewer.role === "member" && !isSelf;
-  const [theirs, mine, flame, reserved] = await Promise.all([
+  // Todo lo que cuelga del perfil se pide a la vez: una sola espera en vez de dos seguidas.
+  const [posts, services, theirs, mine, flame, reserved] = await Promise.all([
+    hidden ? Promise.resolve([]) : getPostsByAuthor(viewer, profile.userId),
+    !hidden && isPro ? getServices(profile.userId) : Promise.resolve([]),
     isPro || isSelf ? getChoices(profile.userId) : Promise.resolve([]),
     amadoLooking ? getChoices(viewer.id) : Promise.resolve([]),
     amadoLooking
