@@ -10,3 +10,6 @@ next-env.d.ts
 artifacts/
 coverage
 .DS_Store
+
+# Copias de trabajo de los agentes: nunca se suben
+.claude/worktrees/
