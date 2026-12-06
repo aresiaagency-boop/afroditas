@@ -13,8 +13,12 @@ export async function POST(req: NextRequest) {
   // Formulario same-origin únicamente.
   const source = req.headers.get("origin");
   if (source && source !== origin) return NextResponse.json({ error: "Origen no permitido" }, { status: 403 });
-  const form = await req.formData();
-  const role = String(form.get("role") ?? "");
+  let role = "";
+  try {
+    role = String((await req.formData()).get("role") ?? "");
+  } catch {
+    // Petición sin formulario (un robot, una sonda): se trata como rol desconocido, no como error del servidor.
+  }
   const target = TARGETS[role as keyof typeof TARGETS];
   if (!target) return NextResponse.redirect(new URL("/entrar", origin), 303);
   const exists = await q1(`SELECT 1 AS ok FROM users WHERE id = $1::uuid AND status = 'active'`, [target.id]);

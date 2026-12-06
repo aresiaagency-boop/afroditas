@@ -58,6 +58,10 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 
 - **Google apagado en simulación (2026-12-06):** `googleConfigured()` devuelve `false` sin `DATABASE_URL` aunque existan `GOOGLE_CLIENT_ID/SECRET` (test en `tests/security.test.ts`). Motivo: en simulación `sessionSecret` es una constante pública y el acceso de demostración da administración a cualquiera; una cuenta real que entrase quedaría a la vista. Producción sigue en el commit `461bb89`, anterior a este cambio: no poner las claves de Google en Vercel y redesplegar esa versión sin la base de datos.
 
+- **Producción en el commit `b693f2c` (2026-12-06)**, con confirmación de la dueña. Sigue en simulación: falta `DATABASE_URL`. En Vercel ya están `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` y `HIGGSFIELD_API_KEY` (producción, vista previa y desarrollo, todas *sensitive*); falta `ADMIN_EMAILS`. `/api/auth/google` redirige a `/entrar?error=google_no_configurado` y la pantalla explica que en la demo está apagado a propósito. Navegador a 1440 y 390 px sin errores.
+- `WEBHOOK_SIGNING_SECRET` pasó a *sensitive* en Vercel el 2026-12-05 22:53 (lo cambió la dueña): **ya no se puede leer por API**, así que `redeploy.mjs`, `prod-inbound.mjs` y `n8n-deploy --verify` desde la sesión dejan de funcionar tal cual. El valor no cambió: tras redesplegar, una copia temporal del flujo de salud ejecutada dentro de n8n (firma con la credencial de n8n) recibió 200 `{"ok":true}` de la app. Para volver a comprobar la firma sin leer el secreto: `prod-health-relay.mjs` del scratchpad (copia el flujo de salud con disparador webhook, lo ejecuta y lo borra). Si algún día hay que rotarlo: generar un valor nuevo y escribirlo a la vez en Vercel y en la credencial de n8n, sin mostrarlo.
+- El flujo de salud programado lleva un día publicado sin ninguna ejecución fallida registrada (las correctas no se guardan).
+
 ## No verificado (requiere credenciales o acceso real)
 
 - La app real sobre Vercel con PostgreSQL: producción funciona solo en simulación (ver «Infraestructura real»); con `DATABASE_URL` y migraciones en el build no se ha probado.
@@ -138,7 +142,7 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 
 ## Próximos pasos
 
-1. Producción está fijada en el commit `461bb89`: la rama de producción de Vercel es `main`, que no existe, así que los commits nuevos solo generan vistas previas. Para actualizar producción: crear `main` (necesita permiso expreso para empujar a otra rama) o repetir el despliegue por API con confirmación expresa de la dueña.
+1. Producción está fijada en el commit `b693f2c`: la rama de producción de Vercel es `main`, que no existe, así que los commits nuevos solo generan vistas previas. Para actualizar producción: crear `main` (necesita permiso expreso para empujar a otra rama) o repetir el despliegue por API con confirmación expresa de la dueña.
 2. Para pasar de demo a plataforma real faltan tres cosas que solo puede hacer la dueña en su navegador: (a) PostgreSQL de EasyPanel alcanzable desde Vercel con TLS y contraseña larga → `DATABASE_URL` en Vercel (producción); (b) cliente OAuth web en Google Cloud (proyecto `afroditas-516800`) con origen `https://afroditas-one.vercel.app` y redirección `https://afroditas-one.vercel.app/api/auth/google/callback` → `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` y `ADMIN_EMAILS` en Vercel; (c) clave de API de Higgsfield → `HIGGSFIELD_API_KEY`. Después, nuevo despliegue de producción y `APP_URL=… npm run doctor`.
 3. Mirar en n8n que el flujo de salud no acumula ejecuciones fallidas tras sus primeras horas.
 4. Worker en EasyPanel con el mismo `WEBHOOK_SIGNING_SECRET` (copiarlo desde Vercel) y la URL interna de PostgreSQL.
