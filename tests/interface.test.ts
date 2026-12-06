@@ -132,6 +132,9 @@ describe("títulos con luz propia", () => {
     expect(toneForRole("member")).toBe("amado");
     expect(toneForRole("admin")).toBe("plasma");
     expect(shineClass("safe")).toBe("shine shine-safe");
+    // El rojo fuego no sale de ningún rol: solo lo lleva el nombre de El Portal Rojo.
+    expect(shineClass("fuego")).toBe("shine shine-fuego");
+    for (const role of ["professional", "member", "admin"] as const) expect(toneForRole(role)).not.toBe("fuego");
   });
 
   it("solo el tono del Amado lleva la estrella polar, y es decorativa", () => {
@@ -200,8 +203,8 @@ describe("lo que la interfaz no promete", () => {
       const text = readFileSync(f, "utf8");
       expect(text, f).not.toMatch(/Mission Control/);
       expect(text, f).not.toMatch(/>\s*Heritage\s*<|"Heritage"|href="\/heritage"/);
-      // «Las 33» a secas: siempre «Las 33 experiencias» (un salto de línea del código no cuenta).
-      expect(text.replace(/\s+/g, " "), f).not.toMatch(/\b(las|tus|mis|sus) 33(?! experiencias)(?=[ .,:<"»·]|$)/i);
+      // «Las 33» a secas: siempre «Las 33 experiencias» o, en Redoor, «Las 33 Redside» (un salto de línea del código no cuenta).
+      expect(text.replace(/\s+/g, " "), f).not.toMatch(/\b(las|tus|mis|sus) 33(?! experiencias| Redside)(?=[ .,:<"»·]|$)/i);
     }
   });
 });
@@ -210,5 +213,6 @@ describe("rutas", () => {
   it("/heritage redirige de forma permanente a /diosas", async () => {
     const redirects = await nextConfig.redirects!();
     expect(redirects).toContainEqual({ source: "/heritage", destination: "/diosas", permanent: true });
+    expect(redirects).toContainEqual({ source: "/redoor/:path*", destination: "/portal-rojo/:path*", permanent: true });
   });
 });

@@ -12,6 +12,7 @@ Lo que no se ejecuta no está verificado. Este documento dice qué se ejecuta, c
 | Compilación | `npm run build` | `next build` |
 | Extremo a extremo | `npm run e2e` | 39 comprobaciones con navegador real, los tres roles |
 | Visual | `npm run screenshots` | Todas las pantallas por rol, 390 px y 1440 px |
+| Maquetación | `npm run audit:layout` | Solapes, desbordes, barras fijas, simetría, objetivos táctiles y texto cortado en 10 tamaños, por rol |
 
 ### Archivos de test
 
@@ -61,6 +62,37 @@ BASE_URL=http://localhost:3100 npm run screenshots
 Falla con errores de consola, respuestas ≥ 400 o desborde horizontal. Las capturas quedan en
 `artifacts/screens` (ignorado por git). Hay que abrirlas y mirarlas: jerarquía, solapes, textos cortados,
 que solo lata lo que coincide. `SCALE=2` para capturas que vaya a ver una persona.
+
+## Maquetación
+
+```bash
+BASE_URL=http://localhost:3100 npm run audit:layout            # todo: unos 3 minutos
+BASE_URL=http://localhost:3100 npm run audit:layout -- --role=member --route=/llamas --vp=320x640,390x844 --shots
+```
+
+`scripts/layout-audit.mjs` recorre con cada rol las pantallas de `scripts/screenshots.mjs` (más listas vacías,
+pantallas compartidas vistas por otro rol y cuatro diálogos abiertos) en 320×640, 360×740, 390×844, 414×896,
+768×1024, 844×390 (horizontal), 390×480 (el chat con el teclado abierto) y 1280, 1440 y 1920 de ancho. En cada una
+mide plegado, con todos los pliegues abiertos y con alias y nombres largos:
+
+| Regla | Qué mira |
+|---|---|
+| `overflow-x` | El documento, un texto, una caja o un diálogo que se sale de la pantalla |
+| `overlap` | Dos textos, botones, enlaces, chips o campos cuyas cajas se cortan |
+| `covered` | Algo bajo la cabecera fija o la barra inferior, anclas sin margen, pestaña activa fuera de su tira, contenido que obliga a deslizar de lado |
+| `symmetry` | Márgenes laterales iguales y un solo margen por tamaño, centrados, filas con el mismo alto y ancho, listas con la misma separación, pliegues alineados |
+| `tap-target` | Objetivos de 44×44 px y 8 px entre vecinos |
+| `clipped-text` | Texto que se sale de su caja, puntos suspensivos, texto de ayuda de un campo que no cabe, texto recortado por una caja con `overflow: hidden` |
+| `safe-area` | `env(safe-area-inset-bottom)` en la barra inferior y en el final de la página |
+
+Sale con código 1 y una lista legible si hay hallazgos; el detalle queda en `artifacts/layout-audit.json`.
+Lo que se monta o se recorta a propósito está en `INTENTIONAL` (`scripts/layout-rules.mjs`), cada entrada con su
+porqué: es una lista corta y `tests/layout.test.ts` vigila que lo siga siendo. `eval/layout.jsonl` guarda los casos
+que una vez fallaron; la auditoría los comprueba al final y el test, su formato. Con `--shots` deja capturas de
+pantalla (no de página entera: en esas la barra fija sale a media página) arriba, en medio y abajo a 390 y 360 px.
+
+No ve lo que no es geometría: una jerarquía rota, un color sin contraste, un texto feo partido en tres líneas.
+Las capturas hay que mirarlas igual.
 
 ## Estado a 2026-12-05
 

@@ -1,18 +1,29 @@
 "use client";
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { mountSparks, type SparkHandle } from "./spark-engine";
+import { mountSparks, type EyeTrack, type SparkHandle } from "./spark-engine";
 import s from "./goddess-hero.module.css";
 
 /** Segundo del vídeo en que el torbellino empieza a formar a la diosa: desde ahí se repite cada ciclo. */
 const REFORM_FROM = 3.6;
 /** Cada cuánto se deshace y se vuelve a formar, en milisegundos. */
 const CYCLE_MS = 16000;
+/**
+ * Los ojos en `public/hero/diosa.*`, medidos sobre el vídeo: se encienden en el segundo 7,5 y la cabeza
+ * termina de asentarse en el 10. Son lo único que no es rosa: dos esmeraldas.
+ */
+const EYES: EyeTrack = {
+  from: [[0.6648, 0.2966], [0.711, 0.2848]],
+  to: [[0.6703, 0.3024], [0.7127, 0.2868]],
+  onAt: 7.5,
+  settleAt: 10,
+  radius: 0.016,
+};
 
 /**
- * Portada viva. El emblema de Ishtar estalla en chispas de plasma, las chispas forman un portal y, dentro,
- * a la diosa. Las chispas huyen del puntero, se deshacen al tocar y vuelven a formarla.
- * Sin JavaScript o con «reducir movimiento» queda la imagen fija de la diosa.
+ * Portada viva. El emblema de Ishtar estalla en diamantes rosa, los diamantes forman un portal y, dentro,
+ * a la diosa, con dos esmeraldas por ojos. Huyen del puntero, se deshacen al tocar y vuelven a formarla.
+ * Sin JavaScript, sin WebGL2 o con «reducir movimiento» queda la imagen fija de la diosa.
  */
 export function GoddessHero({ children }: { children: ReactNode }) {
   const stage = useRef<HTMLDivElement>(null);
@@ -32,14 +43,20 @@ export function GoddessHero({ children }: { children: ReactNode }) {
     // Con «ahorro de datos» tampoco se descarga el vídeo: queda la imagen fija.
     if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
 
-    const narrow = host.clientWidth < 640;
+    let gaveUp = false;
     const handle = mountSparks(cv, vid, {
-      step: 4,
-      size: 2,
-      underlay: 0.5,
-      scale: narrow ? Math.min(window.devicePixelRatio || 1, 2) : 1,
+      // Retícula más fina en pantallas estrechas: la figura es más pequeña y necesita el mismo detalle.
+      step: host.clientWidth < 640 ? 3.4 : 4.2,
       // El mismo valor que `--anchor` en la hoja de estilos: a la derecha en ancho, centrada en estrecho.
       anchorX: () => (window.matchMedia("(min-width: 80rem)").matches ? 0.72 : 0.5),
+      eyes: EYES,
+      // Equipo sin fuerza para moverla: se para y vuelve la imagen fija.
+      onGiveUp: () => {
+        engine.current?.stop();
+        vid.pause();
+        gaveUp = true;
+        setLive(false);
+      },
     });
     if (!handle) return;
     engine.current = handle;
@@ -48,6 +65,7 @@ export function GoddessHero({ children }: { children: ReactNode }) {
     let waitReady = 0;
     const play = () => void vid.play().catch(() => undefined);
     const sync = () => {
+      if (gaveUp) return;
       if (visible && !pausedRef.current) {
         handle.start();
         if (!vid.ended) play();
@@ -78,7 +96,7 @@ export function GoddessHero({ children }: { children: ReactNode }) {
       play();
     };
     const cycle = window.setInterval(() => {
-      if (visible && !pausedRef.current && vid.ended) reform();
+      if (visible && !gaveUp && !pausedRef.current && vid.ended) reform();
     }, CYCLE_MS);
 
     const seen = new IntersectionObserver(([entry]) => {
@@ -92,7 +110,7 @@ export function GoddessHero({ children }: { children: ReactNode }) {
     const down = (e: PointerEvent) => {
       if ((e.target as HTMLElement).closest("a, button")) return;
       handle.point(e.clientX, e.clientY);
-      if (!pausedRef.current) reform();
+      if (!pausedRef.current && !gaveUp) reform();
     };
     const near = (e: Event) => {
       if ((e.target as HTMLElement).closest?.("a")) handle.pulse();
@@ -114,7 +132,7 @@ export function GoddessHero({ children }: { children: ReactNode }) {
       section.removeEventListener("pointerdown", down);
       section.removeEventListener("pointerover", near);
       section.removeEventListener("focusin", near);
-      handle.stop();
+      handle.destroy();
       engine.current = null;
     };
   }, []);
@@ -139,7 +157,7 @@ export function GoddessHero({ children }: { children: ReactNode }) {
         ref={stage}
         className={s.stage}
         role="img"
-        aria-label="La diosa de AFRODITAS: la estrella de Ishtar estalla en chispas de plasma rosa que forman un portal y, dentro, a una diosa de ojos esmeralda que tiende la mano"
+        aria-label="La diosa de AFRODITAS: la estrella de Ishtar estalla en diamantes rosa que forman un portal y, dentro, a una diosa de ojos esmeralda que tiende la mano"
       >
         {/* eslint-disable-next-line @next/next/no-img-element -- imagen fija de respaldo, ya optimizada; es además el póster del vídeo */}
         <img className={s.poster} src="/hero/diosa.jpg" alt="" width={1280} height={720} fetchPriority="high" />

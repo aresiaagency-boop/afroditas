@@ -26,24 +26,36 @@ export default async function SettingsPage() {
         <div className="flex items-center gap-4">
           <DiamondAvatar seed={viewer.alias} name={viewer.displayName} size={64} />
           <div className="min-w-0">
-            <p className="display truncate text-2xl">{viewer.displayName}</p>
-            <p className="text-[var(--ink-soft)]">
+            <p className="display text-2xl">{viewer.displayName}</p>
+            <p className="text-[var(--ink-soft)] [overflow-wrap:anywhere]">
               @{viewer.alias} · {ROLE[viewer.role]}
             </p>
           </div>
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
-          <span className="ld-chip !whitespace-normal !rounded-2xl" data-tone={viewer.ageVerified ? "ok" : "warn"}>
+          <span className="ld-chip" data-wrap data-tone={viewer.ageVerified ? "ok" : "warn"}>
             {viewer.ageVerified ? "Edad comprobada con documento" : "Has declarado que eres mayor de edad. Aún no se ha comprobado con un documento"}
           </span>
         </div>
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div className="ld-actions mt-4">
           <Link href={`/perfil/${viewer.alias}`} className="ld-btn" data-size="sm">Ver mi perfil</Link>
           <Link href="/diosas" className="ld-btn" data-size="sm">Las Diosas</Link>
           <Link href="/notificaciones" className="ld-btn" data-size="sm">Notificaciones</Link>
         </div>
       </DiamondCard>
       <div className="mt-5">
+        {viewer.role !== "admin" && (
+          <Fold tone="pink" title="Membresía" hint={viewer.role === "professional" ? "Tu cuota mensual" : "Tu paquete y los demás"}>
+            <p className="max-w-[62ch] text-[var(--ink-soft)]">
+              {viewer.role === "professional" ? "Aquí ves tu cuota y hasta cuándo está activa." : "Aquí ves tu paquete, cuántas llamas te quedan este mes y lo que abre cada uno."}
+            </p>
+            <p className="mt-3">
+              <Link href="/membresias" className="ld-btn" data-size="sm">
+                Ver membresías
+              </Link>
+            </p>
+          </Fold>
+        )}
         <Fold shine="safe" title="Seguridad de tu cuenta" hint="Aviso importante: tu cuenta solo la abres tú, con tu Google">
           <SecurityNotice />
         </Fold>

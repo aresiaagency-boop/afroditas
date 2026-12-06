@@ -99,7 +99,7 @@ export function ContentStudio({ jobs, now, live }: { jobs: Job[]; now: number; l
                   <p className="eyebrow">
                     {KIND[j.kind] ?? j.kind} · {timeAgo(j.createdAt, now)}
                   </p>
-                  <p className="mt-1.5 line-clamp-3 text-sm">{j.prompt}</p>
+                  <p className="mt-1.5 text-sm [overflow-wrap:anywhere]">{j.prompt}</p>
                   {j.error && <p className="mt-1.5 text-sm text-[#ff9ad1]">{j.error}</p>}
                 </div>
               </li>

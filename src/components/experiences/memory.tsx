@@ -30,7 +30,7 @@ export function Memory({
             : "Todavía no hay ninguno. Ella los guarda después de veros; tú puedes añadir tu nota privada."}
         </p>
       ) : (
-        <ol className="grid gap-2.5">
+        <ol className="ld-stack">
           {entries.map((e) => (
             <Entry key={e.id} entry={e} conversationId={conversationId} />
           ))}
@@ -48,7 +48,7 @@ function Entry({ entry, conversationId }: { entry: MemoryEntry; conversationId: 
   const dirty = note.trim() !== entry.myNote.trim();
   const noteId = `nota-${entry.id}`;
   return (
-    <li className="ld-xp p-4">
+    <li className="ld-xp p-3 sm:p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h4 className="display text-xl">{entry.title}</h4>
         <time dateTime={entry.happenedOn} className="data text-sm text-[var(--ink-soft)]">
@@ -66,7 +66,7 @@ function Entry({ entry, conversationId }: { entry: MemoryEntry; conversationId: 
         rows={2}
         onChange={(e) => setNote(e.target.value)}
         placeholder="Lo que quieres recordar la próxima vez"
-        className="mt-1.5 w-full resize-y rounded-2xl bg-white/5 px-3.5 py-2.5 text-sm ring-1 ring-white/15 placeholder:text-[var(--ink-faint)]"
+        className="mt-1.5 block w-full resize-y rounded-2xl bg-white/5 px-3.5 py-2.5 text-sm ring-1 ring-white/15 placeholder:text-[var(--ink-faint)]"
       />
       {dirty && (
         <LiquidDiamondButton
@@ -99,7 +99,7 @@ function NewEntry({ conversationId, options, today }: { conversationId: string; 
     }
   }, [state, notify]);
   return (
-    <form ref={formRef} action={action} className="grid gap-3 rounded-3xl bg-white/[0.03] p-4 ring-1 ring-white/10">
+    <form ref={formRef} action={action} className="grid gap-3 rounded-3xl bg-white/[0.03] p-3 ring-1 ring-white/10 sm:p-4">
       <p className="eyebrow">Guardar un recuerdo</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <PlasmaInput id="mem-title" name="title" label="Título" placeholder="Cena en la azotea" maxLength={120} required />

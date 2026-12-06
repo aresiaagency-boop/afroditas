@@ -42,7 +42,7 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
       <div className="mt-6 max-w-2xl">
         <LiquidSearch action="/explorar" defaultValue={sp.q} />
       </div>
-      <div className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 py-1" role="group" aria-label="Filtros">
+      <div className="mt-4 flex flex-wrap gap-2 max-sm:*:grow" role="group" aria-label="Filtros">
         <Link href={build(universe, !now)} className="ld-chip" data-tone={now ? "live" : undefined} aria-current={now ? "true" : undefined}>
           <span className="ld-pulse" aria-hidden="true" /> Disponible ahora
         </Link>
@@ -64,19 +64,19 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
         <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {results.map((p) => (
             <li key={p.alias}>
-              <Link href={`/perfil/${p.alias}`} className="ld-card ld-glass ld-plasma group block overflow-hidden" data-quiet="true">
+              <Link href={`/perfil/${p.alias}`} className="ld-card ld-glass ld-plasma group block h-full overflow-hidden" data-quiet="true">
                 <span className="relative block">
                   <JewelArt seed={`cover:${p.alias}`} className="aspect-[4/5] w-full transition-transform duration-700 ease-[var(--ease-liquid)] group-hover:scale-105" />
                   {p.availableNow && (
-                    <span className="ld-chip absolute left-3 top-3" data-tone="live">
+                    <span className="ld-chip absolute left-3 top-3" data-tone="live" data-overlay>
                       <span className="ld-pulse" aria-hidden="true" /> Ahora
                     </span>
                   )}
-                  <span className="absolute inset-x-0 bottom-0 flex items-end gap-3 bg-gradient-to-t from-[#100710] to-transparent p-4 pt-12">
+                  <span className="absolute inset-x-0 bottom-0 flex items-end gap-3 bg-gradient-to-t from-[#100710] to-transparent p-4 pt-12" data-overlay>
                     <DiamondAvatar seed={p.alias} name={p.displayName} size={46} />
                     <span className="min-w-0">
                       <span className="display flex items-center gap-1.5 text-xl leading-tight">
-                        <span className="truncate">{p.displayName}</span>
+                        <span className="min-w-0">{p.displayName}</span>
                         {p.verified && <BadgeCheck className="h-4 w-4 flex-none text-[#c8a2ff]" aria-label="Verificada" />}
                       </span>
                       <span className="block text-sm text-[var(--ink-soft)]">{p.city}</span>

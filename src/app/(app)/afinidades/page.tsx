@@ -33,7 +33,7 @@ export default async function AffinitiesPage({ searchParams }: { searchParams: P
         </p>
       )}
       {bienvenida && (
-        <p role="status" className="ld-chip mt-5 !whitespace-normal !rounded-2xl !px-4 !py-3" data-tone="ok">
+        <p role="status" className="ld-chip mt-5" data-wrap data-tone="ok">
           Tu cuenta ya está lista. Ahora marca tus experiencias. Puedes cambiarlas cuando quieras.
         </p>
       )}
@@ -74,6 +74,19 @@ export default async function AffinitiesPage({ searchParams }: { searchParams: P
           );
         })}
       </div>
+
+      {viewer.role !== "admin" && (
+        <p className="mt-8 flex flex-wrap gap-2.5">
+          {!isAmante && (
+            <Link href="/cupido" className="ld-btn" data-size="sm">
+              ¿Tienes una idea? Pregunta a Cupido
+            </Link>
+          )}
+          <Link href="/portal-rojo" className="ld-btn" data-variant="ghost" data-size="sm">
+            <span className="shine shine-fuego">El Portal Rojo</span> · Las 33 Redside
+          </Link>
+        </p>
+      )}
 
       <p className="mt-8 text-sm text-[var(--ink-faint)]">
         Todo ocurre entre adultos. Los límites se hablan antes y, si alguien dice «para», se para. En cada experiencia, «Raíz histórica» te

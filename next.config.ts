@@ -22,7 +22,10 @@ const nextConfig: NextConfig = {
   },
   // «Heritage» pasó a llamarse «Las Diosas»: los enlaces antiguos siguen llegando.
   async redirects() {
-    return [{ source: "/heritage", destination: "/diosas", permanent: true }];
+    return [{ source: "/heritage", destination: "/diosas", permanent: true },
+      // El Portal Rojo se llamó Redoor durante su construcción.
+      { source: "/redoor", destination: "/portal-rojo", permanent: true },
+      { source: "/redoor/:path*", destination: "/portal-rojo/:path*", permanent: true }];
   },
 };
 

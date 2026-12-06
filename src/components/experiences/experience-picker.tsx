@@ -78,7 +78,7 @@ function Row({ card, initial, voice }: { card: ExperienceCard; initial: boolean;
             </span>
           </p>
         </div>
-        <button type="button" className="ld-btn flex-none max-sm:px-2.5" data-variant="ghost" data-size="sm" aria-expanded={open} aria-controls={panelId} onClick={expand}>
+        <button type="button" className="ld-btn flex-none max-sm:w-[var(--ctl)] max-sm:px-0" data-variant="ghost" data-size="sm" aria-expanded={open} aria-controls={panelId} onClick={expand}>
           <Icon className="h-4 w-4" aria-hidden="true" />
           <span className="hidden sm:inline">{voice === "guia" ? "Guía" : "Relato"}</span>
           <span className="sr-only sm:hidden">{voice === "guia" ? "Guía" : "Relato"}</span>

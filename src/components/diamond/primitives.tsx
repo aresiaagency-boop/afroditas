@@ -236,16 +236,19 @@ export function DiamondGallery({
     );
   }
   return (
-    <ul className="grid grid-cols-3 gap-1.5 sm:gap-2.5">
+    <ul className="grid grid-cols-3 gap-x-2 gap-y-3 sm:gap-3">
       {items.map((it) => {
+        // El rótulo va debajo de la miniatura, no encima: en tres columnas de móvil un chip sobre la imagen se cortaba.
         const tile = (
-          <span className="group relative block aspect-[4/5] overflow-hidden rounded-2xl ring-1 ring-white/15">
-            <JewelArt
-              seed={it.seed}
-              label={it.label}
-              className="h-full w-full transition-transform duration-700 ease-[var(--ease-liquid)] group-hover:scale-[1.07]"
-            />
-            {it.badge && <span className="ld-chip absolute left-2 top-2">{it.badge}</span>}
+          <span className="group block">
+            <span className="relative block aspect-[4/5] overflow-hidden rounded-2xl ring-1 ring-white/15">
+              <JewelArt
+                seed={it.seed}
+                label={it.label}
+                className="h-full w-full transition-transform duration-700 ease-[var(--ease-liquid)] group-hover:scale-[1.07]"
+              />
+            </span>
+            {it.badge && <span className="mt-1.5 block text-xs font-semibold leading-snug text-[var(--ink-soft)] [overflow-wrap:anywhere]">{it.badge}</span>}
           </span>
         );
         return (
@@ -268,7 +271,7 @@ export function DiamondGallery({
 export function LiquidSearch({
   action,
   defaultValue,
-  placeholder = "Buscar alias, ciudad o etiqueta",
+  placeholder = "Alias, ciudad o etiqueta",
   name = "q",
 }: {
   action: string;
@@ -281,7 +284,7 @@ export function LiquidSearch({
       <label htmlFor="liquid-search" className="sr-only">
         Buscar
       </label>
-      <svg aria-hidden="true" viewBox="0 0 24 24" className="ml-4 h-5 w-5 flex-none text-[var(--ink-soft)]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <svg aria-hidden="true" viewBox="0 0 24 24" className="ml-[1.05rem] h-5 w-5 flex-none text-[var(--ink-soft)]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
         <circle cx="11" cy="11" r="7" />
         <path d="m20 20-3.2-3.2" />
       </svg>
@@ -291,7 +294,7 @@ export function LiquidSearch({
         name={name}
         defaultValue={defaultValue}
         placeholder={placeholder}
-        className="w-full bg-transparent px-3 py-3.5 outline-none placeholder:text-[var(--ink-faint)]"
+        className="min-w-0 flex-1 pl-3"
       />
     </form>
   );
@@ -340,7 +343,8 @@ export function SimBadge({ children = "Simulación" }: { children?: ReactNode })
  * El tono dice para quién es la pantalla: `diosa` (Amantes), `amado` (Amados),
  * `safe` (seguridad) y `plasma` (administración y la frase de la casa).
  */
-export type ShineTone = "diosa" | "amado" | "safe" | "plasma";
+/** `fuego` es rojo incandescente y solo lo lleva el nombre de El Portal Rojo. */
+export type ShineTone = "diosa" | "amado" | "safe" | "plasma" | "fuego";
 
 export function shineClass(tone: ShineTone) {
   return `shine shine-${tone}`;

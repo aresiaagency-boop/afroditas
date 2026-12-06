@@ -20,6 +20,12 @@ export const PERMISSIONS = {
   "encounter.create": ["professional"],
   "encounter.note": ["member", "professional"],
   "vault.manage": ["professional"],
+  "cupid.ask": ["member"],
+  "redoor.enter": ["member", "professional"],
+  "redoor.propose": ["member"],
+  "redoor.decide": ["professional"],
+  "membership.request": ["member", "professional"],
+  "membership.manage": ["admin"],
 } as const satisfies Record<string, readonly Role[]>;
 
 export type Permission = keyof typeof PERMISSIONS;

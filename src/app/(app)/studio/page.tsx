@@ -24,7 +24,7 @@ export default async function StudioPage() {
         segundos. Toca cada línea para abrirla.
       </p>
       {!viewer.ageVerified && (
-        <p role="status" className="ld-chip mt-5 !whitespace-normal !rounded-2xl !px-4 !py-3">
+        <p role="status" className="ld-chip mt-5" data-wrap>
           Tu perfil todavía no lo ve nadie. Antes, el equipo de moderación tiene que comprobar tu edad con un documento. Mientras tanto puedes preparar tus 33 experiencias, tu carta de servicios y tu reservado.
         </p>
       )}

@@ -75,18 +75,19 @@ export function PostCard({ post, now }: { post: FeedPost; now: number }) {
   return (
     <article className="ld-card ld-glass ld-plasma overflow-hidden" data-quiet="true" aria-label={`Publicación de ${post.author.displayName}`}>
       <header className="relative flex items-center gap-3 p-4">
-        <Link href={`/perfil/${post.author.alias}`}>
+        {/* Foto y nombre son un solo enlace al perfil: un objetivo grande; el nombre parte en líneas en vez de cortarse. */}
+        <Link href={`/perfil/${post.author.alias}`} className="flex min-w-0 flex-1 items-center gap-3">
           <DiamondAvatar seed={post.author.alias} name={post.author.displayName} size={44} />
+          <span className="min-w-0">
+            <span className="flex items-center gap-1.5 font-semibold leading-snug">
+              <span className="min-w-0 [overflow-wrap:anywhere]">{post.author.displayName}</span>
+              {post.author.verified && <BadgeCheck className="h-4 w-4 flex-none text-[#c8a2ff]" aria-label="Perfil verificado" />}
+            </span>
+            <span className="block text-sm text-[var(--ink-soft)]">
+              {post.author.city} · <time dateTime={post.createdAt}>{timeAgo(post.createdAt, now)}</time>
+            </span>
+          </span>
         </Link>
-        <div className="min-w-0 flex-1">
-          <Link href={`/perfil/${post.author.alias}`} className="flex items-center gap-1.5 font-semibold">
-            <span className="truncate">{post.author.displayName}</span>
-            {post.author.verified && <BadgeCheck className="h-4 w-4 flex-none text-[#c8a2ff]" aria-label="Perfil verificado" />}
-          </Link>
-          <p className="truncate text-sm text-[var(--ink-soft)]">
-            {post.author.city} · <time dateTime={post.createdAt}>{timeAgo(post.createdAt, now)}</time>
-          </p>
-        </div>
         <button className="ld-btn" data-variant="ghost" data-size="icon" aria-label="Denunciar publicación" onClick={() => setReporting(true)}>
           <Flag className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -99,13 +100,13 @@ export function PostCard({ post, now }: { post: FeedPost; now: number }) {
           label={post.unlocked ? `Imagen de la publicación de ${post.author.displayName}` : undefined}
         />
         {post.unlocked && post.kind === "reel" && (
-          <span className="ld-chip absolute left-3 top-3">
+          <span className="ld-chip absolute left-3 top-3" data-overlay>
             <Play className="h-3.5 w-3.5" aria-hidden="true" /> Vídeo
           </span>
         )}
-        {post.unlocked && badge && <span className="ld-chip absolute right-3 top-3" data-tone="ok">{badge}</span>}
+        {post.unlocked && badge && <span className="ld-chip absolute right-3 top-3" data-tone="ok" data-overlay>{badge}</span>}
         {!post.unlocked && (
-          <div className="absolute inset-0 grid place-items-center bg-[#100710]/45 p-6 text-center">
+          <div className="absolute inset-0 grid place-items-center bg-[#100710]/45 p-6 text-center" data-overlay>
             <div>
               <Lock className="mx-auto h-8 w-8" aria-hidden="true" />
               <p className="display mt-3 text-2xl">{badge}</p>
@@ -121,7 +122,8 @@ export function PostCard({ post, now }: { post: FeedPost; now: number }) {
       </div>
 
       <div className="relative p-4">
-        <div className="flex items-center gap-1">
+        {/* Los botones no tienen fondo: se sacan hacia fuera lo que mide su relleno, y así el corazón queda en línea con el texto de abajo y el marcador con el borde derecho. */}
+        <div className="-ml-4 -mr-3 flex items-center gap-2">
           <button className="ld-btn" data-variant="ghost" data-size="sm" aria-pressed={reacted} onClick={react} disabled={!post.unlocked}>
             <Heart className="h-5 w-5" fill={reacted ? "#ff1493" : "none"} stroke={reacted ? "#ff1493" : "currentColor"} aria-hidden="true" />
             <span className="data">{count}</span>
@@ -198,7 +200,7 @@ export function PostCard({ post, now }: { post: FeedPost; now: number }) {
                 ["spam", "Spam o estafa"],
                 ["other", "Otro motivo"],
               ].map(([value, label]) => (
-                <label key={value} className="flex items-center gap-3 rounded-xl px-2 py-1.5 hover:bg-white/5">
+                <label key={value} className="ld-check rounded-xl px-2 hover:bg-white/5">
                   <input type="radio" name="reason" value={value} required className="h-4 w-4 accent-[#ff1493]" />
                   <span>{label}</span>
                 </label>
@@ -213,7 +215,7 @@ export function PostCard({ post, now }: { post: FeedPost; now: number }) {
               </span>
             </div>
             {reportState && !reportState.ok && <p role="alert" className="text-sm text-[#ff9ad1]">{reportState.error}</p>}
-            <div className="flex gap-3">
+            <div className="flex flex-wrap gap-3">
               <LiquidDiamondButton type="submit" variant="primary" disabled={reportPending}>
                 Enviar denuncia
               </LiquidDiamondButton>

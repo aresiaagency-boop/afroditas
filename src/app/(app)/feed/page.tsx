@@ -24,14 +24,14 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
       <div className="grid min-w-0 gap-6">
         <h1 className="sr-only">Inicio</h1>
         {denegado && (
-          <p role="alert" className="ld-chip !whitespace-normal !rounded-2xl !px-4 !py-3" data-tone="warn">
+          <p role="alert" className="ld-chip" data-wrap data-tone="warn">
             Tu cuenta no tiene acceso a esa sección.
           </p>
         )}
 
         {stories.length > 0 && (
           <section aria-label="Historias">
-            <ul className="no-scrollbar -mx-4 flex gap-4 overflow-x-auto px-4 py-1">
+            <ul className="ld-strip !gap-4" data-scroll-strip>
               {stories.map((s) => (
                 <li key={s.id} className="flex-none text-center">
                   <Link href={`/perfil/${s.alias}`} className="grid justify-items-center gap-1.5">

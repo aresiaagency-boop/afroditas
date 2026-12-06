@@ -74,3 +74,14 @@ política de privacidad y canal de denuncias redactados para ese marco.
 ## Informar de una vulnerabilidad
 
 Por privado a la administración del proyecto. No abras un issue público con detalles explotables.
+
+## El Portal Rojo: prácticas de alta intensidad y acuerdo firmado
+
+- **Acceso.** Consentimiento propio (`consents.kind = 'redoor'`), aparte del de las 33 experiencias: son datos de la vida sexual (RGPD, art. 9). Un Amado necesita además ULTRAVIP (`users.ultravip_until`, lo concede administración); una Amante, edad verificada. Salir de El Portal Rojo retira el consentimiento, borra las elecciones y cierra las propuestas abiertas.
+- **Privacidad.** Dos personas solo se ven en El Portal Rojo si ya tienen match, y cada una ve de la otra únicamente las prácticas que coinciden. Un acuerdo lo leen solo sus dos partes: para cualquier otra cuenta, administración incluida, la página responde 404.
+- **Sin insistencia.** Una sola propuesta abierta por pareja y cinco propuestas al día por Amado. La Amante puede decir que no sin dar motivo.
+- **Acuerdo.** Texto canónico (`buildAgreement`), huella SHA-256 del texto, firma de cada parte (SHA-256 de huella, cuenta y momento, puesta por el servidor con la sesión abierta) y sello HMAC con la clave del servidor cuando están las dos firmas. La pantalla recalcula todo y avisa si el registro no coincide. En simulación la clave del sello es pública: ahí el sello solo demuestra el mecanismo.
+- **Validez.** Es una firma electrónica simple (Reglamento (UE) 910/2014, eIDAS, art. 25): no se le puede negar efecto por ser electrónica y su peso lo valora quien juzgue. No es firma cualificada. El acuerdo deja constancia; no obliga a nadie, es revocable por cualquiera de las dos partes y no sustituye al consentimiento en el momento (en España, Ley Orgánica 10/2022). **Pendiente de revisión por un abogado antes del lanzamiento**, como el resto del producto.
+- **Sin precio.** La plataforma no pone tarifa a ninguna práctica ni cobra encuentros. Ponerla la convertiría en intermediaria de servicios sexuales de pago, con el riesgo legal que eso tiene en casi cualquier país. El índice Redside mide exigencia, no dinero.
+- **Lo que no entra.** Sustancias (poppers incluidos), asfixia, sangre, heces, juegos de edad y escenas donde el «no» no cuente. Está en `REDSIDE_EXCLUDED` y lo comprueba `tests/redoor.test.ts`.
+

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
 
 const TABS = [
   ["/studio", "Panel de control de Diosas"],
@@ -13,10 +14,21 @@ const TABS = [
 
 export function StudioTabs() {
   const pathname = usePathname();
+  const strip = useRef<HTMLElement>(null);
+
+  // En móvil la tira se desliza: la pestaña activa se centra sola para que nunca quede fuera de la pantalla.
+  useEffect(() => {
+    const nav = strip.current;
+    const current = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!nav || !current) return;
+    const delta = current.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - current.offsetWidth) / 2;
+    nav.scrollLeft += delta;
+  }, [pathname]);
+
   return (
-    <nav aria-label="Secciones del Panel de control de Diosas" className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 py-1">
+    <nav ref={strip} aria-label="Secciones del Panel de control de Diosas" className="ld-strip" data-scroll-strip>
       {TABS.map(([href, label]) => (
-        <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined} className="ld-chip !px-4 !py-2 !text-sm" data-tone={pathname === href ? "live" : undefined}>
+        <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined} className="ld-chip" data-tone={pathname === href ? "live" : undefined}>
           {label}
         </Link>
       ))}

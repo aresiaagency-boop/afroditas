@@ -26,6 +26,31 @@ Tamaño base: `html { font-size: 112.5% }` (18 px). Todo lo medido en `rem` crec
 En móvil la barra flotante reparte el ancho entre sus elementos y recorta la etiqueta visible; el nombre completo
 va en `ariaLabel` de cada `DockItem`.
 
+## Maquetación: una medida para cada cosa
+
+Variables en `:root` (`src/app/globals.css`). Una pantalla nueva no inventa márgenes ni altos: usa estas.
+
+| Variable o clase | Valor | Para qué |
+|---|---|---|
+| `--gutter` | `1rem` | Margen lateral de toda pantalla, igual a izquierda y derecha. Lo aplican `.ld-main`, `.ld-topbar-in` y `.ld-gutter` (suman el área segura lateral) |
+| `--header-h` | `3.5rem` | Alto de la cabecera fija. De ahí sale `scroll-padding-top`: un ancla nunca queda debajo |
+| `--ctl` | `2.75rem` | Alto de todo lo que se toca: botones de cualquier tamaño, pestañas, filtros, campos, conmutador, casillas (`.ld-check`). 49,5 px ≥ 44 |
+| `--stack` | `0.75rem` | Separación entre piezas iguales apiladas. `.ld-stack` es la pila: pliegues, filas, mensajes |
+| `--dock-cell`, `--dock-h`, `--dock-gap`, `--dock-air` | — | La barra inferior. `.ld-main` deja debajo su alto + su separación (o el área segura) + un poco de aire; `.ld-above-dock` pega una barra justo encima (el campo del chat) |
+| `.ld-strip` + `data-scroll-strip` | — | Tira que se desliza a sangre (pestañas del panel, historias, colecciones). Lo activo se centra solo |
+| `.ld-actions` | — | Fila de botones. En móvil crecen hasta llenar el renglón: los dos bordes quedan alineados aunque partan |
+| `.ld-chip[data-wrap]` | — | Chip con una frase entera: parte en líneas en vez de salirse |
+
+Reglas que salen de ahí:
+
+- Cabecera y contenido comparten columna (`max-w-6xl` + `--gutter`) en todos los roles.
+- Con menos de 480 px de alto (móvil en horizontal, teclado abierto) la barra inferior se queda en iconos; el nombre sigue para lectores de pantalla.
+- En móvil un `Fold` cede relleno lateral (`0.9rem`) a lo que lleva dentro; resumen y cuerpo comparten borde.
+- Nombres y alias parten en líneas, no se cortan con puntos. Solo se recorta un extracto que se lee entero al abrirlo (`data-excerpt`).
+- Lo que va sobre una imagen a propósito lleva `data-overlay`.
+- Foto + nombre de una persona son un solo enlace: un objetivo grande, no dos pequeños.
+- `npm run audit:layout` mide todo esto en diez tamaños (ver `TESTING.md`).
+
 ## Componentes (`src/components/diamond`)
 
 `LiquidDiamondButton` / `LiquidDiamondLink` · `LivingPlasmaBorder` · `DiamondCard` · `GlassModal` ·
@@ -66,6 +91,7 @@ el anillo de foco y, con `forced-colors`, pasan a `ButtonFace` / `ButtonText`.
 
 - En páginas que ven varios roles, el tono sale de quien mira: `toneForRole(viewer.role)`.
 - La clase va en un `<span>` dentro del título, no en el título: así el degradado sigue al texto cuando parte en varias líneas.
+- Tono `fuego` (`shine-fuego`): rojo incandescente con brasa que respira. Lo lleva únicamente el nombre «El Portal Rojo», en su título y en los enlaces que llevan a él. Con movimiento reducido se queda quieto.
 - `Polaris` es la estrella de cuatro puntas del Amado: decorativa (`aria-hidden`), `0.5em`, parpadea despacio.
 - `Fold` acepta `shine="<tono>"`: ilumina el título del pliegue y lo sube a `1.25rem` / 650.
 - Con `forced-colors` el texto vuelve a `CanvasText`; con movimiento reducido, el brillo se queda quieto.
@@ -79,23 +105,33 @@ entra con perfiles de ejemplo. El texto dice lo que el código hace y no promete
 
 ## Portada viva: `GoddessHero`
 
-La estrella de Ishtar estalla en chispas de plasma, las chispas forman un portal y, dentro, a la diosa de ojos esmeralda.
+La estrella de Ishtar estalla en diamantes rosa, los diamantes forman un portal y, dentro, a la diosa.
 Es la única animación de página entera: no se repite en ninguna otra pantalla.
 
-- `src/components/shell/spark-engine.ts`: motor sin React. Lee cada fotograma del vídeo en una rejilla y lo dibuja con
-  miles de chispas en un `<canvas>`. Cada chispa gira alrededor de su sitio, huye del puntero y vuelve. `burst()` deshace
-  la figura y las chispas la rehacen; `pulse()` es el empujón suave al acercarse a un botón.
-- `src/components/shell/goddess-hero.tsx`: el vídeo (`public/hero/diosa.webm`, respaldo `.mp4`) nunca se ve directamente,
-  solo alimenta a las chispas. Se reproduce una vez y cada 16 s la diosa se deshace y se vuelve a formar. Tocar la escena
-  hace lo mismo. Botón visible «Pausar animación».
-- Con `prefers-reduced-motion` o «ahorro de datos» no se descarga el vídeo: queda `public/hero/diosa.jpg`. Fuera de
+**Regla de color:** en la animación solo hay rosa, de magenta profundo a rosa casi blanco. La única excepción son
+los dos ojos: esmeraldas verde profundo con un halo que late. Nada de dorados, pieles ni lilas.
+
+- `src/components/shell/spark-engine.ts`: motor en WebGL2, sin React. El vídeo se sube a la tarjeta gráfica como textura
+  y cada diamante toma de ahí su brillo; no se leen píxeles en JavaScript. Los diamantes están ordenados en una retícula
+  de rombos, tallados con cuatro facetas y tabla, y el tono de la figura lo da su brillo sobre una base rosa de la misma imagen.
+- Movimiento: cada diamante gira un poco alrededor de su sitio, huye del puntero y vuelve. `burst()` deshace la figura y
+  los diamantes la rehacen; `pulse()` es el empujón suave al acercarse a un botón. Además: destellos de cuatro puntas en
+  los diamantes más claros, una onda de luz que sale del centro cada pocos segundos, una respiración lenta de toda la
+  figura y un anillo de polvo de diamante que gira siempre alrededor.
+- Ojos: `EYES` en `goddess-hero.tsx` guarda dónde están en el vídeo y cuándo se encienden (segundo 7,5). Si cambia el vídeo, hay que volver a medirlos.
+- Resolución: el lienzo trabaja a los píxeles reales de la pantalla (tope ×2). Si la tarjeta no puede, baja la resolución
+  sola; sin tarjeta gráfica usa una versión más ligera; y si ni así pasa de cinco fotogramas por segundo, se para y vuelve
+  la imagen fija (`onGiveUp`).
+- `src/components/shell/goddess-hero.tsx`: el vídeo (`public/hero/diosa.webm`, respaldo `.mp4`) nunca se ve directamente.
+  Se reproduce una vez y cada 16 s la diosa se deshace y se vuelve a formar. Tocar la escena hace lo mismo. Botón visible «Pausar animación».
+- Con `prefers-reduced-motion`, «ahorro de datos» o sin WebGL2 no se descarga el vídeo: queda `public/hero/diosa.jpg`. Fuera de
   pantalla, el motor se detiene.
 - La figura se encaja a la altura del escenario, nunca a su ancho: en pantallas anchas no crece. Su centro cae en el ancla
   (`--anchor` en la hoja de estilos y `anchorX` en el motor, el mismo valor: 72 % en ancho, 50 % en estrecho).
-- Las chispas se apagan con una máscara circular alrededor de la diosa: no pisan el texto ni dibujan un rectángulo contra el fondo.
+- Los diamantes se apagan con una máscara circular alrededor de la diosa: no pisan el texto ni dibujan un rectángulo contra el fondo.
   Por debajo de 80 rem no caben lado a lado: la diosa va arriba y el texto debajo.
-- Para cambiar la escena: sustituye los tres archivos de `public/hero/` (mismo encuadre: figura centrada al 68 % del ancho)
-  y ajusta `REFORM_FROM`, el segundo del vídeo en que empieza a formarse.
+- Para cambiar la escena: sustituye los tres archivos de `public/hero/` (mismo encuadre: figura centrada al 68 % del ancho),
+  ajusta `REFORM_FROM` (el segundo en que empieza a formarse) y vuelve a medir `EYES`.
 
 ## Plegar y desplegar: `Fold`
 
@@ -147,7 +183,7 @@ y texto oculto para lectores de pantalla.
 
 - Texto sobre cristal ≥ 4.5:1; `--ink-faint` solo para notas secundarias de tamaño ≥ 14 px.
 - Foco visible con anillo rosa de 2 px en todo control.
-- Objetivos táctiles ≥ 44 px en el dock y en los botones de llama.
+- Objetivos táctiles ≥ 44 px en todo control (`--ctl`), con 8 px o más entre vecinos.
 - Cada botón de icono lleva `aria-label`; los conmutadores usan `aria-pressed`.
 - Diálogos con foco atrapado y cierre con Escape.
 

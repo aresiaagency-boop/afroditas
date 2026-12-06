@@ -68,8 +68,8 @@ function EarningsChart({ daily }: { daily: LiveSnapshot["earnings"]["daily"] }) 
         })}
       </svg>
       <details className="mt-2 text-sm text-[var(--ink-soft)]">
-        <summary className="cursor-pointer">Ver como tabla</summary>
-        <table className="data mt-2 w-full text-left text-sm">
+        <summary className="cursor-pointer py-3">Ver como tabla</summary>
+        <table className="data w-full text-left text-sm">
           <thead>
             <tr>
               <th scope="col" className="py-1 font-medium">Día</th>
@@ -152,7 +152,7 @@ export function MissionControl({ initial, availableNow, simulation }: { initial:
           <span className="ld-pulse" aria-hidden="true" />
           {online ? `En vivo · actualizado ${timeFmt.format(new Date(snap.at))}` : "Sin conexión: reintentando"}
         </p>
-        <div className="min-w-[17rem]">
+        <div className="w-full sm:w-auto sm:min-w-[17rem]">
           <PlasmaToggle
             label="Disponible ahora"
             description="Actívalo y sales arriba en Explorar, marcada como disponible."
@@ -168,7 +168,7 @@ export function MissionControl({ initial, availableNow, simulation }: { initial:
 
       {/* Cada sección es una línea que respira; se despliega solo lo que quieres mirar. */}
       <div className="grid items-start gap-3 lg:grid-cols-2">
-        <div className="grid gap-3">
+        <div className="ld-stack">
           <Fold
             open
             tone={snap.messages.unread ? "ferrari" : "pink"}
@@ -179,17 +179,17 @@ export function MissionControl({ initial, availableNow, simulation }: { initial:
           {snap.messages.threads.length === 0 ? (
             <p className="py-6 text-sm text-[var(--ink-soft)]">Nadie te ha escrito todavía. Cuando llegue un mensaje, lo verás aquí.</p>
           ) : (
-            <ul className="mt-3 grid gap-1">
+            <ul className="mt-3 grid gap-2">
               {snap.messages.threads.map((t) => (
                 <li key={t.id}>
-                  <Link href={`/mensajes/${t.id}`} className="flex items-center gap-3 rounded-2xl p-2 hover:bg-white/5">
+                  <Link href={`/mensajes/${t.id}`} className="-mx-2 flex items-center gap-3 rounded-2xl p-2 hover:bg-white/5">
                     <DiamondAvatar seed={t.alias} name={t.name} size={40} ring={t.unread ? "plasma" : "none"} />
                     <span className="min-w-0 flex-1">
-                      <span className="flex justify-between gap-2">
-                        <span className={t.unread ? "font-bold" : "font-semibold"}>{t.name}</span>
-                        <span className="text-xs text-[var(--ink-faint)]">{timeAgo(t.at, now)}</span>
+                      <span className="flex items-baseline justify-between gap-2">
+                        <span className={`min-w-0 [overflow-wrap:anywhere] ${t.unread ? "font-bold" : "font-semibold"}`}>{t.name}</span>
+                        <span className="flex-none text-xs text-[var(--ink-faint)]">{timeAgo(t.at, now)}</span>
                       </span>
-                      <span className="block truncate text-sm text-[var(--ink-soft)]">{t.body}</span>
+                      <span className="block truncate text-sm text-[var(--ink-soft)]" data-excerpt>{t.body}</span>
                     </span>
                     {t.unread > 0 && <span className="data grid h-5 min-w-5 place-items-center rounded-full bg-[#ff2800] px-1 text-[0.65rem] font-bold text-white">{t.unread}</span>}
                   </Link>
@@ -197,7 +197,7 @@ export function MissionControl({ initial, availableNow, simulation }: { initial:
               ))}
             </ul>
           )}
-            <Link href="/mensajes" className="ld-btn mt-3" data-variant="ghost" data-size="sm">Abrir bandeja</Link>
+            <Link href="/mensajes" className="ld-btn -ml-4 mt-3" data-variant="ghost" data-size="sm">Abrir bandeja</Link>
           </Fold>
 
           <Fold
@@ -233,7 +233,7 @@ export function MissionControl({ initial, availableNow, simulation }: { initial:
                     {r.preferredAt && ` · ${dayFmt.format(new Date(r.preferredAt))}, ${timeFmt.format(new Date(r.preferredAt))}`}
                   </p>
                   {r.note && <p className="mt-1 text-sm">«{r.note}»</p>}
-                  <div className="mt-2 flex gap-2">
+                  <div className="mt-3 flex flex-wrap gap-2">
                     <LiquidDiamondButton size="sm" variant="primary" disabled={pending} onClick={() => act(() => respondRequest(r.id, "accepted"), `Conversación abierta con ${r.name}`)}>Aceptar y hablar</LiquidDiamondButton>
                     <LiquidDiamondButton size="sm" variant="ghost" disabled={pending} onClick={() => act(() => respondRequest(r.id, "declined"), "Solicitud rechazada")}>Rechazar</LiquidDiamondButton>
                   </div>
@@ -244,7 +244,7 @@ export function MissionControl({ initial, availableNow, simulation }: { initial:
           </Fold>
         </div>
 
-        <div className="grid gap-3">
+        <div className="ld-stack">
           <Fold
             tone="pink"
             title="Agenda"
@@ -269,7 +269,7 @@ export function MissionControl({ initial, availableNow, simulation }: { initial:
                     </div>
                     <span className="ld-chip flex-none" data-tone={a.status === "confirmed" ? "ok" : "warn"}>{STATUS_LABEL[a.status] ?? a.status}</span>
                   </div>
-                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
                     {a.amountCents > 0 && <span className="data mr-auto text-sm">{formatMoney(a.amountCents)}</span>}
                     {a.status === "pending" && (
                       <button className="ld-btn" data-variant="ghost" data-size="sm" disabled={pending} onClick={() => act(() => setAppointmentStatus(a.id, "confirmed"), "Cita confirmada")}>Confirmar</button>
@@ -333,14 +333,14 @@ export function MissionControl({ initial, availableNow, simulation }: { initial:
       <GlassModal open={apptOpen} onClose={() => setApptOpen(false)} title="Añadir cita">
         <form action={apptAction} className="grid gap-4">
           <PlasmaInput id="appt-title" name="title" label="Título" placeholder="Ej.: Cena · Adrián" required maxLength={120} />
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <PlasmaInput id="appt-start" name="startsAt" type="datetime-local" label="Empieza" required />
             <PlasmaInput id="appt-dur" name="durationMin" type="number" label="Duración (min)" defaultValue={60} min={15} max={4320} step={15} required />
           </div>
           <PlasmaInput id="appt-place" name="place" label="Lugar (nota privada)" maxLength={160} />
           <PlasmaInput id="appt-amount" name="amount" type="number" label="Importe acordado (€)" min={0} step={10} hint="Solo para tus cuentas. Se suma a Ganancias cuando marques la cita como completada." />
           {apptState && !apptState.ok && <p role="alert" className="text-sm text-[#ff9ad1]">{apptState.error}</p>}
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-3">
             <LiquidDiamondButton type="submit" variant="primary" disabled={apptPending}>{apptPending ? "Guardando…" : "Guardar cita"}</LiquidDiamondButton>
             <LiquidDiamondButton type="button" variant="ghost" onClick={() => setApptOpen(false)}>Cancelar</LiquidDiamondButton>
           </div>

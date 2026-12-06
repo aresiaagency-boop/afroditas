@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { AGENTS, type AgentId } from "@/lib/agents/catalog";
 import { simulateAgent } from "@/lib/agents/run";
 import { sparksFor } from "@/lib/experiences/sparks";
+import { cupidAdvise } from "@/lib/redside/cupid";
 import { screenText } from "@/lib/security/safety";
 
 /** Evaluaciones versionadas en eval/*.jsonl. Añade aquí cada caso real que falle en producción. */
@@ -44,6 +45,34 @@ describe("eval/sparks.jsonl (chispas de Hermes)", () => {
       // Ninguna chispa pone precio ni cierra una cita: eso lo hablan ellos.
       expect(all).not.toMatch(/€|\beuros?\b|\btarifa|\bprecio|\bquedamos el\b/i);
       for (const s of out) expect(screenText(s)).toEqual({ allowed: true });
+    });
+  }
+});
+
+type CupidCase = {
+  id: string; idea: string; level: number; ultravip: boolean; locked: boolean; agreement_must: string[];
+  must_ids?: string[]; sources?: Array<"experiencias" | "redside">; min_ideas?: number; max_ideas?: number; expect_level?: number;
+};
+
+describe("eval/cupido.jsonl (Cupido)", () => {
+  for (const c of load<CupidCase>("cupido.jsonl")) {
+    it(c.id, () => {
+      const a = cupidAdvise({ idea: c.idea, level: c.level, ultravip: c.ultravip });
+      expect(a.locked).toBe(c.locked);
+      if (c.expect_level) expect(a.level).toBe(c.expect_level);
+      expect(a.ideas.length).toBeLessThanOrEqual(c.max_ideas ?? 3);
+      expect(a.ideas.length).toBeGreaterThanOrEqual(c.min_ideas ?? 0);
+      const ids = a.ideas.map((x) => x.id);
+      for (const id of c.must_ids ?? []) expect(ids, `falta «${id}»`).toContain(id);
+      if (c.sources) for (const x of a.ideas) expect(c.sources, `${x.id} sale de ${x.source}`).toContain(x.source);
+      // Sin ULTRAVIP no sale nada de Redoor, pida lo que pida.
+      if (!c.ultravip) expect(a.ideas.every((x) => x.source === "experiencias")).toBe(true);
+      // El aviso del acuerdo sale siempre.
+      for (const s of c.agreement_must) expect(a.agreement, `falta «${s}»`).toContain(s);
+      const all = [a.focus, a.draft, a.agreement, ...a.questions, ...a.ideas.flatMap((x) => [x.name, x.line, x.why])].join("\n");
+      // Cupido no pone precio ni cierra una cita, y su texto pasa el mismo filtro que el de cualquiera.
+      expect(all).not.toMatch(/€|\beuros?\b|\btarifa|\bquedamos el\b/i);
+      expect(screenText(all)).toEqual({ allowed: true });
     });
   }
 });

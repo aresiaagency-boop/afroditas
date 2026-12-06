@@ -12,6 +12,9 @@ Vocabulario de la interfaz (los nombres de archivos, componentes y API no cambia
 | «Las 33 experiencias» | El catálogo. Nunca «Las 33» a secas | `/afinidades` |
 | «Las Diosas» | El nombre colectivo de las Amantes y la página de Venus, Hathor, Ishtar y Aphrodite | `/diosas` (`/heritage` redirige) |
 | «Panel de control de Diosas» | El panel de la Amante (antes «Mission Control») | `/studio` |
+| «Cupido» | Asistente de IA del Amado: enfoca una idea y la gradúa con el medidor de intensidad (1 a 5) | `/cupido` |
+| «Membresías» | Los paquetes: Oro, Ultra, Macho Alfa y El Portal Rojo (Amados); Diosa Gestión (Amantes) | `/membresias` |
+| «El Portal Rojo» · «Las 33 Redside» | Sección ULTRAVIP: 33 prácticas de alta intensidad. El Amado propone, la Amante dispone. En código sigue llamándose `redoor` | `/portal-rojo` (`/redoor` redirige) |
 
 Lee `MEMORY.md` antes de empezar y actualízalo al terminar.
 
@@ -40,6 +43,7 @@ npm run db:migrate     # aplica db/migrations a DATABASE_URL (-- --status para l
 npm run db:seed-demo   # datos ficticios en un Postgres vacío (SEED_DEMO=datos-ficticios)
 npm run e2e            # Playwright contra BASE_URL; necesita servidor recién arrancado
 npm run screenshots    # capturas de todas las pantallas por rol en artifacts/screens (y la portada viva, con movimiento)
+npm run audit:layout   # maquetación: solapes, desbordes, simetría y objetivos táctiles en todas las pantallas y tamaños (BASE_URL, servidor recién arrancado)
 npm run doctor         # diagnóstico del entorno: variables, Postgres, Redis, n8n, despliegue (APP_URL)
 npm run secrets        # genera AUTH_SECRET, TOKEN_ENCRYPTION_KEY y WEBHOOK_SIGNING_SECRET en tu terminal
 npm run n8n:deploy     # despliega n8n/workflows por la API de n8n (N8N_BASE_URL, N8N_API_KEY); -- --verify [--relay] lo comprueba
@@ -53,7 +57,9 @@ Antes de dar algo por hecho: `lint`, `typecheck`, `test`, `build`, y si toca int
 - `src/lib/auth` sesión, RBAC (`rbac.ts`) y `guard()` · `src/lib/repos` todo el SQL · `src/lib/security` firma, cifrado, filtro, límites
 - `src/lib/experiences/catalog.ts` las 33 experiencias (relato, guía, raíz histórica, cuidados) y `UNIVERSE_META` (los textos de cada diosa) · `sparks.ts` chispas
 - `src/components/diamond` sistema de diseño Liquid Diamond · `src/app/globals.css` tokens y clases `ld-*`
-- `src/components/shell` cabecera, emblema, `SecurityNotice` (aviso de seguridad), `landing-sections.tsx` (la portada después del hero) y la portada viva: `goddess-hero.tsx` + `spark-engine.ts` (chispas en canvas sobre `public/hero/diosa.*`)
+- `src/components/shell` cabecera, emblema, `SecurityNotice` (aviso de seguridad), `landing-sections.tsx` (la portada después del hero) y la portada viva: `goddess-hero.tsx` + `spark-engine.ts` (diamantes rosa en WebGL2 sobre `public/hero/diosa.*`; solo rosa, ojos de esmeralda)
+- `src/lib/redside` Las 33 Redside (`catalog.ts`) y Cupido (`cupid.ts`) · `src/lib/repos/redoor.ts` acceso, propuestas y acuerdos · `src/lib/security/agreement.ts` texto del acuerdo, huella SHA-256, firmas y sello · `src/app/redoor-actions.ts`
+- `src/lib/billing/plans.ts` paquetes y precios · `src/lib/repos/billing.ts` membresías, cupo de llamas y solicitudes · `src/app/billing-actions.ts` · `docs/PAYMENTS.md` estado de los cobros
 - `db/migrations` SQL único para Postgres y PGlite · `src/lib/db/seed.ts` datos ficticios
 - `worker/` reintentos del outbox y sondeo de medios · `n8n/workflows` flujos importables
 - `eval/*.jsonl` casos de evaluación · `tests/` · `scripts/e2e.mjs`, `scripts/screenshots.mjs`
@@ -71,6 +77,8 @@ Antes de dar algo por hecho: `lint`, `typecheck`, `test`, `build`, y si toca int
   elecciones, rojo que late = experiencia que aún no has elegido (decisión de la dueña, 2026-12-05). No lo uses de adorno.
 - Títulos con luz (`ShineTitle`, `shineClass`): `diosa` lo de la Amante, `amado` lo del Amado (con `Polaris`), `safe` seguridad,
   `plasma` administración y la frase de las cuatro culturas. En páginas compartidas, `toneForRole(viewer.role)`.
+- Rojo fuego (`shine-fuego`, tono `fuego`): solo para el nombre «El Portal Rojo». No sale de ningún rol ni se usa en otro título.
+- Maquetación: un margen (`--gutter`), un alto de control (`--ctl`) y un ritmo (`--stack`). Antes de dar por buena una pantalla, `npm run audit:layout` sin hallazgos.
 - No se promete seguridad absoluta en ningún texto («inhackeable» y parecidos): se dice lo que hace el código.
 - Respeta `prefers-reduced-motion` y contraste AA. Foco visible siempre.
 
@@ -90,6 +98,11 @@ Antes de dar algo por hecho: `lint`, `typecheck`, `test`, `build`, y si toca int
 - Los deseos de un Amado solo los ve la Amante a la que él encendió una llama, y solo los que coinciden.
 - Una Amante sin `age_verified_at` no aparece para nadie más. Toda consulta nueva que liste Amantes debe respetarlo (`listed()` en `repos/social.ts`).
 - El relato es para el Amado y la guía para la Amante. Lo decide el servidor (`detailFor`).
+- Se paga por usar la plataforma (paquetes de `src/lib/billing/plans.ts`), nunca por un encuentro ni por una práctica. Ninguna de Las 33 Redside tiene tarifa: `intensity` y `commitment` miden exigencia.
+- El Portal Rojo solo se abre con el paquete «El Portal Rojo», el más caro. Hoy los paquetes los activa administración; no hay cobro automático.
+- Stripe no: su lista de negocios prohibidos incluye los servicios para adultos y los escorts. No se conecta ningún procesador sin su aceptación por escrito (`docs/PAYMENTS.md`).
+- En El Portal Rojo nada vale sin acuerdo firmado por los dos, y cualquiera lo retira cuando quiere. Un acuerdo solo lo leen sus dos partes (ni administración).
+- Fuera de El Portal Rojo, siempre: sustancias (poppers incluidos), asfixia, sangre, heces, juegos de edad y cualquier escena donde el «no» no cuente (`REDSIDE_EXCLUDED`).
 - Sin Supabase, Firebase, Railway, Render ni bases de datos nuevas sin aprobación expresa.
 - No se despliega a producción sin autorización.
 

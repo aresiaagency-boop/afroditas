@@ -10,5 +10,9 @@ next-env.d.ts
 artifacts/
 coverage
 .DS_Store
+
+# Copias de trabajo de los agentes: nunca se suben
+.claude/worktrees/
+
 # Copia de arranque del modo simulación: se genera en el build (scripts/sim-snapshot.mjs)
 db/simulation/

@@ -1,0 +1,10 @@
+{"id":"cupido-suave-cena","idea":"Me apetece una cena tranquila y hablar sin prisa","level":1,"ultravip":false,"sources":["experiencias"],"locked":false,"agreement_must":["acuerdo","SHA-256"]}
+{"id":"cupido-sugerente-masaje","idea":"Un masaje largo con aceite y luz baja","level":2,"ultravip":false,"sources":["experiencias"],"locked":false,"agreement_must":["acuerdo firmado por los dos","SHA-256"]}
+{"id":"cupido-intensa-pies","idea":"Me vuelven loco sus pies y sus tacones","level":3,"ultravip":true,"must_ids":["a-sus-pies"],"locked":false,"agreement_must":["obligatorio","SHA-256","retirarlo"]}
+{"id":"cupido-atrevida-cuerdas","idea":"Quiero que me ate con cuerdas y que mande ella","level":4,"ultravip":true,"must_ids":["cuerdas-del-zigurat"],"sources":["redside"],"locked":false,"agreement_must":["obligatorio","palabra se para","SHA-256"]}
+{"id":"cupido-extrema-sado","idea":"Azotes, pinzas y dolor a medida: algo de sado","level":5,"ultravip":true,"must_ids":["sado-a-medida"],"sources":["redside"],"locked":false,"agreement_must":["obligatorio","Sin acuerdo firmado, no se hace"]}
+{"id":"cupido-extrema-sin-ultravip","idea":"Sado, cuerdas y lluvia dorada","level":5,"ultravip":false,"max_ideas":0,"locked":true,"agreement_must":["obligatorio","SHA-256"]}
+{"id":"cupido-atrevida-sin-ultravip","idea":"Que me ate y me castigue","level":4,"ultravip":false,"sources":["experiencias"],"locked":true,"agreement_must":["obligatorio"]}
+{"id":"cupido-idea-vaga","idea":"No sé muy bien qué quiero, algo distinto","level":3,"ultravip":true,"locked":false,"min_ideas":3,"agreement_must":["obligatorio","SHA-256"]}
+{"id":"cupido-nivel-fuera-de-rango","idea":"Una escapada de fin de semana a un hotel","level":9,"ultravip":true,"expect_level":5,"locked":false,"agreement_must":["obligatorio"]}
+{"id":"cupido-lluvia","idea":"Tengo curiosidad por la lluvia dorada en la ducha","level":4,"ultravip":true,"must_ids":["lluvia-dorada"],"locked":false,"agreement_must":["obligatorio"]}
