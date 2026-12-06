@@ -7,11 +7,13 @@
 //   --vp=390x844,360x740 solo esos tamaños (ver VIEWPORTS en layout-rules.mjs)
 //   --rule=overlap       solo esa regla
 //   --shots              guarda capturas de pantalla (no fullPage) arriba, en medio y abajo, a 390×844 y 360×740
+//   --html=archivo.html  en vez de recorrer la app, mide ese trozo de HTML (el <main> de una pantalla a la que la
+//                        demostración no llega, como /bienvenida) con la hoja de estilos del servidor
 //   --quiet              no imprime cada pantalla recorrida
 // Sale con código 1 si hay hallazgos. Deja el detalle en artifacts/layout-audit.json.
 import { createRequire } from "node:module";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { EXTRA_AUDIT_ROUTES, INTENTIONAL, ROLES, ROUTES, RULES, VIEWPORTS } from "./layout-rules.mjs";
+import { EXTRA_AUDIT_ROUTES, INTENTIONAL, MODALS, ROLES, RULES, VIEWPORTS, screenshotRoutes } from "./layout-rules.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 
@@ -21,8 +23,11 @@ const arg = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.spli
 const flag = (name) => process.argv.includes(`--${name}`);
 const only = { role: arg("role"), route: arg("route"), vp: arg("vp")?.split(","), rule: arg("rule") };
 const SHOTS = flag("shots");
+const HTML = arg("html");
 const QUIET = flag("quiet");
 const SHOT_VIEWPORTS = ["390x844", "360x740"];
+// Las mismas pantallas que recorren las capturas: una ruta nueva en `screenshots.mjs` entra sola en la auditoría.
+const ROUTES = await screenshotRoutes();
 
 /* ───────────────────────── Medición dentro de la página ───────────────────────── */
 /* Todo lo que sigue se ejecuta en el navegador: no puede usar nada de fuera de la función. */
@@ -125,8 +130,25 @@ function measure({ touch, intentional, state }) {
   };
 
   const CONTROL = 'a[href], button, input:not([type="hidden"]), textarea, select, summary, [role="switch"], [role="button"]';
+  // Con un diálogo abierto, la página de detrás queda tapada a propósito: solo se mide lo de dentro.
+  const modal = document.querySelector("dialog[open]");
+  const root = modal ?? document.body;
+  // Telón de fondo: lo que se pinta detrás del contenido con z-index negativo (el escenario de la portada).
+  const backdropCache = new WeakMap();
+  const isBackdrop = (el) => {
+    if (backdropCache.has(el)) return backdropCache.get(el);
+    let b = false;
+    for (let n = el; n && n !== document.body; n = n.parentElement) {
+      if (Number(cs(n).zIndex) < 0) {
+        b = true;
+        break;
+      }
+    }
+    backdropCache.set(el, b);
+    return b;
+  };
   const items = [];
-  for (const el of document.body.querySelectorAll("*")) {
+  for (const el of root.querySelectorAll("*")) {
     if (!(el instanceof HTMLElement) || el.closest("dialog:not([open])")) continue;
     const control = el.matches(CONTROL);
     const picture = el.matches('img, [role="img"]');
@@ -150,7 +172,7 @@ function measure({ touch, intentional, state }) {
     }
     rects = rects.filter(Boolean);
     if (rects.length === 0) continue;
-    items.push({ el, rects, control, picture, hasText, inline, block, layer: layerOf(el) });
+    items.push({ el, rects, control, picture, hasText, inline, block, layer: layerOf(el), clipBox: c });
   }
 
   const header = document.querySelector("body header");
@@ -176,6 +198,13 @@ function measure({ touch, intentional, state }) {
     if (r && (r.right > vw + TOL || r.left < -TOL)) add("overflow-x", "box", el, `la caja se sale de la pantalla (${Math.round(r.left)}…${Math.round(r.right)} de ${vw})`);
   }
 
+  if (modal) {
+    const r = rectOf(modal);
+    if (r.left < -TOL || r.right > vw + TOL || r.top < -TOL || r.bottom > vh + TOL) add("overflow-x", "modal", modal, `el diálogo se sale de la pantalla (${Math.round(r.left)}…${Math.round(r.right)} × ${Math.round(r.top)}…${Math.round(r.bottom)} de ${vw}×${vh})`);
+    const body = modal.firstElementChild;
+    if (body && body.scrollWidth > body.clientWidth + TOL) add("overflow-x", "modal", body, `el contenido del diálogo mide ${body.scrollWidth - body.clientWidth}px más que el diálogo`);
+  }
+
   /* ── overlap ── */
   for (let i = 0; i < items.length; i++) {
     const a = items[i];
@@ -184,6 +213,7 @@ function measure({ touch, intentional, state }) {
       if (a.layer !== b.layer) continue;
       if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
       if (a.inline && b.inline && a.block === b.block) continue;
+      if (isBackdrop(a.el) !== isBackdrop(b.el)) continue;
       let hit = null;
       for (const ra of a.rects) {
         for (const rb of b.rects) {
@@ -196,14 +226,14 @@ function measure({ touch, intentional, state }) {
   }
 
   /* ── covered ── */
-  if (headerFixed && state.scroll === "top") {
+  if (headerFixed && state.scroll === "top" && !modal) {
     const h = rectOf(headerFixed);
     for (const it of items) {
       if (it.layer === headerFixed || it.layer) continue;
       if (it.rects.some((r) => inter(r, h).w > 2 && inter(r, h).h > 2)) add("covered", "header", it.el, "queda bajo la cabecera fija con el scroll arriba");
     }
   }
-  if (state.scroll === "bottom") {
+  if (state.scroll === "bottom" && !modal) {
     // Barras fijas o pegajosas ancladas abajo: la barra flotante y, en el chat, el campo de mensaje.
     const bars = [];
     if (dock && shown(dock)) bars.push(dock);
@@ -226,6 +256,30 @@ function measure({ touch, intentional, state }) {
       for (let j = i + 1; j < bars.length; j++) {
         const x = inter(rectOf(bars[i]), rectOf(bars[j]));
         if (!bars[i].contains(bars[j]) && !bars[j].contains(bars[i]) && x.w > 2 && x.h > 2) add("covered", "bars", bars[i], `dos barras fijas se montan ${Math.round(x.h)} px`, bars[j]);
+      }
+    }
+  }
+  // Lo que queda fuera de una caja que desliza en horizontal: obliga a deslizar de lado para verlo.
+  // Las tiras hechas para eso (pestañas, historias) llevan `data-scroll-strip` y se miran aparte, justo debajo.
+  const scrollerOf = (el) => {
+    for (let n = el.parentElement; n && n !== document.documentElement; n = n.parentElement) {
+      const s = cs(n);
+      if ((s.overflowX === "auto" || s.overflowX === "scroll") && n.scrollWidth > n.clientWidth + TOL) return n;
+      if (s.position === "fixed") return null;
+    }
+    return null;
+  };
+  if (state.scroll !== "bottom") {
+    const seen = new Set();
+    for (const it of items) {
+      if (it.picture && !it.control) continue;
+      const sc = scrollerOf(it.el);
+      if (!sc || seen.has(sc)) continue;
+      const r = rectOf(it.el);
+      const b = rectOf(sc);
+      if (r.right > b.right + 2 || r.left < b.left - 2) {
+        seen.add(sc);
+        add("covered", "scroll-x", sc, `hay que deslizar en horizontal para ver «${(it.el.innerText || it.el.getAttribute("aria-label") || "").trim().slice(0, 24)}» (la caja mide ${sc.clientWidth}px y su contenido ${sc.scrollWidth}px)`);
       }
     }
   }
@@ -259,6 +313,10 @@ function measure({ touch, intentional, state }) {
         if (Math.abs(hl - (r.left + pl)) > TOL || Math.abs(hrr - (r.right - pr)) > TOL) add("symmetry", "header-grid", headerFixed, `la cabecera (${hl.toFixed(1)}…${hrr.toFixed(1)}) no comparte rejilla con el contenido (${(r.left + pl).toFixed(1)}…${(r.right - pr).toFixed(1)})`);
       }
     }
+  }
+  if (modal) {
+    const r = rectOf(modal);
+    if (Math.abs(r.left - (vw - r.right)) > TOL) add("symmetry", "centered", modal, `el diálogo no está centrado: izquierda ${r.left.toFixed(1)} ≠ derecha ${(vw - r.right).toFixed(1)}`);
   }
   if (dock && shown(dock)) {
     const r = rectOf(dock);
@@ -308,6 +366,14 @@ function measure({ touch, intentional, state }) {
     for (const k of ["ld-fold", "ld-card", "ld-xp", "ld-chip", "ld-safe"]) if (el.classList.contains(k)) return k;
     return `${el.tagName}|${(el.getAttribute("class") || "").replace(/\s+/g, " ").trim()}`;
   };
+  // Columnas que apilan piezas (dos columnas de pliegues) y pliegues abiertos miden lo que mide su contenido: no se comparan en alto.
+  const freeHeight = (k) => (k.kind === "ld-fold" ? k.el.open : !k.kind.startsWith("ld-") && k.kind !== "btn" && (!!k.el.querySelector(".ld-fold, details") || k.el.querySelectorAll(".ld-card, .ld-xp").length > 1));
+  // Un envoltorio con un solo hijo (el <li> de una tarjeta) se estira con la fila aunque la tarjeta no: se mide la pieza de dentro.
+  const unwrap = (el) => {
+    let n = el;
+    while (n.children.length === 1 && !n.matches(".ld-btn, button, a, .ld-fold, .ld-card, .ld-xp, .ld-chip, .ld-safe") && n.firstElementChild instanceof HTMLElement && shown(n.firstElementChild)) n = n.firstElementChild;
+    return n.matches(".ld-card, .ld-xp, .ld-fold") ? n : el;
+  };
   const boxes = (parent) => [...parent.children].filter((c) => c instanceof HTMLElement && shown(c) && !["absolute", "fixed"].includes(cs(c).position));
   for (const parent of document.body.querySelectorAll("*")) {
     if (!(parent instanceof HTMLElement) || parent.children.length < 2) continue;
@@ -341,8 +407,8 @@ function measure({ touch, intentional, state }) {
         for (const k of row) byKind.set(k.kind, [...(byKind.get(k.kind) ?? []), k]);
         for (const [kn, same] of byKind) {
           if (same.length < 2) continue;
-          const hs = same.map((k) => k.r.height);
-          if (Math.max(...hs) - Math.min(...hs) > TOL) {
+          const hs = same.map((k) => rectOf(unwrap(k.el)).height);
+          if (Math.max(...hs) - Math.min(...hs) > TOL && !same.some(freeHeight)) {
             const odd = same.find((k) => Math.abs(k.r.height - hs[0]) > TOL) ?? same[0];
             add("symmetry", "row-height", odd.el, `en la misma fila hay ${kn === "btn" ? "botones" : "piezas iguales"} de ${[...new Set(hs.map((h) => Math.round(h)))].join(" y ")} px de alto`, same[0].el);
           }
@@ -435,6 +501,46 @@ function measure({ touch, intentional, state }) {
     else if (s.overflowX === "hidden" && s.textOverflow !== "ellipsis" && overX > 1 && s.whiteSpace === "nowrap") add("clipped-text", "cut", el, `cortado sin aviso (faltan ${overX}px)`);
   }
 
+  // Texto de ayuda de un campo (placeholder) que no cabe: se parte o se queda a medias.
+  const ruler = document.createElement("canvas").getContext("2d");
+  for (const it of items) {
+    const el = it.el;
+    if (!el.matches("input, textarea") || !el.placeholder || el.value) continue;
+    const s = cs(el);
+    ruler.font = `${s.fontStyle} ${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+    const need = ruler.measureText(el.placeholder).width;
+    // El ancho útil sale de la caja calculada: en Chromium `clientWidth` de un <input> ya viene sin relleno y el de un <textarea> no.
+    const box = el.getBoundingClientRect().width - parseFloat(s.borderLeftWidth) - parseFloat(s.borderRightWidth);
+    const room = box - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
+    const lh = parseFloat(s.lineHeight) || parseFloat(s.fontSize) * 1.5;
+    const lines = el.matches("textarea") ? Math.max(1, Math.floor((el.clientHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom) + 2) / lh)) : 1;
+    // En varias líneas el texto parte por palabras: se deja un 15 % de margen por línea.
+    if (need > (lines === 1 ? room + 1 : room * lines * 0.85)) add("clipped-text", "placeholder", el, `el texto de ayuda «${el.placeholder.slice(0, 28)}» necesita ${Math.round(need)}px y el campo tiene ${Math.round(room)}px${lines > 1 ? ` × ${lines} líneas` : ""}`);
+  }
+  // Texto o control recortado por una caja antepasada con overflow oculto: una parte no se ve y no hay forma de llegar a ella.
+  for (const it of items) {
+    if (it.picture && !it.control) continue;
+    const el = it.el;
+    const own = cs(el);
+    if (own.textOverflow === "ellipsis" || (own.webkitLineClamp && own.webkitLineClamp !== "none")) continue; // eso lo miran `ellipsis` y `clamp`
+    const raws = it.control ? [rectOf(el)] : textRects(el);
+    let cut = null;
+    for (const r of raws) {
+      for (let n = el.parentElement; n && n !== document.documentElement && !cut; n = n.parentElement) {
+        const s = cs(n);
+        const b = rectOf(n);
+        const hx = s.overflowX === "hidden" || s.overflowX === "clip";
+        const hy = s.overflowY === "hidden" || s.overflowY === "clip";
+        const dx = Math.max(b.left - r.left, r.right - b.right);
+        const dy = Math.max(b.top - r.top, r.bottom - b.bottom);
+        if ((hx && dx > 2) || (hy && dy > 2 && !n.matches(".ld-fold-hint, [class*='line-clamp']"))) cut = { by: n, px: Math.round(hx && dx > 2 ? dx : dy), axis: hx && dx > 2 ? "ancho" : "alto" };
+        if ((s.overflowX !== "visible" && s.overflowX !== "hidden" && s.overflowX !== "clip") || s.position === "fixed") break;
+      }
+      if (cut) break;
+    }
+    if (cut && cs(cut.by).textOverflow !== "ellipsis") add("clipped-text", "cut-by-parent", el, `${cut.px}px quedan fuera de una caja que recorta (${cut.axis})`, cut.by);
+  }
+
   /* ── safe-area ── */
   if (state.scroll === "top" && dock) {
     const declared = (el, prop) => {
@@ -523,14 +629,16 @@ async function settle(page) {
   await page.waitForTimeout(120);
 }
 
-/** Si el servidor se reinicia a mitad del recorrido, espera y vuelve a intentarlo. */
+/** Si el servidor se reinicia a mitad del recorrido, espera (hasta un minuto) y vuelve a intentarlo. */
 async function visit(page, url) {
   for (let attempt = 0; ; attempt++) {
     try {
-      return await page.goto(url, { waitUntil: "domcontentloaded" });
+      const res = await page.goto(url, { waitUntil: "domcontentloaded" });
+      if (res && res.status() >= 500 && attempt < 20) throw new Error(`HTTP ${res.status()}`);
+      return res;
     } catch (e) {
-      if (attempt >= 4) throw e;
-      await page.waitForTimeout(2500);
+      if (attempt >= 20) throw e;
+      await new Promise((r) => setTimeout(r, 3000));
     }
   }
 }
@@ -542,8 +650,12 @@ async function auditRole(role) {
   await ctx.addCookies([{ name: "afr_adult", value: "1", url: BASE }]);
   const page = await ctx.newPage();
   page.on("pageerror", (e) => problems.push(`[${role}] pageerror: ${e.message}`));
+  // Una hoja de estilos o un script que no carga deja la página sin maquetar: medirla así no vale.
+  page.on("response", (r) => {
+    if (r.status() >= 400 && r.url().startsWith(BASE) && /\.(css|js|woff2?)(\?|$)/.test(r.url())) problems.push(`[${role}] ${r.url().replace(BASE, "")} → HTTP ${r.status()}`);
+  });
   if (role !== "anon") {
-    await page.goto(`${BASE}/entrar`);
+    await visit(page, `${BASE}/entrar`);
     await page.locator(`form:has(input[value="${role}"]) button`).click();
     await page.waitForURL(/\/(feed|studio|admin)/);
   }
@@ -572,7 +684,7 @@ async function auditRole(role) {
       // 1) Tal como llega, arriba.
       await page.evaluate(() => window.scrollTo(0, 0));
       const top = await run("plegado", "top");
-      if (top.content && top.shell) gutters.push({ role, route, vp: vpName, ...top.content });
+      if (top.content && top.content.left > 0) gutters.push({ role, route, vp: vpName, ...top.content });
       await shot("1-arriba");
       // 2) En medio (solo captura) y al final.
       if (SHOTS && SHOT_VIEWPORTS.includes(vpName)) {
@@ -607,10 +719,26 @@ async function auditRole(role) {
         await run("desplegado", "bottom");
         await shot("4-desplegado-abajo");
       }
-      // 5) Textos largos: alias de 30 caracteres y nombres largos, sin tocar datos.
+      // 5) Diálogos: se abren uno a uno y se mide lo de dentro.
+      for (const m of MODALS.filter((x) => x.role === role && x.route === route)) {
+        await page.evaluate(() => window.scrollTo(0, 0));
+        const opener = page.getByRole("button", { name: m.open, exact: true }).first();
+        const ok = await opener.click({ timeout: 4000 }).then(() => page.locator("dialog[open]").waitFor({ timeout: 4000 })).then(() => true, () => false);
+        if (!ok) {
+          problems.push(`[${role}/${vpName}] ${route}: no se abrió el diálogo «${m.open}»`);
+          continue;
+        }
+        await page.waitForTimeout(150);
+        const dlg = await page.evaluate(measure, { touch: vp.touch, intentional: INTENTIONAL, state: { scroll: "none" } });
+        record(`diálogo «${m.open}»`, dlg.findings);
+        await shot(`5-dialogo-${m.open.replace(/[^a-z0-9]+/gi, "_")}`);
+        await page.keyboard.press("Escape");
+        await page.locator("dialog[open]").waitFor({ state: "detached", timeout: 2000 }).catch(() => {});
+      }
+      // 6) Textos largos: alias de 24 caracteres (el máximo que admite el alta) y nombres largos, sin tocar datos.
       await page.evaluate(() => {
         window.scrollTo(0, 0);
-        const LONG_ALIAS = "alias.de.treinta.caracteres.xx";
+        const LONG_ALIAS = "alias.de.24.caracteres.x";
         const LONG_NAME = "Maximiliana Covadonga de la Santísima";
         const walker = document.createTreeWalker(document.querySelector("main") ?? document.body, NodeFilter.SHOW_TEXT);
         const nodes = [];
@@ -632,7 +760,44 @@ async function auditRole(role) {
   await ctx.close();
 }
 
-await Promise.all(roles.map((r) => auditRole(r)));
+/**
+ * Mide un trozo de HTML suelto (el <main> de una pantalla que la demostración no puede abrir).
+ * Lo coloca en lugar del <main> de /entrar: mismo origen, misma hoja de estilos y mismas fuentes que la app.
+ */
+async function auditHtml(file) {
+  const body = await readFile(file, "utf8");
+  const route = `html:${file.split("/").pop()}`;
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce", hasTouch: true });
+  await ctx.addCookies([{ name: "afr_adult", value: "1", url: BASE }]);
+  const page = await ctx.newPage();
+  for (const [vpName, vp] of viewports) {
+    if (vp.only) continue;
+    await page.setViewportSize({ width: vp.width, height: vp.height });
+    await visit(page, `${BASE}/entrar`);
+    await settle(page);
+    const swapped = await page.evaluate((html) => {
+      const main = document.querySelector("main");
+      if (!main) return false;
+      main.outerHTML = html;
+      return true;
+    }, body);
+    if (!swapped) throw new Error(`${BASE}/entrar no tiene <main> donde colocar el HTML`);
+    await settle(page);
+    for (const scroll of ["top", "bottom"]) {
+      await page.evaluate((s) => window.scrollTo(0, s === "top" ? 0 : document.documentElement.scrollHeight), scroll);
+      await page.waitForTimeout(80);
+      const res = await page.evaluate(measure, { touch: vp.touch, intentional: INTENTIONAL, state: { scroll } });
+      for (const f of res.findings) if (!only.rule || only.rule === f.rule) raw.push({ ...f, role: "html", route, vp: vpName, state: "plegado" });
+      if (SHOTS && SHOT_VIEWPORTS.includes(vpName)) await page.screenshot({ path: `${OUT}/layout-shots/html_${route.replace(/[^a-z0-9]+/gi, "_")}-${vpName}-${scroll === "top" ? "1-arriba" : "3-abajo"}.png` });
+    }
+    visited++;
+    if (!QUIET) console.log(`ok  html         ${vpName.padEnd(9)} ${route}`);
+  }
+  await ctx.close();
+}
+
+if (HTML) await auditHtml(HTML);
+else await Promise.all(roles.map((r) => auditRole(r)));
 await browser.close();
 
 /* ── Un solo margen lateral por tamaño: todas las pantallas con barra comparten la misma columna ── */
@@ -688,7 +853,7 @@ if (findings.length) {
     }
   }
 }
-if (cases.length && !only.role && !only.route && !only.vp && !only.rule) {
+if (cases.length && !only.role && !only.route && !only.vp && !only.rule && !HTML) {
   const bad = caseResults.filter((c) => !c.ok);
   console.log(`\nCasos de eval/layout.jsonl: ${caseResults.length - bad.length} de ${caseResults.length} correctos`);
   for (const c of bad) console.log(`  FALLA ${c.id}: ${c.role} ${c.route} ${c.viewport} ${c.rule} → ${c.hallazgos} hallazgos`);

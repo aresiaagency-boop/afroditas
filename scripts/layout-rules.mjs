@@ -1,13 +1,19 @@
-// Lo que comparten las capturas (`screenshots.mjs`), la auditoría de maquetación (`layout-audit.mjs`)
-// y el test que vigila `eval/layout.jsonl`. Sin dependencias: se puede importar desde vitest.
+// Reglas de la auditoría de maquetación (`layout-audit.mjs`) y del test que vigila `eval/layout.jsonl`.
+// Solo usa módulos de Node: se puede importar desde vitest.
+import { readFile } from "node:fs/promises";
 
-/** Pantallas por rol de demostración. Una pantalla nueva se añade aquí y la recorren las capturas y la auditoría. */
-export const ROUTES = {
-  anon: ["/", "/entrar"],
-  member: ["/feed", "/explorar", "/afinidades", "/llamas", "/perfil/valeria.noir", "/perfil/isis.dorada", "/mensajes", "/mensajes/00000000-0000-4000-8000-000000004050", "/colecciones", "/notificaciones", "/diosas", "/ajustes"],
-  professional: ["/studio", "/afinidades", "/llamas", "/studio/reservado", "/studio/agentes", "/studio/contenido", "/studio/conexiones", "/mensajes"],
-  admin: ["/admin"],
-};
+/**
+ * Pantallas por rol: las mismas que recorren las capturas. Se leen del propio `scripts/screenshots.mjs`
+ * para que una pantalla nueva añadida allí entre sola en la auditoría, sin una segunda lista que mantener.
+ */
+export async function screenshotRoutes() {
+  const src = await readFile(new URL("./screenshots.mjs", import.meta.url), "utf8");
+  const m = src.match(/const ROUTES = (\{[\s\S]*?\n\});/);
+  if (!m) throw new Error("No encuentro `const ROUTES = {…};` en scripts/screenshots.mjs");
+  const routes = new Function(`return (${m[1]});`)();
+  for (const role of ROLES) if (!Array.isArray(routes[role])) throw new Error(`scripts/screenshots.mjs no tiene rutas para el rol «${role}»`);
+  return routes;
+}
 
 /** Estados que solo mira la auditoría: listas vacías y pantallas compartidas vistas por otro rol. */
 export const EXTRA_AUDIT_ROUTES = {
@@ -17,6 +23,14 @@ export const EXTRA_AUDIT_ROUTES = {
 };
 
 export const CHAT_ROUTE = "/mensajes/00000000-0000-4000-8000-000000004050";
+
+/** Diálogos que se abren para medir lo de dentro: rol, ruta y el nombre accesible del botón que lo abre. */
+export const MODALS = [
+  { role: "member", route: "/feed", open: "Denunciar publicación" },
+  { role: "member", route: "/perfil/valeria.noir", open: "Solicitar cita" },
+  { role: "member", route: "/ajustes", open: "Eliminar mi cuenta" },
+  { role: "professional", route: "/studio", open: "Añadir cita" },
+];
 
 /** `touch`: se miden objetivos táctiles. `only`: el estado solo tiene sentido en esas rutas. */
 export const VIEWPORTS = {
@@ -54,6 +68,14 @@ export const INTENTIONAL = [
   { rule: "clipped-text", sub: "clamp", el: ".ld-fold-hint", why: "La pista de un pliegue es un resumen de dos líneas; el contenido completo está al abrirlo." },
   { rule: "clipped-text", sub: "ellipsis", el: "[data-excerpt]", why: "Extracto de un texto que se lee entero al abrirlo (último mensaje de un chat, alias largo con el nombre completo en `title`)." },
   { rule: "overlap", el: "[data-overlay]", other: "*", why: "Rótulo superpuesto a propósito sobre una portada generada (chip «Ahora», nombre sobre la imagen)." },
+  { rule: "covered", sub: "scroll-x", el: "[data-scroll-strip]", why: "Tira hecha para deslizar de lado (pestañas del panel, historias, colecciones). Lo activo tiene que verse sin deslizar: eso lo vigila `covered/current-hidden`." },
+];
+
+/** Excepciones que no dependen de un selector: las aplica el propio código de medición. Se listan aquí para que consten. */
+export const BUILT_IN_EXCEPTIONS = [
+  { rule: "overlap", why: "Telón de fondo: lo pintado con z-index negativo detrás del contenido (el escenario de la portada) no «se monta» sobre el texto que lleva delante." },
+  { rule: "overlap", why: "Con un diálogo abierto solo se mide lo de dentro: la página de detrás queda tapada a propósito." },
+  { rule: "symmetry", sub: "row-height", why: "Dos columnas que apilan pliegues, o un pliegue abierto junto a uno cerrado, miden lo que mide su contenido." },
 ];
 
 export const ROLES = ["anon", "member", "professional", "admin"];
