@@ -12,6 +12,8 @@ Vocabulario de la interfaz (los nombres de archivos, componentes y API no cambia
 | «Las 33 experiencias» | El catálogo. Nunca «Las 33» a secas | `/afinidades` |
 | «Las Diosas» | El nombre colectivo de las Amantes y la página de Venus, Hathor, Ishtar y Aphrodite | `/diosas` (`/heritage` redirige) |
 | «Panel de control de Diosas» | El panel de la Amante (antes «Mission Control») | `/studio` |
+| «Cupido» | Asistente de IA del Amado: enfoca una idea y la gradúa con el medidor de intensidad (1 a 5) | `/cupido` |
+| «Redoor» · «Las 33 Redside» | Sección ULTRAVIP: 33 prácticas de alta intensidad. El Amado propone, la Amante dispone | `/redoor` |
 
 Lee `MEMORY.md` antes de empezar y actualízalo al terminar.
 
@@ -54,6 +56,7 @@ Antes de dar algo por hecho: `lint`, `typecheck`, `test`, `build`, y si toca int
 - `src/lib/experiences/catalog.ts` las 33 experiencias (relato, guía, raíz histórica, cuidados) y `UNIVERSE_META` (los textos de cada diosa) · `sparks.ts` chispas
 - `src/components/diamond` sistema de diseño Liquid Diamond · `src/app/globals.css` tokens y clases `ld-*`
 - `src/components/shell` cabecera, emblema, `SecurityNotice` (aviso de seguridad), `landing-sections.tsx` (la portada después del hero) y la portada viva: `goddess-hero.tsx` + `spark-engine.ts` (diamantes rosa en WebGL2 sobre `public/hero/diosa.*`; solo rosa, ojos de esmeralda)
+- `src/lib/redside` Las 33 Redside (`catalog.ts`) y Cupido (`cupid.ts`) · `src/lib/repos/redoor.ts` acceso, propuestas y acuerdos · `src/lib/security/agreement.ts` texto del acuerdo, huella SHA-256, firmas y sello · `src/app/redoor-actions.ts`
 - `db/migrations` SQL único para Postgres y PGlite · `src/lib/db/seed.ts` datos ficticios
 - `worker/` reintentos del outbox y sondeo de medios · `n8n/workflows` flujos importables
 - `eval/*.jsonl` casos de evaluación · `tests/` · `scripts/e2e.mjs`, `scripts/screenshots.mjs`
@@ -90,6 +93,9 @@ Antes de dar algo por hecho: `lint`, `typecheck`, `test`, `build`, y si toca int
 - Los deseos de un Amado solo los ve la Amante a la que él encendió una llama, y solo los que coinciden.
 - Una Amante sin `age_verified_at` no aparece para nadie más. Toda consulta nueva que liste Amantes debe respetarlo (`listed()` en `repos/social.ts`).
 - El relato es para el Amado y la guía para la Amante. Lo decide el servidor (`detailFor`).
+- Redoor no lleva precios. Ninguna práctica tiene tarifa: `intensity` y `commitment` miden exigencia. El acceso ULTRAVIP lo concede administración; la app no cobra.
+- En Redoor nada vale sin acuerdo firmado por los dos, y cualquiera lo retira cuando quiere. Un acuerdo solo lo leen sus dos partes (ni administración).
+- Fuera de Redoor, siempre: sustancias (poppers incluidos), asfixia, sangre, heces, juegos de edad y cualquier escena donde el «no» no cuente (`REDSIDE_EXCLUDED`).
 - Sin Supabase, Firebase, Railway, Render ni bases de datos nuevas sin aprobación expresa.
 - No se despliega a producción sin autorización.
 

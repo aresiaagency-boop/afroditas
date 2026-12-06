@@ -200,8 +200,8 @@ describe("lo que la interfaz no promete", () => {
       const text = readFileSync(f, "utf8");
       expect(text, f).not.toMatch(/Mission Control/);
       expect(text, f).not.toMatch(/>\s*Heritage\s*<|"Heritage"|href="\/heritage"/);
-      // «Las 33» a secas: siempre «Las 33 experiencias» (un salto de línea del código no cuenta).
-      expect(text.replace(/\s+/g, " "), f).not.toMatch(/\b(las|tus|mis|sus) 33(?! experiencias)(?=[ .,:<"»·]|$)/i);
+      // «Las 33» a secas: siempre «Las 33 experiencias» o, en Redoor, «Las 33 Redside» (un salto de línea del código no cuenta).
+      expect(text.replace(/\s+/g, " "), f).not.toMatch(/\b(las|tus|mis|sus) 33(?! experiencias| Redside)(?=[ .,:<"»·]|$)/i);
     }
   });
 });

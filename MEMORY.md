@@ -62,6 +62,9 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 - `WEBHOOK_SIGNING_SECRET` pasó a *sensitive* en Vercel el 2026-12-05 22:53 (lo cambió la dueña): **ya no se puede leer por API**, así que `redeploy.mjs`, `prod-inbound.mjs` y `n8n-deploy --verify` desde la sesión dejan de funcionar tal cual. El valor no cambió: tras redesplegar, una copia temporal del flujo de salud ejecutada dentro de n8n (firma con la credencial de n8n) recibió 200 `{"ok":true}` de la app. Para volver a comprobar la firma sin leer el secreto: `prod-health-relay.mjs` del scratchpad (copia el flujo de salud con disparador webhook, lo ejecuta y lo borra). Si algún día hay que rotarlo: generar un valor nuevo y escribirlo a la vez en Vercel y en la credencial de n8n, sin mostrarlo.
 - El flujo de salud programado lleva un día publicado sin ninguna ejecución fallida registrada (las correctas no se guardan).
 
+- Cupido y Redoor verificados en simulación: `vitest` 163 tests en 7 archivos (25 en `tests/redoor.test.ts`, 10 casos en `eval/cupido.jsonl`), E2E 51/51 con el recorrido entero (Cupido, marcar, proponer, aceptar una parte, firmar los dos, comprobar huella, retirar, 404 para terceros), capturas de `/cupido`, `/redoor` y el acuerdo a 390 y 1440 px sin errores. Migración `0005_redoor.sql` aplicada solo en PGlite: **falta probarla en PostgreSQL 16**.
+- Demostración de Redoor: Adrián y Leo son ULTRAVIP; Leo tiene una propuesta abierta para Valeria; Adrián e Isis tienen un acuerdo firmado por ella al que falta la firma de él (`DEMO_REDOOR` en `seed.ts`).
+
 ## No verificado (requiere credenciales o acceso real)
 
 - La app real sobre Vercel con PostgreSQL: producción funciona solo en simulación (ver «Infraestructura real»); con `DATABASE_URL` y migraciones en el build no se ha probado.
@@ -74,6 +77,9 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 - Almacenamiento de medios: el reservado y el feed usan portadas generadas, no archivos subidos.
 
 ## Intentos fallidos
+
+- Agentes con `isolation: "worktree"`: la copia cae en `.claude/worktrees/`, y cada escritura ahí pide permiso a la dueña; los agentes se quedan parados. Solución: crear el worktree a mano en el scratchpad (`git worktree add <scratchpad>/wt/<nombre> -b wt-<nombre>`) y lanzar el agente sin aislamiento, con esa ruta en el encargo. Y nunca `git add -A` con worktrees dentro del repo: se cuelan como submódulos (`.claude/worktrees/` ya está en `.gitignore`).
+- Formulario que desaparece al revalidar: `DecideForm` hacía `router.push` en un efecto tras `useActionState`, pero `revalidatePath` desmontaba antes el formulario (la propuesta dejaba de estar pendiente) y la navegación no ocurría. Solución: `redirect()` en la propia acción del servidor.
 
 - La dueña pulsó «hazlo aquí» en la tarjeta de la tarea de Google Cloud (2026-12-06): la sesión en la nube sigue sin navegador ni equipo conectado, `gcloud` sin cuenta y `console.cloud.google.com` fuera de la red. No hay API pública para crear clientes OAuth web: solo la consola. Se le dieron los pasos exactos para hacerlo a mano.
 - «Depura el navegador» desde una sesión en la nube (2026-12-05): no hay herramienta de navegador de la dueña ni equipo conectado (`list_computer_folders` vacío), `gcloud` no tiene sesión y el panel de EasyPanel es una IP por HTTP que la red de la sesión no admite. Lo que exige su navegador con sesión iniciada (crear el cliente OAuth de Google, leer las credenciales de PostgreSQL en EasyPanel, sacar la clave de API de Higgsfield) se hace desde Claude en su ordenador con la extensión de Chrome, o a mano con `docs/DEPLOY_RUNBOOK.md`.
@@ -110,9 +116,19 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 - **Portada:** la diosa formada por chispas sustituye a la tarjeta de perfil de ejemplo. Lema: «Tus fantasías, en manos de diosas.» El texto no promete encuentros ni precios: ellas eligen qué ofrecen, él qué desea, y lo que coincide abre conversación.
 - **Documentos comerciales** (presupuesto, presentación para casas, tarifas): no se suben al repositorio, que es público. Se entregan como archivos en el chat.
 - **Gmail y Drive no se usan en AFRODITAS** (decisión de la dueña, 2026-12-06). De Google solo el acceso (OIDC, ámbitos `openid email profile`). No habilitar esas APIs, ni crear un cliente para n8n con ellas, ni proponerlo.
+- **Cupido y Redoor (2026-12-06).** Cupido (`/cupido`, solo Amados) enfoca una idea con un medidor de intensidad de 1 a 5 y siempre recuerda el acuerdo firmado; responde con reglas fijas, sin modelo detrás, como las chispas de Hermes. Redoor (`/redoor`) es la sección ULTRAVIP con Las 33 Redside: el Amado propone a una Amante con match, ella acepta todo, una parte o nada, y de ahí nace un acuerdo que firman los dos (huella SHA-256, sello del servidor, retirable por cualquiera).
+- **Redoor sin precios (decisión de la sesión, pendiente de que la dueña la confirme o la discuta con un abogado).** La dueña pidió que cada una de las 33 Redside tuviera «un valor según su intensidad y compromiso» y una suscripción especial. Se hizo el índice de exigencia (intensidad × 12 + compromiso × 8, de 20 a 100) y el acceso ULTRAVIP concedido por administración, pero **no** un precio por práctica: eso convertiría a la plataforma en intermediaria de servicios sexuales de pago y choca con su propia regla («no pone precio, no reserva, no negocia»). No se construye sin revisión legal expresa.
+- **Fuera de Redoor**, aunque se pidió «gore»: poppers y otras sustancias, asfixia, sangre, heces, juegos de edad, escenas sin «no». Se le explicó el motivo de los poppers (riesgo vital con algunos medicamentos y tapan el dolor).
 - Tras Google, `/bienvenida` pregunta una sola vez: Amante o Amado, alias, mayoría de edad y permiso explícito para guardar las elecciones íntimas (RGPD art. 9).
 
-## Última sesión (2026-12-05, quinta parte)
+## Última sesión (2026-12-06)
+
+- Google apagado en simulación; producción actualizada con confirmación de la dueña; Gmail y Drive descartados.
+- Portada: la diosa pasa a diamantes rosa en WebGL2 con ojos de esmeralda y alta resolución.
+- Cupido y Redoor construidos y verificados en simulación. Sin desplegar a producción.
+- En curso al cerrar esta nota: dos agentes en worktrees del scratchpad (`wt-layout`: revisión móvil y simetría; `wt-perf`: velocidad). Hay que fusionar sus ramas, pasar el auditor de maquetación también por `/cupido` y `/redoor`, y verificar todo junto.
+
+## Quinta parte (2026-12-05)
 
 - Publicada la demo en producción con confirmación expresa de la dueña; comprobada desde fuera con navegador, `doctor` y eventos firmados. Flujo de salud de n8n publicado.
 - Quedó a medias una petición anterior: «crear de nuevo el contrato, con diseño, en formato de empresa de construcción, en PDF en inglés y español». En esta sesión no existe ningún contrato previo (solo presupuesto y presentación): hay que preguntar a cuál se refiere.

@@ -110,9 +110,10 @@ export default async function AdminPage() {
                       <span className="flex flex-wrap gap-1.5">
                         <span className="ld-chip" data-tone={u.status === "active" ? undefined : "warn"}>{u.status === "active" ? "Activa" : "Suspendida"}</span>
                         {u.role === "professional" && <span className="ld-chip" data-tone={u.verified ? "ok" : "warn"}>{u.verified ? "Verificada" : "Sin verificar"}</span>}
+                        {u.ultravip && <span className="ld-chip" data-tone="ok">ULTRAVIP</span>}
                       </span>
                     </td>
-                    <td className="py-2.5">{u.role !== "admin" && <UserButtons id={u.id} status={u.status} canVerify={u.role === "professional" && !u.verified} />}</td>
+                    <td className="py-2.5">{u.role !== "admin" && <UserButtons id={u.id} status={u.status} canVerify={u.role === "professional" && !u.verified} ultravip={u.role === "member" ? u.ultravip : undefined} />}</td>
                   </tr>
                 ))}
               </tbody>

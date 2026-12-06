@@ -224,6 +224,67 @@ async function session(role) {
   await ctx.close();
 }
 
+// ── Cupido y Redoor: el Amado propone, la Amante dispone ─────
+const AGREEMENT = "00000000-0000-4000-8000-000000007101"; // Adrián e Isis: firmado por ella, falta él
+{
+  const { ctx, page } = await session("member");
+  await page.goto(`${BASE}/cupido`);
+  await page.getByLabel("Tu idea").fill("Me gustaría que me atara con cuerdas y que mandara ella toda la tarde");
+  await page.getByRole("radio", { name: /Atrevida/ }).check({ force: true });
+  await page.getByRole("button", { name: "Pedir ideas a Cupido" }).click();
+  await page.getByRole("heading", { name: "Cómo enfocarla" }).waitFor();
+  check("Cupido propone una práctica que encaja con la idea", (await page.getByText("Cuerdas del Zigurat").count()) > 0);
+  const notice = await page.locator("[data-cupid-agreement]").innerText();
+  check("Cupido recuerda siempre el acuerdo firmado con huella SHA-256", /acuerdo/i.test(notice) && notice.includes("SHA-256"), notice.slice(0, 80));
+
+  await page.goto(`${BASE}/redoor`);
+  await page.getByRole("heading", { name: "Las 33 Redside" }).waitFor();
+  check("Redoor muestra las 33 Redside al Amado ULTRAVIP", (await page.locator("button.ld-xp-toggle").count()) === 33, String(await page.locator("button.ld-xp-toggle").count()));
+  check("Redoor dice que no hay precios", (await page.getByText("no pone precio a ninguna práctica").count()) > 0);
+  await page.locator("summary", { hasText: "Nueva propuesta" }).click();
+  await page.locator("label", { hasText: "A sus Pies" }).locator('input[name="practice"]').check();
+  await page.getByRole("button", { name: "Proponer" }).click();
+  await page.getByText("Propuesta enviada").waitFor();
+  check("el Amado propone a una Amante con match una práctica en la que coinciden", true);
+
+  await page.goto(`${BASE}/redoor/acuerdo/${AGREEMENT}`);
+  await page.locator("[data-agreement-state]", { hasText: "Falta tu firma" }).waitFor();
+  await page.getByLabel(/He leído el acuerdo entero/).check();
+  await page.getByLabel(/Firmo porque quiero/).check();
+  await page.getByRole("button", { name: "Firmo" }).click();
+  await page.locator("[data-agreement-state]", { hasText: "Firmado por los dos" }).waitFor();
+  check("el acuerdo vale cuando firman los dos", true);
+  check("la huella del acuerdo se comprueba en pantalla", (await page.locator("[data-agreement-check]").innerText()).includes("Comprobado"));
+  check("la huella SHA-256 tiene 64 caracteres", /^[0-9a-f]{64}$/.test((await page.locator("[data-agreement-hash]").innerText()).trim()));
+  await ctx.close();
+}
+{
+  const { ctx, page } = await session("professional");
+  const res = await page.goto(`${BASE}/redoor/acuerdo/${AGREEMENT}`);
+  check("quien no es parte de un acuerdo no puede leerlo", res?.status() === 404, `HTTP ${res?.status()}`);
+  await page.goto(`${BASE}/redoor`);
+  const proposal = page.locator('li[data-proposal="pending"]', { hasText: "Leo" });
+  await proposal.waitFor();
+  await proposal.locator("label", { hasText: "Sala de Espejos" }).locator('input[name="practice"]').check();
+  await proposal.getByLabel("Palabra de seguridad").fill("rubí");
+  await proposal.getByRole("button", { name: "Aceptar lo marcado" }).click();
+  await page.waitForURL(/\/redoor\/acuerdo\//);
+  await page.locator("[data-agreement-state]", { hasText: "Falta tu firma" }).waitFor();
+  const doc = await page.locator("[data-agreement-document]").innerText();
+  check("la Amante acepta solo una parte y el acuerdo recoge eso y su palabra de seguridad", doc.includes("Sala de Espejos") && !doc.includes("Amo por una Noche") && doc.includes("«rubí»"));
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Retirar mi acuerdo" }).click();
+  await page.locator("[data-agreement-state]", { hasText: "Retirado" }).waitFor();
+  check("cualquiera de las dos partes retira el acuerdo cuando quiere", true);
+  await ctx.close();
+}
+{
+  const { ctx, page } = await session("admin");
+  await page.goto(`${BASE}/redoor`);
+  check("administración no entra en Redoor", !page.url().includes("/redoor"), page.url());
+  await ctx.close();
+}
+
 // ── Administración ───────────────────────────────────────────
 {
   const { ctx, page } = await session("admin");

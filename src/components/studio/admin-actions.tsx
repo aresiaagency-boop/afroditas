@@ -2,6 +2,7 @@
 
 import { useTransition } from "react";
 import { resolveReport, setUserStatus, verifyProfessional, type ActionResult } from "@/app/actions";
+import { grantUltravip } from "@/app/redoor-actions";
 import { useNotify } from "@/components/diamond";
 
 function useAct() {
@@ -29,10 +30,10 @@ export function ReportButtons({ id }: { id: string }) {
   );
 }
 
-export function UserButtons({ id, status, canVerify }: { id: string; status: string; canVerify: boolean }) {
+export function UserButtons({ id, status, canVerify, ultravip }: { id: string; status: string; canVerify: boolean; /** `undefined` si la cuenta no es de un Amado. */ ultravip?: boolean }) {
   const { pending, act } = useAct();
   return (
-    <div className="flex justify-end gap-1.5">
+    <div className="flex flex-wrap justify-end gap-1.5">
       {canVerify && (
         <button
           className="ld-btn"
@@ -43,6 +44,16 @@ export function UserButtons({ id, status, canVerify }: { id: string; status: str
           }}
         >
           Verificar
+        </button>
+      )}
+      {ultravip !== undefined && (
+        <button
+          className="ld-btn"
+          data-size="sm"
+          disabled={pending}
+          onClick={() => act(() => grantUltravip(id, ultravip ? null : 30), ultravip ? "Acceso ULTRAVIP retirado" : "ULTRAVIP durante 30 días")}
+        >
+          {ultravip ? "Quitar ULTRAVIP" : "ULTRAVIP 30 días"}
         </button>
       )}
       {status === "active" ? (

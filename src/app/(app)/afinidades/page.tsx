@@ -75,6 +75,19 @@ export default async function AffinitiesPage({ searchParams }: { searchParams: P
         })}
       </div>
 
+      {viewer.role !== "admin" && (
+        <p className="mt-8 flex flex-wrap gap-2.5">
+          {!isAmante && (
+            <Link href="/cupido" className="ld-btn" data-size="sm">
+              ¿Tienes una idea? Pregunta a Cupido
+            </Link>
+          )}
+          <Link href="/redoor" className="ld-btn" data-variant="ghost" data-size="sm">
+            Redoor · Las 33 Redside
+          </Link>
+        </p>
+      )}
+
       <p className="mt-8 text-sm text-[var(--ink-faint)]">
         Todo ocurre entre adultos. Los límites se hablan antes y, si alguien dice «para», se para. En cada experiencia, «Raíz histórica» te
         dice qué está documentado y qué es leyenda. <Link href="/diosas" className="underline underline-offset-4">Conoce a Las Diosas</Link>.

@@ -52,6 +52,16 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <Link href="/diosas" className="ld-btn hidden md:inline-flex" data-variant="ghost" data-size="sm">
               Las Diosas
             </Link>
+            {viewer.role === "member" && (
+              <Link href="/cupido" className="ld-btn hidden lg:inline-flex" data-variant="ghost" data-size="sm">
+                Cupido
+              </Link>
+            )}
+            {viewer.role !== "admin" && (
+              <Link href="/redoor" className="ld-btn hidden lg:inline-flex" data-variant="ghost" data-size="sm">
+                Redoor
+              </Link>
+            )}
             <Link href="/notificaciones" className="ld-btn relative" data-variant="ghost" data-size="icon" aria-label={`Notificaciones${unread.notifications ? `, ${unread.notifications} sin leer` : ""}`}>
               <Bell className="h-5 w-5" aria-hidden="true" />
               {unread.notifications > 0 && <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-[#ff2800] ring-2 ring-[#100710]" aria-hidden="true" />}

@@ -16,8 +16,9 @@ export async function getAdminOverview() {
          FROM reports r JOIN profiles pr ON pr.user_id = r.reporter_id
         ORDER BY (r.status = 'open') DESC, (r.reason IN ('minor_suspected','coercion','non_consensual')) DESC, r.created_at DESC LIMIT 30`,
     ),
-    q<{ id: string; alias: string; display_name: string; role: string; status: string; verified: boolean; age_verified: boolean; created_at: Date }>(
-      `SELECT u.id, p.alias, p.display_name, u.role, u.status, p.verified, (u.age_verified_at IS NOT NULL) AS age_verified, u.created_at
+    q<{ id: string; alias: string; display_name: string; role: string; status: string; verified: boolean; age_verified: boolean; ultravip: boolean; created_at: Date }>(
+      `SELECT u.id, p.alias, p.display_name, u.role, u.status, p.verified, (u.age_verified_at IS NOT NULL) AS age_verified,
+              coalesce(u.ultravip_until > now(), false) AS ultravip, u.created_at
          FROM users u JOIN profiles p ON p.user_id = u.id ORDER BY (u.role = 'professional') DESC, p.alias LIMIT 60`,
     ),
     q<{ id: string; action: string; target: string; created_at: Date; actor: string | null }>(

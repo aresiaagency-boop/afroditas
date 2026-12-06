@@ -1,5 +1,7 @@
 import "server-only";
 import { EXPERIENCES } from "../experiences/catalog.ts";
+import { getRedside } from "../redside/catalog.ts";
+import { buildAgreement, sha256Hex, signatureFor } from "../security/agreement.ts";
 import type { Db } from "./index";
 
 /**
@@ -13,6 +15,13 @@ export const DEMO = {
   admin: uid(1),
   pro: uid(10), // Valeria Noir: la cuenta profesional de demostración
   member: uid(50), // Adrián: la cuenta de miembro de demostración
+} as const;
+
+/** Identificadores fijos de la demostración de Redoor. */
+export const DEMO_REDOOR = {
+  pendingProposal: uid(7001), // de Leo para Valeria, sin responder
+  acceptedProposal: uid(7002), // de Adrián para Isis, aceptada
+  agreement: uid(7101), // firmado por Isis; falta la firma de Adrián
 } as const;
 
 const ago = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
@@ -286,6 +295,39 @@ export async function seedSimulation(db: Db): Promise<void> {
   await pair(DEMO.pro, uid(52), false, 5);
   await pair(DEMO.pro, uid(54), false, 1);
   await pair(uid(11), DEMO.member, true, 24 * 20);
+
+  /* ── Redoor: ULTRAVIP, Las 33 Redside, una propuesta abierta y un acuerdo a medio firmar ── */
+  const redoor = async (userId: string, ids: string[]) => {
+    await ins(`INSERT INTO consents (user_id, kind) VALUES ($1,'redoor') ON CONFLICT DO NOTHING`, [userId]);
+    for (const id of ids) await ins(`INSERT INTO redside_choices (user_id, practice_id) VALUES ($1,$2) ON CONFLICT DO NOTHING`, [userId, id]);
+  };
+  // Adrián y Leo son ULTRAVIP; el resto de Amados, no.
+  await ins(`UPDATE users SET ultravip_until = $2 WHERE id = ANY($1::uuid[])`, [[DEMO.member, uid(51)], ahead(24 * 30)]);
+  await redoor(DEMO.member, ["a-sus-pies", "banquete-sobre-la-piel", "cera-tibia", "hielo-y-fuego", "crecida-del-nilo", "reina-sentada", "jardines-colgantes", "atado-al-mastil", "adoracion"]);
+  await redoor(uid(51), ["azotes-lupercalia", "amo-por-una-noche", "sala-de-espejos", "desnudo-ante-la-reina", "leon-de-ishtar", "vestido-de-onfale"]);
+  await redoor(DEMO.pro, ["azotes-lupercalia", "amo-por-una-noche", "a-sus-pies", "sala-de-espejos", "desnudo-ante-la-reina", "reina-sentada", "adoracion", "un-dia-a-sus-ordenes", "atado-al-mastil"]);
+  await redoor(uid(11), ["a-sus-pies", "banquete-sobre-la-piel", "hielo-y-fuego", "miel-hasta-el-final", "crecida-del-nilo", "adoracion", "jardines-colgantes", "papiro-prohibido"]);
+  // Leo propone a Valeria: espera su respuesta.
+  await ins(`INSERT INTO redoor_proposals (id, member_id, pro_id, idea, intensity, practice_ids, created_at) VALUES ($1,$2,$3,$4,3,$5,$6)`, [
+    DEMO_REDOOR.pendingProposal, uid(51), DEMO.pro, "Una tarde con papeles claros: tú mandas y yo aprendo. Empezaría por el espejo.", ["amo-por-una-noche", "sala-de-espejos", "desnudo-ante-la-reina"], ago(6),
+  ]);
+  // Adrián propuso a Isis; ella aceptó dos de tres y ya firmó. Falta la firma de él.
+  {
+    const createdAt = ago(30);
+    const practices = ["hielo-y-fuego", "crecida-del-nilo"].map((id) => getRedside(id)!);
+    const document = buildAgreement({
+      id: DEMO_REDOOR.agreement, createdAt, memberAlias: "adrian.m", proAlias: "isis.dorada", practices,
+      limits: "Hielo solo en espalda y piernas. Si digo que hoy termina sin final, termina sin final.", safeWord: "granada",
+    });
+    const hash = sha256Hex(document);
+    const proSignedAt = ago(29);
+    await ins(`INSERT INTO redoor_proposals (id, member_id, pro_id, idea, intensity, practice_ids, accepted_ids, status, created_at, decided_at) VALUES ($1,$2,$3,$4,3,$5,$6,'accepted',$7,$8)`, [
+      DEMO_REDOOR.acceptedProposal, DEMO.member, uid(11), "Después del masaje, que el ritmo lo lleves tú hasta el final.", ["hielo-y-fuego", "crecida-del-nilo", "jardines-colgantes"], ["hielo-y-fuego", "crecida-del-nilo"], ago(40), createdAt,
+    ]);
+    await ins(`INSERT INTO redoor_agreements (id, proposal_id, member_id, pro_id, document, document_sha256, pro_signed_at, pro_signature, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`, [
+      DEMO_REDOOR.agreement, DEMO_REDOOR.acceptedProposal, DEMO.member, uid(11), document, hash, proSignedAt, signatureFor(hash, uid(11), proSignedAt), createdAt,
+    ]);
+  }
 
   const day = (d: number) => new Date(Date.now() - d * 86_400_000).toISOString().slice(0, 10);
   await ins(`INSERT INTO encounters (pro_id, member_id, experience_id, title, happened_on, pro_note, member_note) VALUES ($1,$2,$3,$4,$5,$6,$7)`, [

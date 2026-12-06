@@ -123,6 +123,9 @@ export default async function FlamesPage() {
           <Link href="/afinidades" className="ld-btn" data-size="sm">
             Mis 33 experiencias · {mine.length} {mine.length === 1 ? "elegida" : "elegidas"}
           </Link>
+          <Link href="/redoor" className="ld-btn" data-variant="ghost" data-size="sm">
+            Redoor
+          </Link>
         </div>
         <div className="mt-6 grid gap-3">
           <Fold open tone="ferrari" title="Te han encendido" hint="Amados que esperan tu respuesta" value={pending.length}>
@@ -161,6 +164,12 @@ export default async function FlamesPage() {
       <div className="mt-5 flex flex-wrap gap-2.5">
         <Link href="/afinidades" className="ld-btn" data-size="sm">
           Mis 33 experiencias · {mine.length} {mine.length === 1 ? "elegida" : "elegidas"}
+        </Link>
+        <Link href="/cupido" className="ld-btn" data-variant="ghost" data-size="sm">
+          Cupido
+        </Link>
+        <Link href="/redoor" className="ld-btn" data-variant="ghost" data-size="sm">
+          Redoor
         </Link>
       </div>
       {mine.length === 0 && (
