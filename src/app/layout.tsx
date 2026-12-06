@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { PauseOffscreen } from "@/components/shell/pause-offscreen";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -25,6 +26,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </a>
         <div className="pave" aria-hidden="true" />
         <div className="relative z-[1]">{children}</div>
+        <PauseOffscreen />
       </body>
     </html>
   );

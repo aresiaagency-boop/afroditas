@@ -5,10 +5,10 @@ import { SignJWT, jwtVerify } from "jose";
 import { cache } from "react";
 import { q1 } from "@/lib/db";
 import { sessionSecret } from "@/lib/env";
+import { ADULT_COOKIE, SESSION_COOKIE, SESSION_HINT_COOKIE } from "./cookies";
 import type { Role } from "./rbac";
 
-export const SESSION_COOKIE = "afr_session";
-export const ADULT_COOKIE = "afr_adult";
+export { ADULT_COOKIE, SESSION_COOKIE };
 const MAX_AGE = 60 * 60 * 24 * 7;
 
 export type Viewer = {
@@ -36,10 +36,14 @@ export async function createSession(userId: string): Promise<void> {
     path: "/",
     maxAge: MAX_AGE,
   });
+  // Pista sin datos para la interfaz (ver `cookies.ts`). La sesión sigue siendo la cookie httpOnly de arriba.
+  jar.set(SESSION_HINT_COOKIE, "1", { httpOnly: false, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: MAX_AGE });
 }
 
 export async function destroySession(): Promise<void> {
-  (await cookies()).delete(SESSION_COOKIE);
+  const jar = await cookies();
+  jar.delete(SESSION_COOKIE);
+  jar.delete(SESSION_HINT_COOKIE);
 }
 
 /**

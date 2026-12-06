@@ -7,7 +7,8 @@ import { z } from "zod";
 import { AGENTS, type AgentId } from "@/lib/agents/catalog";
 import { runAgent } from "@/lib/agents/run";
 import { guard, safetyError } from "@/lib/auth/guard";
-import { ADULT_COOKIE, destroySession, getViewer } from "@/lib/auth/session";
+import { ADULT_COOKIE, ADULT_MAX_AGE } from "@/lib/auth/cookies";
+import { destroySession, getViewer } from "@/lib/auth/session";
 import { q, q1 } from "@/lib/db";
 import { isSimulation } from "@/lib/env";
 import { emitEvent } from "@/lib/events";
@@ -23,12 +24,14 @@ const alias = z.string().regex(/^[a-z0-9_.]{3,24}$/);
 
 /* ── Sesión y mayoría de edad ───────────────────────────────── */
 export async function confirmAdult(): Promise<void> {
+  // Legible desde el navegador (no es un secreto: vale «1»): la portada estática decide con ella, antes
+  // de pintar, si enseña la puerta de edad. El servidor la sigue comprobando en cada página con sesión.
   (await cookies()).set(ADULT_COOKIE, "1", {
-    httpOnly: true,
+    httpOnly: false,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: 60 * 60 * 24 * 30,
+    maxAge: ADULT_MAX_AGE,
   });
   const viewer = await getViewer();
   if (viewer) {
