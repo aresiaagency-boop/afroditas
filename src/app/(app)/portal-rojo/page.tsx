@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Fold, ShineTitle, toneForRole } from "@/components/diamond";
+import { Fold, shineClass, ShineTitle, toneForRole } from "@/components/diamond";
 import { AgreementExplainer } from "@/components/redoor/agreement-explainer";
 import { IntensityMeter } from "@/components/redoor/meter";
 import { DecideForm, EnterRedoorForm, ExitRedoorButton, ProposeForm, WithdrawButton } from "@/components/redoor/redoor-forms";
@@ -10,7 +10,7 @@ import { UNIVERSE_META, UNIVERSE_ORDER } from "@/lib/experiences/catalog";
 import { getRedside, REDSIDE, REDSIDE_EXCLUDED } from "@/lib/redside/catalog";
 import { getRedsideChoices, listAgreements, listProposals, redoorAccess, redoorPartners, type ProposalStatus } from "@/lib/repos/redoor";
 
-export const metadata: Metadata = { title: "Redoor · Las 33 Redside" };
+export const metadata: Metadata = { title: "El Portal Rojo · Las 33 Redside" };
 
 const STATUS: Record<ProposalStatus, { label: string; tone?: "ok" | "warn" | "live" }> = {
   pending: { label: "Esperando respuesta", tone: "warn" },
@@ -23,7 +23,7 @@ const NO_PRICE = "AFRODITAS no pone precio a ninguna práctica, no reserva y no 
 
 function Excluded() {
   return (
-    <Fold tone="lilac" title="Lo que no entra en Redoor" hint="Seis cosas que aquí no se proponen, y por qué">
+    <Fold tone="lilac" title="Lo que no entra en El Portal Rojo" hint="Seis cosas que aquí no se proponen, y por qué">
       <ul className="grid max-w-[66ch] gap-2.5">
         {REDSIDE_EXCLUDED.map(([what, why]) => (
           <li key={what}>
@@ -44,10 +44,14 @@ export default async function RedoorPage() {
 
   const head = (
     <>
-      <p className="eyebrow">Redoor · solo ULTRAVIP</p>
-      <ShineTitle tone={tone} className="mt-3 text-4xl leading-[1.04] sm:text-5xl">
-        Las 33 Redside
+      <p className="eyebrow">Solo ULTRAVIP</p>
+      {/* El nombre de la sección es lo único de la app que va en rojo fuego. */}
+      <ShineTitle tone="fuego" className="mt-3 text-5xl leading-[1.02] sm:text-6xl">
+        El Portal Rojo
       </ShineTitle>
+      <p className="display mt-2 text-2xl sm:text-3xl">
+        <span className={shineClass(tone)}>Las 33 Redside</span>
+      </p>
     </>
   );
 
@@ -57,12 +61,12 @@ export default async function RedoorPage() {
       <div className="mx-auto max-w-3xl">
         {head}
         <p className="mt-4 max-w-xl text-[var(--ink-soft)]">
-          Redoor es la puerta roja de AFRODITAS: treinta y tres prácticas de alta intensidad entre adultos, contadas sin rodeos y con sus
+          El Portal Rojo es la sección más intensa de AFRODITAS: treinta y tres prácticas de alta intensidad entre adultos, contadas sin rodeos y con sus
           cuidados. {isAmante ? "Él propone y tú dispones." : "Tú propones y ella dispone."} Nada vale sin un acuerdo firmado por los dos.
         </p>
         <p className="ld-chip mt-6 !whitespace-normal !rounded-2xl !px-4 !py-3" data-tone="warn" role="status">
           {isAmante
-            ? "Podrás abrir tu Redoor cuando administración haya verificado tu edad."
+            ? "Podrás abrir tu Portal Rojo cuando administración haya verificado tu edad."
             : "Esta sección es solo para Amados ULTRAVIP. El acceso lo concede la casa; dentro de la app no se cobra nada."}
         </p>
         <p className="mt-4 max-w-xl text-sm text-[var(--ink-faint)]">{NO_PRICE}</p>
@@ -163,7 +167,7 @@ export default async function RedoorPage() {
               <ProposeForm partners={partners.map((p) => ({ alias: p.alias, displayName: p.displayName, shared: brief(p.shared) }))} />
             ) : (
               <p className="max-w-[62ch] text-[var(--ink-soft)]">
-                Para proponer hace falta una Amante con la que ya tengas match y que haya abierto su Redoor. Enciende llamas en{" "}
+                Para proponer hace falta una Amante con la que ya tengas match y que haya abierto su Portal Rojo. Enciende llamas en{" "}
                 <Link href="/llamas" className="underline underline-offset-4">
                   Llamas
                 </Link>{" "}
@@ -198,7 +202,7 @@ export default async function RedoorPage() {
                       </span>
                     ))}
                   </p>
-                  {p.idea && <p className="ld-story mt-3 max-w-[62ch] text-[var(--ink-soft)]">«{p.idea}»</p>}
+                  {p.idea && <p className="mt-3 max-w-[62ch] italic text-[var(--ink-soft)] [overflow-wrap:anywhere]">«{p.idea}»</p>}
                   {p.status === "pending" && p.side === "pro" && (
                     <div className="mt-4 border-t border-white/10 pt-4">
                       <DecideForm proposalId={p.id} practices={brief(p.practiceIds)} />
@@ -207,7 +211,7 @@ export default async function RedoorPage() {
                   {(p.agreementId || (p.status === "pending" && p.side === "member")) && (
                     <div className="mt-3 flex flex-wrap gap-2">
                       {p.agreementId && (
-                        <Link href={`/redoor/acuerdo/${p.agreementId}`} className="ld-btn" data-size="sm">
+                        <Link href={`/portal-rojo/acuerdo/${p.agreementId}`} className="ld-btn" data-size="sm">
                           Ver el acuerdo
                         </Link>
                       )}
@@ -237,7 +241,7 @@ export default async function RedoorPage() {
                       <span className="ld-chip" data-tone={a.revokedAt ? undefined : a.inForce ? "ok" : "warn"}>
                         {state}
                       </span>
-                      <Link href={`/redoor/acuerdo/${a.id}`} className="ld-btn" data-size="sm">
+                      <Link href={`/portal-rojo/acuerdo/${a.id}`} className="ld-btn" data-size="sm">
                         Abrir
                       </Link>
                     </span>
@@ -252,7 +256,7 @@ export default async function RedoorPage() {
         <Excluded />
       </div>
 
-      <div className="mt-8 flex flex-wrap items-center gap-2.5">
+      <div className="ld-actions mt-8">
         {!isAmante && (
           <Link href="/cupido" className="ld-btn" data-size="sm">
             Preguntar a Cupido
@@ -260,6 +264,7 @@ export default async function RedoorPage() {
         )}
         <ExitRedoorButton />
       </div>
+      <p className="mt-2 text-xs text-[var(--ink-faint)]">Al salir se borran las prácticas que marcaste y se cierran tus propuestas abiertas.</p>
     </div>
   );
 }

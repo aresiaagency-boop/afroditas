@@ -13,7 +13,7 @@ Vocabulario de la interfaz (los nombres de archivos, componentes y API no cambia
 | «Las Diosas» | El nombre colectivo de las Amantes y la página de Venus, Hathor, Ishtar y Aphrodite | `/diosas` (`/heritage` redirige) |
 | «Panel de control de Diosas» | El panel de la Amante (antes «Mission Control») | `/studio` |
 | «Cupido» | Asistente de IA del Amado: enfoca una idea y la gradúa con el medidor de intensidad (1 a 5) | `/cupido` |
-| «Redoor» · «Las 33 Redside» | Sección ULTRAVIP: 33 prácticas de alta intensidad. El Amado propone, la Amante dispone | `/redoor` |
+| «El Portal Rojo» · «Las 33 Redside» | Sección ULTRAVIP: 33 prácticas de alta intensidad. El Amado propone, la Amante dispone. En código sigue llamándose `redoor` | `/portal-rojo` (`/redoor` redirige) |
 
 Lee `MEMORY.md` antes de empezar y actualízalo al terminar.
 
@@ -42,6 +42,7 @@ npm run db:migrate     # aplica db/migrations a DATABASE_URL (-- --status para l
 npm run db:seed-demo   # datos ficticios en un Postgres vacío (SEED_DEMO=datos-ficticios)
 npm run e2e            # Playwright contra BASE_URL; necesita servidor recién arrancado
 npm run screenshots    # capturas de todas las pantallas por rol en artifacts/screens (y la portada viva, con movimiento)
+npm run audit:layout   # maquetación: solapes, desbordes, simetría y objetivos táctiles en todas las pantallas y tamaños (BASE_URL, servidor recién arrancado)
 npm run doctor         # diagnóstico del entorno: variables, Postgres, Redis, n8n, despliegue (APP_URL)
 npm run secrets        # genera AUTH_SECRET, TOKEN_ENCRYPTION_KEY y WEBHOOK_SIGNING_SECRET en tu terminal
 npm run n8n:deploy     # despliega n8n/workflows por la API de n8n (N8N_BASE_URL, N8N_API_KEY); -- --verify [--relay] lo comprueba
@@ -74,6 +75,8 @@ Antes de dar algo por hecho: `lint`, `typecheck`, `test`, `build`, y si toca int
   elecciones, rojo que late = experiencia que aún no has elegido (decisión de la dueña, 2026-12-05). No lo uses de adorno.
 - Títulos con luz (`ShineTitle`, `shineClass`): `diosa` lo de la Amante, `amado` lo del Amado (con `Polaris`), `safe` seguridad,
   `plasma` administración y la frase de las cuatro culturas. En páginas compartidas, `toneForRole(viewer.role)`.
+- Rojo fuego (`shine-fuego`, tono `fuego`): solo para el nombre «El Portal Rojo». No sale de ningún rol ni se usa en otro título.
+- Maquetación: un margen (`--gutter`), un alto de control (`--ctl`) y un ritmo (`--stack`). Antes de dar por buena una pantalla, `npm run audit:layout` sin hallazgos.
 - No se promete seguridad absoluta en ningún texto («inhackeable» y parecidos): se dice lo que hace el código.
 - Respeta `prefers-reduced-motion` y contraste AA. Foco visible siempre.
 
@@ -93,9 +96,9 @@ Antes de dar algo por hecho: `lint`, `typecheck`, `test`, `build`, y si toca int
 - Los deseos de un Amado solo los ve la Amante a la que él encendió una llama, y solo los que coinciden.
 - Una Amante sin `age_verified_at` no aparece para nadie más. Toda consulta nueva que liste Amantes debe respetarlo (`listed()` en `repos/social.ts`).
 - El relato es para el Amado y la guía para la Amante. Lo decide el servidor (`detailFor`).
-- Redoor no lleva precios. Ninguna práctica tiene tarifa: `intensity` y `commitment` miden exigencia. El acceso ULTRAVIP lo concede administración; la app no cobra.
-- En Redoor nada vale sin acuerdo firmado por los dos, y cualquiera lo retira cuando quiere. Un acuerdo solo lo leen sus dos partes (ni administración).
-- Fuera de Redoor, siempre: sustancias (poppers incluidos), asfixia, sangre, heces, juegos de edad y cualquier escena donde el «no» no cuente (`REDSIDE_EXCLUDED`).
+- El Portal Rojo no lleva precios. Ninguna práctica tiene tarifa: `intensity` y `commitment` miden exigencia. El acceso ULTRAVIP lo concede administración; la app no cobra.
+- En El Portal Rojo nada vale sin acuerdo firmado por los dos, y cualquiera lo retira cuando quiere. Un acuerdo solo lo leen sus dos partes (ni administración).
+- Fuera de El Portal Rojo, siempre: sustancias (poppers incluidos), asfixia, sangre, heces, juegos de edad y cualquier escena donde el «no» no cuente (`REDSIDE_EXCLUDED`).
 - Sin Supabase, Firebase, Railway, Render ni bases de datos nuevas sin aprobación expresa.
 - No se despliega a producción sin autorización.
 

@@ -1,7 +1,7 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
 /**
- * Acuerdo Redoor: el texto exacto que firman dos personas adultas y las huellas que lo protegen.
+ * Acuerdo de El Portal Rojo: el texto exacto que firman dos personas adultas y las huellas que lo protegen.
  *
  *  - Huella del documento: SHA-256 del texto. Si cambia una sola letra, la huella cambia.
  *  - Firma de cada parte: SHA-256 de «huella | quién | cuándo». La pone el servidor cuando esa persona,
@@ -11,7 +11,7 @@ import { createHash, createHmac, timingSafeEqual } from "node:crypto";
  *
  * El acuerdo deja constancia de lo hablado. No obliga a nadie y no sustituye al consentimiento en el momento.
  */
-export const AGREEMENT_VERSION = "redoor-1";
+export const AGREEMENT_VERSION = "portal-rojo-1";
 
 export type AgreementInput = {
   id: string;
@@ -27,7 +27,7 @@ export type AgreementInput = {
 export function buildAgreement(a: AgreementInput): string {
   const clean = (s: string) => s.normalize("NFC").replace(/\s+/g, " ").trim();
   return [
-    "ACUERDO REDOOR · AFRODITAS",
+    "ACUERDO DE EL PORTAL ROJO · AFRODITAS",
     `Versión: ${AGREEMENT_VERSION}`,
     `Identificador: ${a.id}`,
     `Fecha: ${a.createdAt}`,

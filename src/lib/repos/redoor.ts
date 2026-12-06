@@ -6,10 +6,10 @@ import { getRedside, REDSIDE_IDS } from "@/lib/redside/catalog";
 import { buildAgreement, sealFor, sha256Hex, signatureFor, verifyAgreement, type AgreementCheck } from "@/lib/security/agreement";
 
 /**
- * Redoor: Las 33 Redside, propuestas y acuerdos.
+ * El Portal Rojo (en código, «redoor»): Las 33 Redside, propuestas y acuerdos.
  *
  * Reglas que este archivo hace cumplir en cada consulta:
- *  - Solo entra quien ha dado su consentimiento propio para Redoor. Un Amado, además, tiene que ser ULTRAVIP;
+ *  - Solo entra quien ha dado su consentimiento propio para El Portal Rojo. Un Amado, además, tiene que ser ULTRAVIP;
  *    una Amante, tener la edad verificada.
  *  - Dos personas solo se ven aquí si ya tienen match, y cada una ve de la otra únicamente lo que coincide.
  *  - Una propuesta la decide solo la Amante a la que va dirigida. Un acuerdo lo leen solo sus dos partes.
@@ -49,7 +49,7 @@ export async function acceptRedoor(userId: string): Promise<void> {
   );
 }
 
-/** Salir de Redoor: se retira el consentimiento, se borran sus elecciones y se cierran sus propuestas abiertas. */
+/** Salir de El Portal Rojo: se retira el consentimiento, se borran sus elecciones y se cierran sus propuestas abiertas. */
 export async function leaveRedoor(userId: string): Promise<void> {
   await q(`UPDATE consents SET revoked_at = now() WHERE user_id = $1::uuid AND kind = 'redoor' AND revoked_at IS NULL`, [userId]);
   await q(`DELETE FROM redside_choices WHERE user_id = $1::uuid`, [userId]);
@@ -73,7 +73,7 @@ export async function setRedsideChoice(userId: string, practiceId: string, on: b
 export type RedoorPartner = { userId: string; alias: string; displayName: string; shared: string[] };
 
 /**
- * Con quién puede hablar de Redoor quien mira: personas con las que ya tiene match y que también están dentro.
+ * Con quién puede hablar en El Portal Rojo quien mira: personas con las que ya tiene match y que también están dentro.
  * De cada una solo sale lo que coincide con sus propias elecciones.
  */
 export async function redoorPartners(viewer: { id: string; role: string }): Promise<RedoorPartner[]> {
@@ -150,7 +150,7 @@ export async function listProposals(userId: string): Promise<RedoorProposal[]> {
 
 export type ProposeError = "closed" | "partner" | "practices" | "open" | "limit";
 
-/** El Amado propone. Solo a una Amante con match y Redoor abierto, y solo prácticas en las que coinciden. */
+/** El Amado propone. Solo a una Amante con match y El Portal Rojo abierto, y solo prácticas en las que coinciden. */
 export async function createProposal(
   memberId: string,
   proAlias: string,

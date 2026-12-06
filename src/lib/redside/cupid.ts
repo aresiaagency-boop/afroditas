@@ -26,7 +26,7 @@ export type CupidAdvice = {
   draft: string;
   /** Aviso del acuerdo: sale siempre, en todos los niveles. */
   agreement: string;
-  /** `true` cuando el nivel pide prácticas de Redoor y quien pregunta no es ULTRAVIP. */
+  /** `true` cuando el nivel pide prácticas de El Portal Rojo y quien pregunta no es ULTRAVIP. */
   locked: boolean;
 };
 
@@ -34,7 +34,7 @@ export const CUPID_LEVELS: ReadonlyArray<{ level: RedsideLevel; name: string; hi
   { level: 1, name: REDSIDE_LEVEL_NAME[1], hint: "Compañía, conversación y primeras chispas." },
   { level: 2, name: REDSIDE_LEVEL_NAME[2], hint: "Piel, masaje, juego y miradas." },
   { level: 3, name: REDSIDE_LEVEL_NAME[3], hint: "Poder, ataduras suaves y fantasías con guion." },
-  { level: 4, name: REDSIDE_LEVEL_NAME[4], hint: "Prácticas de Redoor: juguetes, sumisión, tabúes pactados." },
+  { level: 4, name: REDSIDE_LEVEL_NAME[4], hint: "Prácticas de El Portal Rojo: juguetes, sumisión, tabúes pactados." },
   { level: 5, name: REDSIDE_LEVEL_NAME[5], hint: "Sado y prácticas al límite, con todo hablado y firmado." },
 ];
 
@@ -124,7 +124,7 @@ export function cupidAdvise(input: { idea: string; level: number; ultravip: bool
     ideas.push({ source: "redside", id: x.id, name: x.name, line: x.line, why });
   };
 
-  // Primero lo que encaja con sus palabras; en los niveles altos, Redoor va delante.
+  // Primero lo que encaja con sus palabras; en los niveles altos, El Portal Rojo va delante.
   for (const t of themes) {
     const why = `Encaja con lo que cuentas sobre ${t.label}.`;
     if (level >= 4) {

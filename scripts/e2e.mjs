@@ -224,7 +224,7 @@ async function session(role) {
   await ctx.close();
 }
 
-// ── Cupido y Redoor: el Amado propone, la Amante dispone ─────
+// ── Cupido y El Portal Rojo: el Amado propone, la Amante dispone ─────
 const AGREEMENT = "00000000-0000-4000-8000-000000007101"; // Adrián e Isis: firmado por ella, falta él
 {
   const { ctx, page } = await session("member");
@@ -237,17 +237,17 @@ const AGREEMENT = "00000000-0000-4000-8000-000000007101"; // Adrián e Isis: fir
   const notice = await page.locator("[data-cupid-agreement]").innerText();
   check("Cupido recuerda siempre el acuerdo firmado con huella SHA-256", /acuerdo/i.test(notice) && notice.includes("SHA-256"), notice.slice(0, 80));
 
-  await page.goto(`${BASE}/redoor`);
-  await page.getByRole("heading", { name: "Las 33 Redside" }).waitFor();
-  check("Redoor muestra las 33 Redside al Amado ULTRAVIP", (await page.locator("button.ld-xp-toggle").count()) === 33, String(await page.locator("button.ld-xp-toggle").count()));
-  check("Redoor dice que no hay precios", (await page.getByText("no pone precio a ninguna práctica").count()) > 0);
+  await page.goto(`${BASE}/portal-rojo`);
+  await page.getByRole("heading", { name: "El Portal Rojo" }).waitFor();
+  check("El Portal Rojo muestra las 33 Redside al Amado ULTRAVIP", (await page.locator("button.ld-xp-toggle").count()) === 33, String(await page.locator("button.ld-xp-toggle").count()));
+  check("El Portal Rojo dice que no hay precios", (await page.getByText("no pone precio a ninguna práctica").count()) > 0);
   await page.locator("summary", { hasText: "Nueva propuesta" }).click();
   await page.locator("label", { hasText: "A sus Pies" }).locator('input[name="practice"]').check();
   await page.getByRole("button", { name: "Proponer" }).click();
   await page.getByText("Propuesta enviada").waitFor();
   check("el Amado propone a una Amante con match una práctica en la que coinciden", true);
 
-  await page.goto(`${BASE}/redoor/acuerdo/${AGREEMENT}`);
+  await page.goto(`${BASE}/portal-rojo/acuerdo/${AGREEMENT}`);
   await page.locator("[data-agreement-state]", { hasText: "Falta tu firma" }).waitFor();
   await page.getByLabel(/He leído el acuerdo entero/).check();
   await page.getByLabel(/Firmo porque quiero/).check();
@@ -260,15 +260,15 @@ const AGREEMENT = "00000000-0000-4000-8000-000000007101"; // Adrián e Isis: fir
 }
 {
   const { ctx, page } = await session("professional");
-  const res = await page.goto(`${BASE}/redoor/acuerdo/${AGREEMENT}`);
+  const res = await page.goto(`${BASE}/portal-rojo/acuerdo/${AGREEMENT}`);
   check("quien no es parte de un acuerdo no puede leerlo", res?.status() === 404, `HTTP ${res?.status()}`);
-  await page.goto(`${BASE}/redoor`);
+  await page.goto(`${BASE}/portal-rojo`);
   const proposal = page.locator('li[data-proposal="pending"]', { hasText: "Leo" });
   await proposal.waitFor();
   await proposal.locator("label", { hasText: "Sala de Espejos" }).locator('input[name="practice"]').check();
   await proposal.getByLabel("Palabra de seguridad").fill("rubí");
   await proposal.getByRole("button", { name: "Aceptar lo marcado" }).click();
-  await page.waitForURL(/\/redoor\/acuerdo\//);
+  await page.waitForURL(/\/portal-rojo\/acuerdo\//);
   await page.locator("[data-agreement-state]", { hasText: "Falta tu firma" }).waitFor();
   const doc = await page.locator("[data-agreement-document]").innerText();
   check("la Amante acepta solo una parte y el acuerdo recoge eso y su palabra de seguridad", doc.includes("Sala de Espejos") && !doc.includes("Amo por una Noche") && doc.includes("«rubí»"));
@@ -280,8 +280,50 @@ const AGREEMENT = "00000000-0000-4000-8000-000000007101"; // Adrián e Isis: fir
 }
 {
   const { ctx, page } = await session("admin");
-  await page.goto(`${BASE}/redoor`);
-  check("administración no entra en Redoor", !page.url().includes("/redoor"), page.url());
+  await page.goto(`${BASE}/portal-rojo`);
+  check("administración no entra en El Portal Rojo", !page.url().includes("/portal-rojo"), page.url());
+  await ctx.close();
+}
+
+// ── Móvil: nada montado sobre nada (el detalle completo lo mide `npm run audit:layout`) ──
+{
+  const { ctx, page } = await session("member");
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto(`${BASE}/feed`, { waitUntil: "networkidle" });
+  const head = await page.evaluate(() => {
+    const box = (sel) => document.querySelector(sel)?.getBoundingClientRect();
+    const mark = box("header .ld-wordmark");
+    const bell = box('header a[href="/notificaciones"]');
+    return { gap: bell && mark ? bell.left - mark.right : -1, over: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+  });
+  check("móvil 320 px: la marca y la campana no se montan y nada desborda", head.gap >= 8 && head.over <= 1, `separación ${Math.round(head.gap)} px, desborde ${head.over} px`);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const flag = page.getByRole("button", { name: "Denunciar publicación" }).nth(2);
+  await flag.scrollIntoViewIfNeeded();
+  const before = await page.evaluate(() => window.scrollY);
+  await flag.click();
+  await page.locator("dialog[open]").waitFor();
+  const dlg = await page.evaluate(() => {
+    const r = document.querySelector("dialog[open]").getBoundingClientRect();
+    return { y: window.scrollY, inside: r.top >= 0 && r.bottom <= window.innerHeight && r.left >= 0 && r.right <= window.innerWidth };
+  });
+  check("móvil: un diálogo se abre dentro de la pantalla y la página no salta arriba", dlg.inside && before > 200 && Math.abs(dlg.y - before) < 4, `scroll ${Math.round(before)} → ${Math.round(dlg.y)}`);
+  await page.keyboard.press("Escape");
+
+  // Teclado abierto: la pantalla se queda en 480 px de alto y «Enviar» sigue por encima de la barra inferior.
+  await page.setViewportSize({ width: 390, height: 480 });
+  await page.goto(`${BASE}/mensajes`);
+  await page.locator('main a[href^="/mensajes/"]').first().click();
+  await page.locator("#chat-input").waitFor();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const chat = await page.evaluate(() => {
+    const send = [...document.querySelectorAll("form button")].find((b) => b.textContent?.trim() === "Enviar")?.getBoundingClientRect();
+    const dock = document.querySelector(".ld-dock")?.getBoundingClientRect();
+    const field = document.querySelector("#chat-input")?.getBoundingClientRect();
+    return send && dock && field ? { clear: dock.top - send.bottom, fieldTop: field.top, header: document.querySelector("header").getBoundingClientRect().bottom } : null;
+  });
+  check("móvil con teclado: el campo y «Enviar» quedan entre la cabecera y la barra inferior", !!chat && chat.clear >= 8 && chat.fieldTop >= chat.header, chat ? `${Math.round(chat.clear)} px sobre la barra` : "no encontrado");
   await ctx.close();
 }
 

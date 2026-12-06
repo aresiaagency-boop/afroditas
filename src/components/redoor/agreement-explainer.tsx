@@ -1,6 +1,6 @@
 import { Fold } from "@/components/diamond";
 
-/** Qué es la firma SHA-256 y qué validez tiene, contado para cualquiera. Mismo texto en Cupido y en Redoor. */
+/** Qué es la firma SHA-256 y qué validez tiene, contado para cualquiera. Mismo texto en Cupido y en El Portal Rojo. */
 export function AgreementExplainer({ open = false }: { open?: boolean }) {
   return (
     <Fold open={open} shine="safe" title="El acuerdo firmado, explicado fácil" hint="Qué es la huella SHA-256 y qué validez legal tiene">

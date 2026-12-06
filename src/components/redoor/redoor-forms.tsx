@@ -7,7 +7,6 @@ import { LiquidDiamondButton, PlasmaInput, PlasmaSelect, PlasmaTextarea, useNoti
 import { CUPID_LEVELS } from "@/lib/redside/cupid";
 import { IntensityMeter } from "./meter";
 
-const check = "mt-1 h-4 w-4 flex-none accent-[#ff1493]";
 const Problem = ({ state }: { state: ActionResult | null }) =>
   state && !state.ok ? (
     <p role="alert" className="text-sm text-[#ff9ad1]">
@@ -15,24 +14,24 @@ const Problem = ({ state }: { state: ActionResult | null }) =>
     </p>
   ) : null;
 
-/** Entrada a Redoor: consentimiento propio, aparte del resto. */
+/** Entrada a El Portal Rojo: consentimiento propio, aparte del resto. */
 export function EnterRedoorForm({ asAmante }: { asAmante: boolean }) {
   const [state, action, pending] = useActionState<ActionResult | null, FormData>(enterRedoor, null);
   return (
     <form action={action} className="grid gap-3.5">
-      <label className="flex items-start gap-3 text-sm">
-        <input type="checkbox" name="adult" required className={check} />
+      <label className="ld-check text-sm">
+        <input type="checkbox" name="adult" required />
         <span>Soy mayor de 18 años y quiero ver prácticas sexuales descritas sin rodeos.</span>
       </label>
-      <label className="flex items-start gap-3 text-sm">
-        <input type="checkbox" name="intimate" required className={check} />
+      <label className="ld-check text-sm">
+        <input type="checkbox" name="intimate" required />
         <span>
-          Doy permiso para que AFRODITAS guarde las prácticas que marque y mis acuerdos. Son datos íntimos: los borro saliendo de Redoor cuando
+          Doy permiso para que AFRODITAS guarde las prácticas que marque y mis acuerdos. Son datos íntimos: los borro saliendo del Portal Rojo cuando
           quiera.
         </span>
       </label>
-      <label className="flex items-start gap-3 text-sm">
-        <input type="checkbox" name="rules" required className={check} />
+      <label className="ld-check text-sm">
+        <input type="checkbox" name="rules" required />
         <span>
           {asAmante
             ? "Entiendo que aquí yo dispongo: puedo aceptar una parte, cambiarla o decir que no, sin dar motivos. Y que nada vale sin acuerdo firmado por los dos."
@@ -41,7 +40,7 @@ export function EnterRedoorForm({ asAmante }: { asAmante: boolean }) {
       </label>
       <Problem state={state} />
       <LiquidDiamondButton type="submit" variant="primary" disabled={pending} className="justify-self-start">
-        {pending ? "Abriendo…" : asAmante ? "Abrir mi Redoor" : "Cruzar la puerta"}
+        {pending ? "Abriendo…" : asAmante ? "Abrir mi Portal Rojo" : "Cruzar el portal"}
       </LiquidDiamondButton>
     </form>
   );
@@ -58,14 +57,14 @@ export function ExitRedoorButton() {
       data-size="sm"
       disabled={pending}
       onClick={() => {
-        if (!window.confirm("Salir de Redoor borra las prácticas que marcaste y cierra tus propuestas abiertas. Los acuerdos ya firmados se conservan. ¿Salir?")) return;
+        if (!window.confirm("Salir del Portal Rojo borra las prácticas que marcaste y cierra tus propuestas abiertas. Los acuerdos ya firmados se conservan. ¿Salir?")) return;
         start(async () => {
           const res = await exitRedoor();
-          notify(res.ok ? { title: "Has salido de Redoor" } : { title: "No se pudo salir", body: res.error });
+          notify(res.ok ? { title: "Has salido del Portal Rojo" } : { title: "No se pudo salir", body: res.error });
         });
       }}
     >
-      Salir de Redoor y borrar mis elecciones
+      Salir del Portal Rojo
     </button>
   );
 }
@@ -102,7 +101,7 @@ export function ProposeForm({ partners }: { partners: ProposePartner[] }) {
                 <label className="ld-xp flex min-h-12 cursor-pointer items-center gap-3 px-3.5 py-2.5">
                   <input type="checkbox" name="practice" value={x.id} className="h-4 w-4 flex-none accent-[#ff1493]" />
                   <span className="min-w-0 flex-1">
-                    <span className="block font-semibold leading-tight">{x.name}</span>
+                    <span className="block font-semibold leading-tight [overflow-wrap:anywhere]">{x.name}</span>
                     <span className="mt-1 block text-xs text-[var(--ink-faint)]">
                       <IntensityMeter level={x.intensity} />
                     </span>
@@ -129,7 +128,7 @@ export function ProposeForm({ partners }: { partners: ProposePartner[] }) {
         </div>
       </fieldset>
 
-      <PlasmaTextarea id="rd-idea" name="idea" label="Tu idea (opcional)" placeholder="Cómo lo imaginas, qué te gustaría y dónde está tu límite." maxLength={800} rows={3} />
+      <PlasmaTextarea id="rd-idea" name="idea" label="Tu idea (opcional)" placeholder="Cómo lo imaginas" maxLength={800} rows={3} />
 
       <Problem state={state} />
       <LiquidDiamondButton type="submit" variant="primary" disabled={pending || !partner || partner.shared.length === 0} className="justify-self-start">
@@ -177,7 +176,7 @@ export function DecideForm({ proposalId, practices }: { proposalId: string; prac
               <label className="ld-xp flex min-h-12 cursor-pointer items-center gap-3 px-3.5 py-2.5">
                 <input type="checkbox" name="practice" value={x.id} className="h-4 w-4 flex-none accent-[#ff1493]" />
                 <span className="min-w-0 flex-1">
-                  <span className="block font-semibold leading-tight">{x.name}</span>
+                  <span className="block font-semibold leading-tight [overflow-wrap:anywhere]">{x.name}</span>
                   <span className="mt-1 block text-xs text-[var(--ink-faint)]">
                     <IntensityMeter level={x.intensity} />
                   </span>
@@ -187,18 +186,18 @@ export function DecideForm({ proposalId, practices }: { proposalId: string; prac
           ))}
         </ul>
       </fieldset>
-      <PlasmaTextarea id={`rd-limits-${proposalId}`} name="limits" label="Tus límites" placeholder="Lo que no entra, hasta dónde, y lo que necesitas antes y después." maxLength={400} rows={3} />
+      <PlasmaTextarea id={`rd-limits-${proposalId}`} name="limits" label="Tus límites" placeholder="Qué no, y hasta dónde" maxLength={400} rows={3} />
       <PlasmaInput
         id={`rd-safe-${proposalId}`}
         name="safeWord"
         label="Palabra de seguridad"
-        placeholder="Una palabra que no saldría sola en el juego"
-        hint="La diga quien la diga, todo se detiene en el acto."
+        placeholder="Por ejemplo: granada"
+        hint="Una palabra que no saldría sola en el juego. La diga quien la diga, todo se detiene en el acto."
         maxLength={30}
         autoComplete="off"
       />
       <Problem state={state} />
-      <div className="flex flex-wrap gap-2.5">
+      <div className="ld-actions">
         <LiquidDiamondButton type="submit" name="decision" value="accept" variant="primary" disabled={pending}>
           {pending ? "Guardando…" : "Aceptar lo marcado"}
         </LiquidDiamondButton>
@@ -215,12 +214,12 @@ export function SignForm({ agreementId }: { agreementId: string }) {
   const [state, action, pending] = useActionState<ActionResult | null, FormData>(signRedoor.bind(null, agreementId), null);
   return (
     <form action={action} className="grid gap-3.5">
-      <label className="flex items-start gap-3 text-sm">
-        <input type="checkbox" name="read" required className={check} />
+      <label className="ld-check text-sm">
+        <input type="checkbox" name="read" required />
         <span>He leído el acuerdo entero y es lo que hemos hablado.</span>
       </label>
-      <label className="flex items-start gap-3 text-sm">
-        <input type="checkbox" name="free" required className={check} />
+      <label className="ld-check text-sm">
+        <input type="checkbox" name="free" required />
         <span>Firmo porque quiero. Sé que puedo decir que no en cualquier momento y retirar este acuerdo cuando quiera.</span>
       </label>
       <Problem state={state} />

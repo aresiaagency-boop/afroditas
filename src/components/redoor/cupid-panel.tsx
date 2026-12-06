@@ -40,7 +40,7 @@ export function CupidPanel({ ultravip }: { ultravip: boolean }) {
         <PlasmaTextarea
           id="cupid-idea"
           label="Tu idea"
-          placeholder="Cuéntalo con tus palabras: qué te apetece, con qué ambiente, quién lleva el ritmo…"
+          placeholder="Cuéntalo con tus palabras"
           value={idea}
           onChange={(e) => setIdea(e.target.value)}
           maxLength={600}
@@ -65,7 +65,7 @@ export function CupidPanel({ ultravip }: { ultravip: boolean }) {
           </p>
           {level >= 4 && !ultravip && (
             <p className="mt-2 text-sm text-[var(--ink-faint)]">
-              Los niveles 4 y 5 son prácticas de Redoor, la sección ULTRAVIP. Cupido puede orientarte, pero para proponerlas necesitas ese acceso.
+              Los niveles 4 y 5 son prácticas de El Portal Rojo, la sección ULTRAVIP. Cupido puede orientarte, pero para proponerlas necesitas ese acceso.
             </p>
           )}
         </fieldset>
@@ -114,9 +114,9 @@ export function CupidPanel({ ultravip }: { ultravip: boolean }) {
 
           {advice.locked && (
             <p className="rounded-2xl bg-white/5 p-4 text-sm ring-1 ring-white/10">
-              Las prácticas de este nivel están en <strong>Redoor</strong>, la sección solo para ULTRAVIP. Sin ese acceso Cupido no las enseña.{" "}
-              <Link href="/redoor" className="underline underline-offset-4">
-                Ver qué es Redoor
+              Las prácticas de este nivel están en <strong>El Portal Rojo</strong>, la sección solo para ULTRAVIP. Sin ese acceso Cupido no las enseña.{" "}
+              <Link href="/portal-rojo" className="underline underline-offset-4">
+                Ver qué es El Portal Rojo
               </Link>
             </p>
           )}
@@ -135,7 +135,7 @@ export function CupidPanel({ ultravip }: { ultravip: boolean }) {
 
           <div>
             <h3 className="eyebrow">Borrador para abrir la conversación</h3>
-            <p className="ld-story mt-2 max-w-[62ch] rounded-2xl bg-white/5 p-4 ring-1 ring-white/10">{advice.draft}</p>
+            <p className="mt-2 max-w-[62ch] rounded-2xl bg-white/5 p-4 italic ring-1 ring-white/10">{advice.draft}</p>
             <p className="mt-1.5 text-xs text-[var(--ink-faint)]">Es un borrador: cópialo, cámbialo y envíalo tú desde Mensajes. Cupido no escribe a nadie.</p>
           </div>
 
@@ -148,8 +148,8 @@ export function CupidPanel({ ultravip }: { ultravip: boolean }) {
               Ir a Mensajes
             </Link>
             {advice.level >= 3 && (
-              <Link href="/redoor" className="ld-btn" data-size="sm">
-                {ultravip ? "Proponerlo en Redoor" : "Ver Redoor"}
+              <Link href="/portal-rojo" className="ld-btn" data-size="sm">
+                {ultravip ? "Proponerlo en El Portal Rojo" : "Ver El Portal Rojo"}
               </Link>
             )}
           </div>

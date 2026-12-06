@@ -1,7 +1,7 @@
 import type { Universe } from "@/lib/types";
 
 /**
- * Las 33 Redside: el catálogo de Redoor.
+ * Las 33 Redside: el catálogo de El Portal Rojo.
  *
  * Son prácticas de alta intensidad entre personas adultas, contadas sin rodeos. Cada una separa:
  *  - `line`  → qué es, en una frase.
@@ -50,7 +50,7 @@ export function redsideIndex(p: Pick<RedsidePractice, "intensity" | "commitment"
   return p.intensity * 12 + p.commitment * 8;
 }
 
-/** Lo que no entra en Redoor, y por qué. Se enseña tal cual en la sección. */
+/** Lo que no entra en El Portal Rojo, y por qué. Se enseña tal cual en la sección. */
 export const REDSIDE_EXCLUDED: ReadonlyArray<readonly [string, string]> = [
   ["Poppers y cualquier otra sustancia", "Bajan la tensión de golpe y con algunos medicamentos pueden matar. Además tapan el dolor, que es la señal para parar."],
   ["Asfixia y presión en el cuello", "No existe una forma segura de hacerlo."],

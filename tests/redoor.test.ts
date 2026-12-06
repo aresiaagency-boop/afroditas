@@ -106,7 +106,7 @@ describe("Cupido", () => {
     expect(ids("una cena tranquila para empezar", 1).every((id) => EXPERIENCE_IDS.includes(id))).toBe(true);
   });
 
-  it("sin ULTRAVIP no enseña ninguna práctica de Redoor y lo dice", () => {
+  it("sin ULTRAVIP no enseña ninguna práctica de El Portal Rojo y lo dice", () => {
     for (const level of [3, 4, 5]) {
       const a = cupidAdvise({ idea: "sado, cuerdas y lluvia dorada", level, ultravip: false });
       expect(a.locked).toBe(true);
@@ -166,7 +166,7 @@ describe("acuerdo con huella SHA-256", () => {
   });
 });
 
-describe("Redoor: quien no debe, no puede", () => {
+describe("El Portal Rojo: quien no debe, no puede", () => {
   it("los permisos por rol", () => {
     expect(can("member", "cupid.ask")).toBe(true);
     expect(can("professional", "cupid.ask")).toBe(false);
@@ -195,7 +195,7 @@ describe("Redoor: quien no debe, no puede", () => {
     expect((await redoorAccess(uid(53)))?.ultravip).toBe(false);
   });
 
-  it("una Amante sin edad verificada no puede abrir su Redoor ni aparece para nadie", async () => {
+  it("una Amante sin edad verificada no puede abrir su Portal Rojo ni aparece para nadie", async () => {
     await q(`UPDATE users SET age_verified_at = NULL WHERE id = $1::uuid`, [isis]);
     expect((await redoorAccess(isis))?.open).toBe(false);
     expect(await redoorPartners({ id: adrian, role: "member" })).toEqual([]);
@@ -312,7 +312,7 @@ describe("Redoor: quien no debe, no puede", () => {
     expect(await signAgreement(other, valeria)).toEqual({ ok: false });
   });
 
-  it("salir de Redoor borra las elecciones y cierra las propuestas abiertas", async () => {
+  it("salir de El Portal Rojo borra las elecciones y cierra las propuestas abiertas", async () => {
     expect(await setRedsideChoice(leo, "no-existe", true)).toBe(false);
     expect(await setRedsideChoice(leo, "cera-tibia", true)).toBe(true);
     expect(await getRedsideChoices(leo)).toContain("cera-tibia");

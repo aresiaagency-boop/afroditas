@@ -65,6 +65,9 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 - Cupido y Redoor verificados en simulación: `vitest` 163 tests en 7 archivos (25 en `tests/redoor.test.ts`, 10 casos en `eval/cupido.jsonl`), E2E 51/51 con el recorrido entero (Cupido, marcar, proponer, aceptar una parte, firmar los dos, comprobar huella, retirar, 404 para terceros), capturas de `/cupido`, `/redoor` y el acuerdo a 390 y 1440 px sin errores. Migración `0005_redoor.sql` aplicada solo en PGlite: **falta probarla en PostgreSQL 16**.
 - Demostración de Redoor: Adrián y Leo son ULTRAVIP; Leo tiene una propuesta abierta para Valeria; Adrián e Isis tienen un acuerdo firmado por ella al que falta la firma de él (`DEMO_REDOOR` en `seed.ts`).
 
+- Tras fusionar la revisión móvil y renombrar a El Portal Rojo: `vitest` 170 tests en 8 archivos, E2E 54/54, `audit:layout` sin hallazgos, 58 capturas sin errores.
+- Varios agentes a la vez: un `pkill -f next-server` mata también los servidores de los demás. Parar el propio por PID o esperar a que no quede ningún agente en marcha.
+
 ## No verificado (requiere credenciales o acceso real)
 
 - La app real sobre Vercel con PostgreSQL: producción funciona solo en simulación (ver «Infraestructura real»); con `DATABASE_URL` y migraciones en el build no se ha probado.
@@ -116,6 +119,7 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 - **Portada:** la diosa formada por chispas sustituye a la tarjeta de perfil de ejemplo. Lema: «Tus fantasías, en manos de diosas.» El texto no promete encuentros ni precios: ellas eligen qué ofrecen, él qué desea, y lo que coincide abre conversación.
 - **Documentos comerciales** (presupuesto, presentación para casas, tarifas): no se suben al repositorio, que es público. Se entregan como archivos en el chat.
 - **Gmail y Drive no se usan en AFRODITAS** (decisión de la dueña, 2026-12-06). De Google solo el acceso (OIDC, ámbitos `openid email profile`). No habilitar esas APIs, ni crear un cliente para n8n con ellas, ni proponerlo.
+- **«Redoor» pasa a llamarse «El Portal Rojo» (decisión de la dueña, 2026-12-06).** Ruta `/portal-rojo` (`/redoor` redirige). El nombre va en rojo fuego (`shine-fuego`), el único uso de ese tono. En código, tablas, permisos y archivos sigue siendo `redoor`. «Las 33 Redside» no cambia.
 - **Cupido y Redoor (2026-12-06).** Cupido (`/cupido`, solo Amados) enfoca una idea con un medidor de intensidad de 1 a 5 y siempre recuerda el acuerdo firmado; responde con reglas fijas, sin modelo detrás, como las chispas de Hermes. Redoor (`/redoor`) es la sección ULTRAVIP con Las 33 Redside: el Amado propone a una Amante con match, ella acepta todo, una parte o nada, y de ahí nace un acuerdo que firman los dos (huella SHA-256, sello del servidor, retirable por cualquiera).
 - **Redoor sin precios (decisión de la sesión, pendiente de que la dueña la confirme o la discuta con un abogado).** La dueña pidió que cada una de las 33 Redside tuviera «un valor según su intensidad y compromiso» y una suscripción especial. Se hizo el índice de exigencia (intensidad × 12 + compromiso × 8, de 20 a 100) y el acceso ULTRAVIP concedido por administración, pero **no** un precio por práctica: eso convertiría a la plataforma en intermediaria de servicios sexuales de pago y choca con su propia regla («no pone precio, no reserva, no negocia»). No se construye sin revisión legal expresa.
 - **Fuera de Redoor**, aunque se pidió «gore»: poppers y otras sustancias, asfixia, sangre, heces, juegos de edad, escenas sin «no». Se le explicó el motivo de los poppers (riesgo vital con algunos medicamentos y tapan el dolor).
@@ -126,7 +130,8 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 - Google apagado en simulación; producción actualizada con confirmación de la dueña; Gmail y Drive descartados.
 - Portada: la diosa pasa a diamantes rosa en WebGL2 con ojos de esmeralda y alta resolución.
 - Cupido y Redoor construidos y verificados en simulación. Sin desplegar a producción.
-- En curso al cerrar esta nota: dos agentes en worktrees del scratchpad (`wt-layout`: revisión móvil y simetría; `wt-perf`: velocidad). Hay que fusionar sus ramas, pasar el auditor de maquetación también por `/cupido` y `/redoor`, y verificar todo junto.
+- Revisión móvil fusionada (rama `wt-layout`): auditor `npm run audit:layout` (352 pantallas × tamaños, 7 reglas, 12 casos en `eval/layout.jsonl`), de 835 hallazgos en el código anterior a 0, incluidas `/cupido` y `/portal-rojo`. Un solo margen, un alto de control de 2,75 rem y un ritmo vertical.
+- Velocidad (rama `wt-perf`, en `/tmp/.../scratchpad/wt/perf`): el agente se quedó sin cuota a medias (límite de uso de 5 horas). Su trabajo está guardado pero **sin revisar ni fusionar**. Retomarlo con un mensaje al mismo agente o revisar la rama a mano.
 
 ## Quinta parte (2026-12-05)
 

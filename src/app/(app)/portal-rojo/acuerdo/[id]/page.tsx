@@ -8,20 +8,20 @@ import { RevokeButton, SignForm } from "@/components/redoor/redoor-forms";
 import { requireRole } from "@/lib/auth/session";
 import { getAgreement, redoorAccess } from "@/lib/repos/redoor";
 
-export const metadata: Metadata = { title: "Acuerdo Redoor" };
+export const metadata: Metadata = { title: "Acuerdo · El Portal Rojo" };
 
 const when = (iso: string) => new Date(iso).toLocaleString("es-ES", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Madrid" });
 
 function Signature({ who, alias, at, hash }: { who: string; alias: string; at: string | null; hash: string | null }) {
   return (
     <div className="rounded-2xl bg-white/5 p-3.5 ring-1 ring-white/10">
-      <dt className="eyebrow">
+      <dt className="eyebrow [overflow-wrap:anywhere]">
         {who} · @{alias}
       </dt>
       <dd className="mt-1.5">
         {at && hash ? (
           <>
-            <span className="ld-chip" data-tone="ok">
+            <span className="ld-chip !whitespace-normal" data-tone="ok">
               Firmó el {when(at)}
             </span>
             <span className="data mt-2 block break-all text-xs text-[var(--ink-faint)]">{hash}</span>
@@ -50,8 +50,8 @@ export default async function AgreementPage({ params }: { params: Promise<{ id: 
   return (
     <div className="mx-auto max-w-3xl">
       <p className="eyebrow">
-        <Link href="/redoor" className="underline-offset-4 hover:underline">
-          Redoor
+        <Link href="/portal-rojo" className="underline-offset-4 hover:underline">
+          El Portal Rojo
         </Link>{" "}
         · acuerdo con {a.otherName}
       </p>
@@ -116,7 +116,7 @@ export default async function AgreementPage({ params }: { params: Promise<{ id: 
               <SignForm agreementId={a.id} />
             </div>
           ) : (
-            <p className="mt-3 text-sm text-[var(--ink-soft)]">Para firmar tienes que tener Redoor abierto en tu cuenta.</p>
+            <p className="mt-3 text-sm text-[var(--ink-soft)]">Para firmar tienes que tener El Portal Rojo abierto en tu cuenta.</p>
           )}
         </section>
       )}

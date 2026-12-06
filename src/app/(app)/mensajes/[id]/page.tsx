@@ -30,18 +30,19 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
         <Link href="/mensajes" className="ld-btn" data-variant="ghost" data-size="icon" aria-label="Volver a mensajes">
           <ChevronLeft className="h-5 w-5" aria-hidden="true" />
         </Link>
-        <DiamondAvatar seed={conv.other.alias} name={conv.other.displayName} size={44} />
-        <div>
-          <h1 className="display text-2xl leading-tight">
-            <span className={shineClass(tone)}>{conv.other.displayName}</span>
-            {tone === "amado" && <Polaris />}
-          </h1>
-          <Link href={`/perfil/${conv.other.alias}`} className="text-sm text-[var(--ink-soft)] underline-offset-4 hover:underline">
-            @{conv.other.alias}
-          </Link>
-        </div>
+        {/* Foto, nombre y alias son un solo enlace al perfil: un objetivo grande en vez de un alias de 19 px de alto. */}
+        <Link href={`/perfil/${conv.other.alias}`} className="group flex min-w-0 flex-1 items-center gap-3">
+          <DiamondAvatar seed={conv.other.alias} name={conv.other.displayName} size={44} />
+          <div className="min-w-0">
+            <h1 className="display text-2xl leading-tight">
+              <span className={shineClass(tone)}>{conv.other.displayName}</span>
+              {tone === "amado" && <Polaris />}
+            </h1>
+            <span className="block text-sm text-[var(--ink-soft)] underline-offset-4 [overflow-wrap:anywhere] group-hover:underline">@{conv.other.alias}</span>
+          </div>
+        </Link>
       </div>
-      <div className="mt-4 grid gap-2.5">
+      <div className="ld-stack mt-4">
         {/* Los dos pliegues del chat llevan el título grande y en verde: son lo que hace vuestra esta conversación. */}
         <Fold
           shine="safe"

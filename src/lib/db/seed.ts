@@ -17,7 +17,7 @@ export const DEMO = {
   member: uid(50), // Adrián: la cuenta de miembro de demostración
 } as const;
 
-/** Identificadores fijos de la demostración de Redoor. */
+/** Identificadores fijos de la demostración de El Portal Rojo. */
 export const DEMO_REDOOR = {
   pendingProposal: uid(7001), // de Leo para Valeria, sin responder
   acceptedProposal: uid(7002), // de Adrián para Isis, aceptada
@@ -296,7 +296,7 @@ export async function seedSimulation(db: Db): Promise<void> {
   await pair(DEMO.pro, uid(54), false, 1);
   await pair(uid(11), DEMO.member, true, 24 * 20);
 
-  /* ── Redoor: ULTRAVIP, Las 33 Redside, una propuesta abierta y un acuerdo a medio firmar ── */
+  /* ── El Portal Rojo: ULTRAVIP, Las 33 Redside, una propuesta abierta y un acuerdo a medio firmar ── */
   const redoor = async (userId: string, ids: string[]) => {
     await ins(`INSERT INTO consents (user_id, kind) VALUES ($1,'redoor') ON CONFLICT DO NOTHING`, [userId]);
     for (const id of ids) await ins(`INSERT INTO redside_choices (user_id, practice_id) VALUES ($1,$2) ON CONFLICT DO NOTHING`, [userId, id]);

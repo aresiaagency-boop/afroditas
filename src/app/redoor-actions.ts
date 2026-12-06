@@ -19,7 +19,7 @@ const practiceIds = z.array(z.string().regex(/^[a-z0-9-]{3,40}$/)).min(1, "Elige
 const notify = (userId: string, title: string, body: string, href: string) =>
   q(`INSERT INTO notifications (user_id, kind, title, body, href) VALUES ($1::uuid, 'redoor', $2, $3, $4)`, [userId, title, body, href]);
 
-const CLOSED = "Redoor no está abierto para tu cuenta.";
+const CLOSED = "El Portal Rojo no está abierto para tu cuenta.";
 
 /* ── Cupido ─────────────────────────────────────────────────── */
 const cupidSchema = z.object({
@@ -39,17 +39,17 @@ export async function askCupid(idea: string, level: number): Promise<ActionResul
   return { ok: true, advice: cupidAdvise({ idea: parsed.data.idea, level: parsed.data.level, ultravip: !!access?.open }) };
 }
 
-/* ── Entrar y salir de Redoor ───────────────────────────────── */
+/* ── Entrar y salir de El Portal Rojo ───────────────────────────────── */
 export async function enterRedoor(_prev: ActionResult | null, form: FormData): Promise<ActionResult> {
   const v = await guard("redoor.enter", 10, 600);
   if ("error" in v) return { ok: false, error: v.error };
   if (form.get("adult") !== "on" || form.get("intimate") !== "on" || form.get("rules") !== "on") return { ok: false, error: "Para entrar hay que marcar las tres casillas." };
   const access = await redoorAccess(v.id);
   if (!access) return { ok: false, error: CLOSED };
-  if (access.role === "member" && !access.ultravip) return { ok: false, error: "Redoor es solo para Amados ULTRAVIP." };
-  if (access.role === "professional" && !access.ageVerified) return { ok: false, error: "Podrás abrir tu Redoor cuando administración haya verificado tu edad." };
+  if (access.role === "member" && !access.ultravip) return { ok: false, error: "El Portal Rojo es solo para Amados ULTRAVIP." };
+  if (access.role === "professional" && !access.ageVerified) return { ok: false, error: "Podrás abrir tu Portal Rojo cuando administración haya verificado tu edad." };
   await acceptRedoor(v.id);
-  revalidatePath("/redoor");
+  revalidatePath("/portal-rojo");
   return { ok: true };
 }
 
@@ -57,7 +57,7 @@ export async function exitRedoor(): Promise<ActionResult> {
   const v = await guard("redoor.enter", 10, 600);
   if ("error" in v) return { ok: false, error: v.error };
   await leaveRedoor(v.id);
-  revalidatePath("/redoor");
+  revalidatePath("/portal-rojo");
   return { ok: true };
 }
 
@@ -68,7 +68,7 @@ export async function toggleRedside(practiceId: string, on: boolean): Promise<Ac
   const access = await redoorAccess(v.id);
   if (!access?.open) return { ok: false, error: CLOSED };
   if (!(await setRedsideChoice(v.id, String(practiceId), !!on))) return { ok: false, error: "Esa práctica no existe." };
-  revalidatePath("/redoor");
+  revalidatePath("/portal-rojo");
   return { ok: true };
 }
 
@@ -82,7 +82,7 @@ const proposeSchema = z.object({
 
 const PROPOSE_ERROR = {
   closed: CLOSED,
-  partner: "Solo puedes proponer a una Amante con la que ya tengas match y que tenga su Redoor abierto.",
+  partner: "Solo puedes proponer a una Amante con la que ya tengas match y que tenga su Portal Rojo abierto.",
   practices: "Solo puedes proponer prácticas en las que coincidís los dos.",
   open: "Ya tienes una propuesta abierta con ella. Espera a que responda o retírala.",
   limit: "Has llegado al máximo de propuestas por hoy. Mañana podrás enviar más.",
@@ -98,8 +98,8 @@ export async function proposeRedoor(_prev: ActionResult | null, form: FormData):
   if (bad) return { ok: false, error: bad };
   const res = await createProposal(v.id, d.to, { idea: d.idea, intensity: d.intensity, practiceIds: d.practices });
   if (!res.ok) return { ok: false, error: PROPOSE_ERROR[res.reason] };
-  await notify(res.proId, "Tienes una propuesta en Redoor", `${v.displayName} te propone algo. Tú decides.`, "/redoor");
-  revalidatePath("/redoor");
+  await notify(res.proId, "Tienes una propuesta en El Portal Rojo", `${v.displayName} te propone algo. Tú decides.`, "/portal-rojo");
+  revalidatePath("/portal-rojo");
   return { ok: true };
 }
 
@@ -107,7 +107,7 @@ export async function withdrawRedoor(proposalId: string): Promise<ActionResult> 
   const v = await guard("redoor.propose", 30, 600);
   if ("error" in v) return { ok: false, error: v.error };
   if (!uuid.safeParse(proposalId).success || !(await withdrawProposal(v.id, proposalId))) return { ok: false, error: "Esa propuesta ya no está abierta." };
-  revalidatePath("/redoor");
+  revalidatePath("/portal-rojo");
   return { ok: true };
 }
 
@@ -125,8 +125,8 @@ export async function decideRedoor(proposalId: string, _prev: ActionResult | nul
   if (form.get("decision") === "decline") {
     const res = await decideProposal(v.id, proposalId, { accept: false });
     if (!res.ok) return { ok: false, error: "Esa propuesta ya no está abierta." };
-    await notify(res.memberId, "Respuesta en Redoor", `${v.displayName} ha preferido no seguir con tu propuesta.`, "/redoor");
-    revalidatePath("/redoor");
+    await notify(res.memberId, "Respuesta en El Portal Rojo", `${v.displayName} ha preferido no seguir con tu propuesta.`, "/portal-rojo");
+    revalidatePath("/portal-rojo");
     return { ok: true };
   }
   const parsed = acceptSchema.safeParse({ practices: form.getAll("practice").map(String), limits: form.get("limits") ?? "", safeWord: form.get("safeWord") ?? "" });
@@ -136,10 +136,10 @@ export async function decideRedoor(proposalId: string, _prev: ActionResult | nul
   if (bad) return { ok: false, error: bad };
   const res = await decideProposal(v.id, proposalId, { accept: true, acceptedIds: d.practices, limits: d.limits, safeWord: d.safeWord });
   if (!res.ok || !res.agreementId) return { ok: false, error: "No se pudo aceptar: la propuesta ya no está abierta o él ya no tiene acceso." };
-  await notify(res.memberId, "Hay acuerdo en Redoor", `${v.displayName} ha aceptado. Léelo y fírmalo: sin las dos firmas no vale.`, `/redoor/acuerdo/${res.agreementId}`);
-  revalidatePath("/redoor");
+  await notify(res.memberId, "Hay acuerdo en El Portal Rojo", `${v.displayName} ha aceptado. Léelo y fírmalo: sin las dos firmas no vale.`, `/portal-rojo/acuerdo/${res.agreementId}`);
+  revalidatePath("/portal-rojo");
   // Aceptada, la propuesta deja de mostrar su formulario: se la lleva directamente al acuerdo que acaba de nacer.
-  redirect(`/redoor/acuerdo/${res.agreementId}`);
+  redirect(`/portal-rojo/acuerdo/${res.agreementId}`);
 }
 
 /* ── Acuerdo: firmar y retirar ──────────────────────────────── */
@@ -152,9 +152,9 @@ export async function signRedoor(agreementId: string, _prev: ActionResult | null
   if (!access?.open) return { ok: false, error: CLOSED };
   const res = await signAgreement(agreementId, v.id);
   if (!res.ok) return { ok: false, error: "Este acuerdo ya no se puede firmar." };
-  await notify(res.otherId, res.complete ? "Acuerdo firmado por los dos" : "Han firmado el acuerdo", res.complete ? "Ya tiene las dos firmas y su sello." : `${v.displayName} ya ha firmado. Falta tu firma.`, `/redoor/acuerdo/${agreementId}`);
-  revalidatePath(`/redoor/acuerdo/${agreementId}`);
-  revalidatePath("/redoor");
+  await notify(res.otherId, res.complete ? "Acuerdo firmado por los dos" : "Han firmado el acuerdo", res.complete ? "Ya tiene las dos firmas y su sello." : `${v.displayName} ya ha firmado. Falta tu firma.`, `/portal-rojo/acuerdo/${agreementId}`);
+  revalidatePath(`/portal-rojo/acuerdo/${agreementId}`);
+  revalidatePath("/portal-rojo");
   return { ok: true };
 }
 
@@ -164,9 +164,9 @@ export async function revokeRedoor(agreementId: string): Promise<ActionResult> {
   if (!uuid.safeParse(agreementId).success) return { ok: false, error: "Acuerdo no válido." };
   const res = await revokeAgreement(agreementId, v.id);
   if (!res.ok) return { ok: false, error: "Este acuerdo ya estaba retirado." };
-  await notify(res.otherId, "Acuerdo retirado", `${v.displayName} ha retirado el acuerdo. Desde ahora no vale.`, `/redoor/acuerdo/${agreementId}`);
-  revalidatePath(`/redoor/acuerdo/${agreementId}`);
-  revalidatePath("/redoor");
+  await notify(res.otherId, "Acuerdo retirado", `${v.displayName} ha retirado el acuerdo. Desde ahora no vale.`, `/portal-rojo/acuerdo/${agreementId}`);
+  revalidatePath(`/portal-rojo/acuerdo/${agreementId}`);
+  revalidatePath("/portal-rojo");
   return { ok: true };
 }
 

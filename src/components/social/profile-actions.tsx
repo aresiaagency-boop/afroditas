@@ -31,7 +31,8 @@ export function ProfileActions({
 
   return (
     <>
-      <div className="flex flex-wrap gap-2.5">
+      {/* Sin caja propia: los botones se colocan en la fila de acciones del perfil, junto al de la llama. */}
+      <div className="contents">
         <LiquidDiamondButton
           variant={following ? "glass" : "primary"}
           aria-pressed={following}
@@ -63,7 +64,7 @@ export function ProfileActions({
             >
               {subscribed ? "Suscrito" : "Suscribirme"}
             </LiquidDiamondButton>
-            <form action={startConversation.bind(null, alias)}>
+            <form action={startConversation.bind(null, alias)} className="contents">
               <LiquidDiamondButton type="submit">Enviar mensaje</LiquidDiamondButton>
             </form>
             <LiquidDiamondButton onClick={() => setRequestOpen(true)}>Solicitar cita</LiquidDiamondButton>
@@ -112,7 +113,7 @@ export function ProfileActions({
             <PlasmaInput id="preferredAt" name="preferredAt" type="datetime-local" label="Fecha y hora que prefieres (opcional)" />
             <PlasmaTextarea id="note" name="note" label="Mensaje para ella" maxLength={600} placeholder="Preséntate y cuéntale qué tienes en mente." />
             {reqState && !reqState.ok && <p role="alert" className="text-sm text-[#ff9ad1]">{reqState.error}</p>}
-            <div className="flex gap-3">
+            <div className="flex flex-wrap gap-3">
               <LiquidDiamondButton type="submit" variant="primary" disabled={reqPending}>
                 {reqPending ? "Enviando…" : "Enviar solicitud"}
               </LiquidDiamondButton>

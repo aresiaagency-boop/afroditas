@@ -132,6 +132,9 @@ describe("títulos con luz propia", () => {
     expect(toneForRole("member")).toBe("amado");
     expect(toneForRole("admin")).toBe("plasma");
     expect(shineClass("safe")).toBe("shine shine-safe");
+    // El rojo fuego no sale de ningún rol: solo lo lleva el nombre de El Portal Rojo.
+    expect(shineClass("fuego")).toBe("shine shine-fuego");
+    for (const role of ["professional", "member", "admin"] as const) expect(toneForRole(role)).not.toBe("fuego");
   });
 
   it("solo el tono del Amado lleva la estrella polar, y es decorativa", () => {
@@ -210,5 +213,6 @@ describe("rutas", () => {
   it("/heritage redirige de forma permanente a /diosas", async () => {
     const redirects = await nextConfig.redirects!();
     expect(redirects).toContainEqual({ source: "/heritage", destination: "/diosas", permanent: true });
+    expect(redirects).toContainEqual({ source: "/redoor/:path*", destination: "/portal-rojo/:path*", permanent: true });
   });
 });

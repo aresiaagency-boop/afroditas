@@ -47,8 +47,8 @@ function Row({ practice: p, initial, asAmante }: { practice: RedsidePractice; in
           {String(p.n).padStart(2, "0")}
         </span>
         <div className="min-w-0 flex-1">
-          <h3 className="display text-xl leading-tight sm:text-2xl">{p.name}</h3>
-          <p className="mt-0.5 text-sm text-[var(--ink-soft)]">{p.line}</p>
+          <h3 className="display text-xl leading-tight [overflow-wrap:anywhere] sm:text-2xl">{p.name}</h3>
+          <p className="mt-0.5 text-sm text-[var(--ink-soft)] [overflow-wrap:anywhere]">{p.line}</p>
           <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--ink-faint)]">
             <span>{REDSIDE_KIND_NAME[p.kind]}</span>
             <IntensityMeter level={p.intensity} />
@@ -57,7 +57,7 @@ function Row({ practice: p, initial, asAmante }: { practice: RedsidePractice; in
             </span>
           </p>
         </div>
-        <button type="button" className="ld-btn flex-none max-sm:px-2.5" data-variant="ghost" data-size="sm" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen(!open)}>
+        <button type="button" className="ld-btn flex-none max-sm:w-[var(--ctl)] max-sm:px-0" data-variant="ghost" data-size="sm" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen(!open)}>
           <BookOpen className="h-4 w-4" aria-hidden="true" />
           <span className="hidden sm:inline">Detalle</span>
           <span className="sr-only sm:hidden">Detalle</span>

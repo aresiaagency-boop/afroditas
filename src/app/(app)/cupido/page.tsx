@@ -39,8 +39,8 @@ export default async function CupidPage() {
         <Link href="/afinidades" className="ld-btn" data-variant="ghost" data-size="sm">
           Las 33 experiencias
         </Link>
-        <Link href="/redoor" className="ld-btn" data-variant="ghost" data-size="sm">
-          Redoor
+        <Link href="/portal-rojo" className="ld-btn" data-variant="ghost" data-size="sm">
+          <span className="shine shine-fuego">El Portal Rojo</span>
         </Link>
       </p>
     </div>

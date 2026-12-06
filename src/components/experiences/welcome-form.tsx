@@ -20,7 +20,7 @@ export function WelcomeForm() {
         <legend className="eyebrow">Cómo entras</legend>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           {KINDS.map((k) => (
-            <label key={k.value} className={`ld-xp block cursor-pointer p-5 ${kind === k.value ? "ld-ember" : ""}`}>
+            <label key={k.value} className={`ld-xp block cursor-pointer p-4 sm:p-5 ${kind === k.value ? "ld-ember" : ""}`}>
               <input type="radio" name="kind" value={k.value} className="sr-only" checked={kind === k.value} onChange={() => setKind(k.value)} required />
               <span className="display block text-3xl">{k.title}</span>
               <span className="mt-2 block text-sm text-[var(--ink-soft)]">{k.text}</span>
@@ -30,17 +30,17 @@ export function WelcomeForm() {
       </fieldset>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <PlasmaInput id="displayName" name="displayName" label="Nombre visible" placeholder="Como quieres que te llamen" hint="El nombre que verán los demás. No tiene que ser el real." maxLength={40} required autoComplete="off" />
+        <PlasmaInput id="displayName" name="displayName" label="Nombre visible" placeholder="Cómo quieres llamarte" hint="El nombre que verán los demás. No tiene que ser el real." maxLength={40} required autoComplete="off" />
         <PlasmaInput id="alias" name="alias" label="Alias" placeholder="tu.alias" hint="Tu nombre de usuario: de 3 a 24 letras minúsculas, números, punto o guion bajo." maxLength={24} required autoComplete="off" autoCapitalize="none" spellCheck={false} />
       </div>
       <PlasmaInput id="city" name="city" label="Ciudad (opcional)" placeholder="Madrid" maxLength={60} autoComplete="off" />
 
-      <label className="flex items-start gap-3 text-sm">
-        <input type="checkbox" name="adult" required className="mt-1 h-4 w-4 accent-[#ff1493]" />
+      <label className="ld-check text-sm">
+        <input type="checkbox" name="adult" required />
         <span>Soy mayor de 18 años y quiero ver contenido para adultos.</span>
       </label>
-      <label className="flex items-start gap-3 text-sm">
-        <input type="checkbox" name="intimate" required className="mt-1 h-4 w-4 accent-[#ff1493]" />
+      <label className="ld-check text-sm">
+        <input type="checkbox" name="intimate" required />
         <span>
           Doy permiso para que AFRODITAS guarde las que elija de entre las 33 experiencias y las use para mostrar coincidencias. Son datos
           íntimos: puedes borrarlos desmarcándolas o eliminando tu cuenta.
@@ -52,7 +52,7 @@ export function WelcomeForm() {
           {state.error}
         </p>
       )}
-      <LiquidDiamondButton type="submit" variant="primary" disabled={pending} className="justify-self-start">
+      <LiquidDiamondButton type="submit" variant="primary" disabled={pending} className="max-sm:w-full max-sm:whitespace-normal max-sm:text-center sm:justify-self-start">
         {pending ? "Guardando…" : "Continuar a las 33 experiencias"}
       </LiquidDiamondButton>
       <p className="text-xs text-[var(--ink-faint)]">
