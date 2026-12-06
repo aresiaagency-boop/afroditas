@@ -346,6 +346,26 @@ const AGREEMENT = "00000000-0000-4000-8000-000000007101"; // Adrián e Isis: fir
   await ctx.close();
 }
 
+// ── Comisiones: recomendación, comprobación y pago ───────────
+{
+  const { ctx, page } = await session("professional");
+  await page.goto(`${BASE}/studio/comisiones`);
+  await page.getByRole("heading", { name: "Tus comisiones" }).waitFor();
+  const due = page.locator('li[data-commission="payable"]');
+  check("la Amante ve su comisión del 10 % lista para pagar, con la huella comprobada", (await due.count()) === 1 && (await due.innerText()).includes("149 €") && (await due.innerText()).includes("Huella comprobada"), (await due.allInnerTexts()).join(" ").slice(0, 90));
+  check("y la recomendación que aún espera la confirmación del Amado", (await page.locator('li[data-referral="proposed"]', { hasText: "Bruno" }).count()) === 1);
+  await ctx.close();
+}
+{
+  const { ctx, page } = await session("admin");
+  const row = page.locator('li[data-commission="payable"]', { hasText: "Valeria Noir" });
+  page.once("dialog", (d) => d.accept("TRANSFERENCIA-DEMO-001"));
+  await row.getByRole("button", { name: "Marcar pagada" }).click();
+  await page.getByText("Comisión pagada").first().waitFor();
+  check("administración paga una comisión comprobada y apunta la referencia", true);
+  await ctx.close();
+}
+
 // ── Administración ───────────────────────────────────────────
 {
   const { ctx, page } = await session("admin");

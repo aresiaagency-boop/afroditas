@@ -60,6 +60,7 @@ Antes de dar algo por hecho: `lint`, `typecheck`, `test`, `build`, y si toca int
 - `src/components/shell` cabecera, emblema, `SecurityNotice` (aviso de seguridad), `landing-sections.tsx` (la portada después del hero) y la portada viva: `goddess-hero.tsx` + `spark-engine.ts` (diamantes rosa en WebGL2 sobre `public/hero/diosa.*`; solo rosa, ojos de esmeralda)
 - `src/lib/redside` Las 33 Redside (`catalog.ts`) y Cupido (`cupid.ts`) · `src/lib/repos/redoor.ts` acceso, propuestas y acuerdos · `src/lib/security/agreement.ts` texto del acuerdo, huella SHA-256, firmas y sello · `src/app/redoor-actions.ts`
 - `src/lib/billing/plans.ts` paquetes y precios · `src/lib/repos/billing.ts` membresías, cupo de llamas y solicitudes · `src/app/billing-actions.ts` · `docs/PAYMENTS.md` estado de los cobros
+- `src/lib/billing/commissions.ts` comisiones (tope del 10 %, huella y sello) · `src/lib/repos/commissions.ts` recomendaciones y comisiones · `src/app/commission-actions.ts` · `/studio/comisiones`
 - `db/migrations` SQL único para Postgres y PGlite · `src/lib/db/seed.ts` datos ficticios
 - `worker/` reintentos del outbox y sondeo de medios · `n8n/workflows` flujos importables
 - `eval/*.jsonl` casos de evaluación · `tests/` · `scripts/e2e.mjs`, `scripts/screenshots.mjs`
@@ -99,6 +100,7 @@ Antes de dar algo por hecho: `lint`, `typecheck`, `test`, `build`, y si toca int
 - Una Amante sin `age_verified_at` no aparece para nadie más. Toda consulta nueva que liste Amantes debe respetarlo (`listed()` en `repos/social.ts`).
 - El relato es para el Amado y la guía para la Amante. Lo decide el servidor (`detailFor`).
 - Se paga por usar la plataforma (paquetes de `src/lib/billing/plans.ts`), nunca por un encuentro ni por una práctica. Ninguna de Las 33 Redside tiene tarifa: `intensity` y `commitment` miden exigencia.
+- Comisiones: una Amante cobra hasta el 10 % de un paquete que recomendó, solo si el Amado lo confirma y el paquete se activa. Nunca hay comisión sobre un encuentro, ni la plataforma se queda parte de lo que ella cobra por los suyos.
 - El Portal Rojo solo se abre con el paquete «El Portal Rojo», el más caro. Hoy los paquetes los activa administración; no hay cobro automático.
 - Stripe no: su lista de negocios prohibidos incluye los servicios para adultos y los escorts. No se conecta ningún procesador sin su aceptación por escrito (`docs/PAYMENTS.md`).
 - En El Portal Rojo nada vale sin acuerdo firmado por los dos, y cualquiera lo retira cuando quiere. Un acuerdo solo lo leen sus dos partes (ni administración).

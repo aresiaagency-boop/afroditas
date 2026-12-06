@@ -21,6 +21,26 @@ Lo que la app ya hace cumplir: el cupo mensual de llamas, que sin paquete no se 
 El Portal Rojo solo se abre con su paquete. Lo demás de cada lista («tu llama aparece la primera», «perfiles
 nuevos antes que nadie», memoria, chispas y Reservado por paquete) está descrito pero **todavía no limitado por paquete**.
 
+## Comisiones de las Amantes
+
+Una Amante cobra **hasta el 10 %** de un paquete que ella recomendó y el Amado contrató. Es una comisión por un
+producto de AFRODITAS; nunca por un encuentro. Fuente: `src/lib/billing/commissions.ts` (tope en `MAX_COMMISSION_BPS`
+y en la base de datos, `rate_bps <= 1000`).
+
+Cadena de comprobación:
+
+1. **Ella recomienda** (`/studio/comisiones`): solo a un Amado con el que ya tiene match, y un paquete que él no tenga.
+2. **Él confirma** (`/membresias`): «sí, fue ella». Sin eso no hay comisión. Confirmar una cierra las demás del mismo paquete.
+3. **El paquete se activa** (`setMembership`). Cliente nuevo: 10 % del precio. Subida de paquete: 10 % de la diferencia.
+   Renovar o bajar: nada.
+4. **Nace la comisión** con huella SHA-256 de sus datos (quién, a quién, paquete, base, porcentaje, importe, momento)
+   y sello HMAC del servidor. Espera 14 días; si el paquete se cancela antes, se anula.
+5. **La casa la paga** desde `/admin` apuntando la referencia de la transferencia. No se puede pagar antes de plazo,
+   dos veces, ni si el registro ya no coincide con su huella.
+
+Pendiente fuera del código: cómo factura cada Amante esa comisión (es un ingreso suyo) y la retención que corresponda.
+Hay que verlo con una gestoría antes de pagar la primera.
+
 ## Por qué no Stripe
 
 La lista oficial de negocios prohibidos de Stripe incluye los servicios para adultos y nombra a los escorts

@@ -1,11 +1,13 @@
 import { Check } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AnswerButtons } from "@/components/billing/commission-forms";
 import { RequestPlanButton } from "@/components/billing/request-plan";
 import { Fold, ShineTitle, toneForRole } from "@/components/diamond";
 import { requireRole } from "@/lib/auth/session";
 import { AMANTE_PLANS, formatEuros, MEMBER_PLANS, type Plan } from "@/lib/billing/plans";
 import { flameAllowance, getMembership, openRequest } from "@/lib/repos/billing";
+import { listReferrals } from "@/lib/repos/commissions";
 
 export const metadata: Metadata = { title: "Membresías" };
 
@@ -57,6 +59,7 @@ export default async function MembershipsPage() {
   const isAmante = viewer.role === "professional";
   const [membership, pending, flames] = await Promise.all([getMembership(viewer.id), openRequest(viewer.id), isAmante ? null : flameAllowance(viewer.id)]);
   const plans = isAmante ? AMANTE_PLANS : MEMBER_PLANS;
+  const recommended = isAmante ? [] : (await listReferrals(viewer.id)).filter((r) => r.status === "proposed" || r.status === "confirmed");
   const active = membership?.active ? membership : null;
 
   return (
@@ -79,6 +82,33 @@ export default async function MembershipsPage() {
             : "Todavía no tienes ningún paquete activo."}
         {flames && active && (flames.left === null ? " Llamas sin límite este mes." : ` Te quedan ${flames.left} de ${flames.limit} llamas este mes.`)}
       </p>
+
+      {recommended.length > 0 && (
+        <section aria-labelledby="rec-h" className="mt-6">
+          <h2 id="rec-h" className="eyebrow">
+            Te lo recomiendan
+          </h2>
+          <ul className="mt-2.5 grid gap-2.5">
+            {recommended.map((r) => (
+              <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white/5 p-3.5 ring-1 ring-white/10" data-recommendation={r.status}>
+                <p className="min-w-0 [overflow-wrap:anywhere]">
+                  <strong>{r.otherName}</strong> te recomienda <strong>{r.plan.name}</strong>.
+                  <span className="block text-sm text-[var(--ink-soft)]">
+                    {r.status === "confirmed" ? "Has confirmado que fue ella. Si contratas ese paquete, ella recibe una comisión de la casa." : "¿Fue ella quien te lo recomendó? Si lo confirmas y lo contratas, ella recibe una comisión de la casa. A ti no te cuesta nada más."}
+                  </span>
+                </p>
+                {r.status === "proposed" ? (
+                  <AnswerButtons referralId={r.id} />
+                ) : (
+                  <span className="ld-chip" data-tone="ok">
+                    Confirmado
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <ul className={`mt-7 grid gap-3 ${isAmante ? "max-w-md" : "sm:grid-cols-2 xl:grid-cols-4"}`}>
         {plans.map((plan) => (

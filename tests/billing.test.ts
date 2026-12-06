@@ -24,6 +24,8 @@ describe("paquetes y precios", () => {
     expect(formatEuros(PLANS["macho-alfa"].monthlyCents)).toBe("590 €");
     expect(formatEuros(PLANS["portal-rojo"].monthlyCents)).toBe("1.490 €");
     expect(formatEuros(PLANS["diosa-gestion"].monthlyCents)).toBe("190 €");
+    expect(formatEuros(2490)).toBe("24,90 €");
+    expect(formatEuros(341005)).toBe("3.410,05 €");
   });
 
   it("El Portal Rojo es el más caro, el de más rango y el único que abre la sección", () => {

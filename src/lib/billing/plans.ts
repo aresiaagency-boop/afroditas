@@ -89,8 +89,10 @@ export function getPlan(id: string | null | undefined): Plan | undefined {
   return id && id in PLANS ? PLANS[id as PlanId] : undefined;
 }
 
-/** «1.490 €», «99 €». Siempre euros enteros con punto de millar. */
+/** «1.490 €», «99 €», «24,90 €». Punto de millar; céntimos solo si los hay. */
 export function formatEuros(cents: number): string {
-  const euros = Math.round(cents / 100);
-  return `${String(euros).replace(/\B(?=(\d{3})+(?!\d))/g, ".")} €`;
+  const whole = Math.trunc(Math.abs(cents) / 100);
+  const rest = Math.abs(cents) % 100;
+  const euros = String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return `${cents < 0 ? "-" : ""}${euros}${rest ? `,${String(rest).padStart(2, "0")}` : ""} €`;
 }

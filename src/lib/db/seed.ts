@@ -2,6 +2,8 @@ import "server-only";
 import { EXPERIENCES } from "../experiences/catalog.ts";
 import { getRedside } from "../redside/catalog.ts";
 import { buildAgreement, sha256Hex, signatureFor } from "../security/agreement.ts";
+import { commissionProof, commissionSeal } from "../billing/commissions.ts";
+import { sessionSecret } from "../env.ts";
 import type { Db } from "./index";
 
 /**
@@ -22,6 +24,13 @@ export const DEMO_REDOOR = {
   pendingProposal: uid(7001), // de Leo para Valeria, sin responder
   acceptedProposal: uid(7002), // de Adrián para Isis, aceptada
   agreement: uid(7101), // firmado por Isis; falta la firma de Adrián
+} as const;
+
+/** Identificadores fijos de la demostración de comisiones. */
+export const DEMO_COMMISSIONS = {
+  openReferral: uid(7201), // Valeria recomienda Macho Alfa a Bruno: sin responder
+  convertedReferral: uid(7202), // Valeria recomendó El Portal Rojo a Leo: convertida
+  payable: uid(7301), // la comisión de esa conversión, ya pagable
 } as const;
 
 const ago = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
@@ -45,6 +54,7 @@ const MEMBERS = [
   { n: 53, alias: "santi.r", name: "Santi" },
   { n: 54, alias: "h.dumont", name: "Hugo" },
   { n: 55, alias: "nico.v", name: "Nico" },
+  { n: 56, alias: "bruno.s", name: "Bruno" },
 ] as const;
 
 const CAPTIONS = [
@@ -311,6 +321,30 @@ export async function seedSimulation(db: Db): Promise<void> {
   await member(uid(54), "macho-alfa");
   for (const p of PROS) await member(uid(p.n), "diosa-gestion");
   await ins(`UPDATE users SET ultravip_until = $2 WHERE id = ANY($1::uuid[])`, [[DEMO.member, uid(51)], ahead(24 * 30)]);
+  // Comisiones. Valeria tiene match con Bruno (Ultra) y le recomienda Macho Alfa: él aún no ha respondido.
+  await member(uid(56), "ultra");
+  await ins(`INSERT INTO flames (member_id, pro_id, created_at, matched_at) VALUES ($1,$2,$3,$4) ON CONFLICT (member_id, pro_id) DO NOTHING`, [uid(56), DEMO.pro, ago(24 * 9), ago(24 * 9 - 2)]);
+  await ins(`INSERT INTO conversations (pro_id, member_id, last_message_at) VALUES ($1,$2,$3) ON CONFLICT (pro_id, member_id) DO NOTHING`, [DEMO.pro, uid(56), ago(24 * 9 - 2)]);
+  await ins(`INSERT INTO referrals (id, pro_id, member_id, plan, status, created_at, expires_at) VALUES ($1,$2,$3,'macho-alfa','proposed',$4,$5)`, [DEMO_COMMISSIONS.openReferral, DEMO.pro, uid(56), ago(2), ahead(24 * 28)]);
+  // Y recomendó El Portal Rojo a Leo, que lo confirmó y lo contrató: su comisión ya pasó el plazo y se puede pagar.
+  let secret: Uint8Array | null = null;
+  try {
+    secret = sessionSecret();
+  } catch {
+    secret = null; // sin clave de servidor no se puede sellar: la comisión de ejemplo no se crea
+  }
+  if (secret) {
+    const verifiedAt = ago(24 * 20);
+    const facts = { referralId: DEMO_COMMISSIONS.convertedReferral, proId: DEMO.pro, memberId: uid(51), plan: "portal-rojo", kind: "new", baseCents: 149000, rateBps: 1000, amountCents: 14900, verifiedAt };
+    const proof = commissionProof(facts);
+    await ins(`INSERT INTO referrals (id, pro_id, member_id, plan, status, created_at, confirmed_at, expires_at) VALUES ($1,$2,$3,'portal-rojo','converted',$4,$5,$6)`, [
+      DEMO_COMMISSIONS.convertedReferral, DEMO.pro, uid(51), ago(24 * 22), ago(24 * 21), ahead(24 * 8),
+    ]);
+    await ins(
+      `INSERT INTO commissions (id, referral_id, pro_id, member_id, plan, kind, base_cents, rate_bps, amount_cents, proof_sha256, seal, verified_at, payable_at) VALUES ($1,$2,$3,$4,'portal-rojo','new',149000,1000,14900,$5,$6,$7,$8)`,
+      [DEMO_COMMISSIONS.payable, DEMO_COMMISSIONS.convertedReferral, DEMO.pro, uid(51), proof, commissionSeal(secret, proof), verifiedAt, ago(24 * 6)],
+    );
+  }
   // Nico ha pedido Oro y espera a que la casa lo active.
   await ins(`INSERT INTO membership_requests (user_id, plan, created_at) VALUES ($1,'oro',$2)`, [uid(55), ago(3)]);
   await redoor(DEMO.member, ["a-sus-pies", "banquete-sobre-la-piel", "cera-tibia", "hielo-y-fuego", "crecida-del-nilo", "reina-sentada", "jardines-colgantes", "atado-al-mastil", "adoracion"]);

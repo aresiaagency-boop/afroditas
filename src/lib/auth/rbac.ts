@@ -26,6 +26,9 @@ export const PERMISSIONS = {
   "redoor.decide": ["professional"],
   "membership.request": ["member", "professional"],
   "membership.manage": ["admin"],
+  "referral.create": ["professional"],
+  "referral.answer": ["member"],
+  "commission.pay": ["admin"],
 } as const satisfies Record<string, readonly Role[]>;
 
 export type Permission = keyof typeof PERMISSIONS;

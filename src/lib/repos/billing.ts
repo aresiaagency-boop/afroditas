@@ -1,6 +1,7 @@
 import "server-only";
 import { q, q1 } from "@/lib/db";
 import { getPlan, PLANS, type Plan, type PlanId } from "@/lib/billing/plans";
+import { convertReferral, voidUnpayable } from "./commissions";
 
 /**
  * Membresías. Una cuenta tiene, como mucho, un paquete vigente.
@@ -33,6 +34,9 @@ export async function getMembership(userId: string): Promise<Membership | null> 
 export async function setMembership(userId: string, planId: PlanId, days: number, provider = "manual", providerRef: string | null = null): Promise<boolean> {
   const plan = PLANS[planId];
   if (!plan || !Number.isFinite(days) || days < 1 || days > 366) return false;
+  // Lo que tenía justo antes: decide si esto es una compra nueva, una subida o una simple renovación.
+  const before = await getMembership(userId);
+  const previousPlan = before?.active ? before.plan.id : null;
   const row = await q1<{ user_id: string }>(
     `INSERT INTO memberships (user_id, plan, status, current_period_end, provider, provider_ref)
      SELECT u.id, $2, 'active', now() + make_interval(days => $3::int), $4, $5
@@ -46,12 +50,15 @@ export async function setMembership(userId: string, planId: PlanId, days: number
   if (!row) return false;
   await syncPortal(userId);
   await q(`UPDATE membership_requests SET status = 'done' WHERE user_id = $1::uuid AND status = 'open'`, [userId]);
+  // Si una Amante se lo recomendó y él lo confirmó, aquí nace su comisión.
+  await convertReferral(userId, planId, previousPlan);
   return true;
 }
 
 export async function cancelMembership(userId: string): Promise<boolean> {
   const row = await q1(`UPDATE memberships SET status = 'cancelled', updated_at = now() WHERE user_id = $1::uuid AND status <> 'cancelled' RETURNING user_id`, [userId]);
   await syncPortal(userId);
+  if (row) await voidUnpayable(userId);
   return !!row;
 }
 

@@ -6,6 +6,8 @@ import { requireRole } from "@/lib/auth/session";
 import { integrationStatuses } from "@/lib/integrations/registry";
 import { getAdminOverview } from "@/lib/repos/admin";
 import { listOpenRequests } from "@/lib/repos/billing";
+import { listAllCommissions } from "@/lib/repos/commissions";
+import { PayCommissionButton } from "@/components/billing/commission-forms";
 import { timeAgo } from "@/lib/types";
 import { requestNow } from "@/lib/now";
 
@@ -28,7 +30,7 @@ export default async function AdminPage() {
   await requireRole("admin");
   const { counts, reports, users, audit, outbox, ai } = await getAdminOverview();
   const integrations = integrationStatuses();
-  const planRequests = await listOpenRequests();
+  const [planRequests, commissions] = await Promise.all([listOpenRequests(), listAllCommissions()]);
   const now = requestNow();
   const open = reports.filter((r) => r.status === "open");
 
@@ -108,6 +110,38 @@ export default async function AdminPage() {
                     </span>
                   </p>
                   <PlanRequestButtons requestId={r.id} userId={r.userId} plan={r.plan.id} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </DiamondCard>
+
+        <DiamondCard className="p-5 md:col-span-6 lg:col-span-12" aria-labelledby="com-h" plasma={commissions.some((c) => c.status === "payable") ? "live" : "quiet"}>
+          <h2 id="com-h" className="display text-2xl">Comisiones de las Amantes</h2>
+          <p className="mt-1 text-sm text-[var(--ink-soft)]">
+            Hasta el 10 % del paquete que una Amante recomendó y el Amado confirmó. Solo se paga lo comprobado y con el plazo de espera cumplido.
+          </p>
+          {commissions.length === 0 ? (
+            <p className="py-4 text-sm text-[var(--ink-soft)]">Todavía no hay comisiones.</p>
+          ) : (
+            <ul className="mt-3 grid gap-3">
+              {commissions.map((c) => (
+                <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl p-3 ring-1 ring-white/10" data-commission={c.status}>
+                  <p className="min-w-0">
+                    <span className="data font-semibold">{formatEuros(c.amountCents)}</span> para <span className="font-semibold [overflow-wrap:anywhere]">{c.proName}</span>{" "}
+                    <span className="text-[var(--ink-faint)] [overflow-wrap:anywhere]">@{c.proAlias}</span>
+                    <span className="block text-sm text-[var(--ink-soft)]">
+                      {c.plan.name} de @{c.memberAlias} · {(c.rateBps / 100).toLocaleString("es-ES")} % de {formatEuros(c.baseCents)} ·{" "}
+                      {c.intact ? "huella comprobada" : "EL REGISTRO NO COINCIDE CON SU HUELLA"}
+                    </span>
+                  </p>
+                  {c.status === "payable" ? (
+                    <PayCommissionButton commissionId={c.id} label={`${formatEuros(c.amountCents)} a ${c.proName}`} />
+                  ) : (
+                    <span className="ld-chip" data-tone={c.status === "paid" ? "ok" : c.status === "verified" ? "warn" : undefined}>
+                      {c.status === "paid" ? "Pagada" : c.status === "verified" ? "En plazo de espera" : "Anulada"}
+                    </span>
+                  )}
                 </li>
               ))}
             </ul>
