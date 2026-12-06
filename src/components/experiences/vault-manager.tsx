@@ -28,7 +28,7 @@ const until = (iso: string | null) => (iso ? `hasta el ${new Date(iso).toLocaleD
 /** Reservado: cada pieza es de la Amante. Ella decide quién la ve y hasta cuándo, y lo retira cuando quiere. */
 export function VaultManager({ items, audience }: { items: VaultView[]; audience: Person[] }) {
   return (
-    <div className="grid gap-3">
+    <div className="ld-stack">
       <NewItem />
       {items.length === 0 ? (
         <p className="py-6 text-center text-[var(--ink-soft)]">Tu reservado está vacío. Crea la primera pieza en «Nueva pieza».</p>
@@ -70,8 +70,8 @@ function Item({ item, audience }: { item: VaultView; audience: Person[] }) {
             ) : (
               <ul className="mt-2 grid gap-2">
                 {item.grants.map((g) => (
-                  <li key={g.viewerId} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-white/5 px-3.5 py-2 ring-1 ring-white/10">
-                    <span className="text-sm">
+                  <li key={g.viewerId} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-white/5 py-1 pl-3.5 pr-1 ring-1 ring-white/10">
+                    <span className="min-w-0 py-2 text-sm">
                       <span className="font-semibold">{g.displayName}</span>{" "}
                       <span className="text-[var(--ink-soft)]">· {g.active ? until(g.expiresAt) : "permiso caducado"}</span>
                     </span>
@@ -146,8 +146,8 @@ function NewItem() {
             <option value="video">Vídeo</option>
           </PlasmaSelect>
         </div>
-        <label className="flex items-start gap-3 text-sm">
-          <input type="checkbox" name="rights" className="mt-1 h-4 w-4 accent-[#ff1493]" />
+        <label className="ld-check text-sm">
+          <input type="checkbox" name="rights" />
           <span>La pieza es mía y en ella salgo solo yo o adultos que me han dado permiso.</span>
         </label>
         <p className="text-xs text-[var(--ink-faint)]">

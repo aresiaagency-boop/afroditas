@@ -49,7 +49,7 @@ export function AgentConsole({ agents, tasks, now }: { agents: Agent[]; tasks: T
                 className={`flex w-full items-center gap-3 rounded-3xl p-3 text-left ring-1 transition-colors ${a.id === selected ? "bg-white/10 ring-2 ring-[#ff1493]" : "ring-white/10 hover:bg-white/5"}`}
               >
                 <DiamondAvatar seed={`agent-${a.id}`} name={a.name} size={46} ring={a.id === selected ? "plasma" : "none"} />
-                <span>
+                <span className="min-w-0">
                   <span className="block font-semibold">
                     {a.name} <span className="font-normal text-[var(--ink-soft)]">· {a.role}</span>
                   </span>
@@ -74,7 +74,7 @@ export function AgentConsole({ agents, tasks, now }: { agents: Agent[]; tasks: T
               Pídeselo a {agent.name}
             </label>
             <span className="ld-field ld-plasma">
-              <textarea id="agent-input" rows={3} maxLength={2000} value={input} onChange={(e) => setInput(e.target.value)} placeholder={agent.placeholder} required />
+              <textarea id="agent-input" rows={4} maxLength={2000} value={input} onChange={(e) => setInput(e.target.value)} placeholder={agent.placeholder} required />
             </span>
             <div className="flex flex-wrap items-center gap-3">
               <LiquidDiamondButton type="submit" variant="primary" disabled={pending || input.trim().length < 4}>
@@ -100,7 +100,7 @@ export function AgentConsole({ agents, tasks, now }: { agents: Agent[]; tasks: T
                     <p className="font-semibold">
                       {name(t.agent)} <span className="font-normal text-[var(--ink-faint)]">· {timeAgo(t.createdAt, now)}</span>
                     </p>
-                    <div className="flex gap-1.5">
+                    <div className="flex flex-wrap gap-2">
                       {t.provider === "simulation" && <span className="ld-chip" data-tone="warn">Texto de ejemplo</span>}
                       <span className="ld-chip" data-tone={STATUS[t.status]?.tone}>{STATUS[t.status]?.label ?? t.status}</span>
                     </div>
@@ -108,7 +108,7 @@ export function AgentConsole({ agents, tasks, now }: { agents: Agent[]; tasks: T
                   <p className="mt-1 text-sm text-[var(--ink-soft)]">{t.title}</p>
                   <p className="mt-3 whitespace-pre-line">{t.output}</p>
                   {t.status === "proposed" && (
-                    <div className="mt-3 flex gap-2">
+                    <div className="mt-3 flex flex-wrap gap-2">
                       <LiquidDiamondButton size="sm" disabled={pending} onClick={() => setStatus(t.id, "approved")}>Aprobar</LiquidDiamondButton>
                       <LiquidDiamondButton size="sm" variant="ghost" disabled={pending} onClick={() => setStatus(t.id, "dismissed")}>Descartar</LiquidDiamondButton>
                     </div>

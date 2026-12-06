@@ -66,7 +66,7 @@ export function Chat({ conversationId, messages, otherName, canDraft }: { conver
 
   return (
     <div className="flex min-h-[60dvh] flex-col">
-      <ol className="grid flex-1 content-start gap-2.5 py-4" aria-label={`Conversación con ${otherName}`}>
+      <ol className="ld-stack flex-1 content-start py-4" aria-label={`Conversación con ${otherName}`}>
         {messages.length === 0 && <li className="py-10 text-center text-[var(--ink-soft)]">Escribe el primer mensaje.</li>}
         {messages.map((m) => (
           <li key={m.id} className={`flex ${m.mine ? "justify-end" : "justify-start"}`}>
@@ -74,7 +74,7 @@ export function Chat({ conversationId, messages, otherName, canDraft }: { conver
               className={`max-w-[82%] rounded-3xl px-4 py-2.5 ${m.mine ? "rounded-br-lg text-white" : "rounded-bl-lg bg-white/10 ring-1 ring-white/15"}`}
               style={m.mine ? { background: "linear-gradient(120deg,#a8001b,#a8006e 55%,#6a35bd)" } : undefined}
             >
-              <p className="whitespace-pre-line">{m.body}</p>
+              <p className="whitespace-pre-line [overflow-wrap:anywhere]">{m.body}</p>
               <p className={`mt-1 flex items-center gap-1.5 text-[0.68rem] ${m.mine ? "text-white/80" : "text-[var(--ink-faint)]"}`}>
                 <time dateTime={m.createdAt}>{new Date(m.createdAt).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}</time>
                 {m.aiDrafted && (
@@ -89,8 +89,9 @@ export function Chat({ conversationId, messages, otherName, canDraft }: { conver
         <div ref={endRef} />
       </ol>
 
+      {/* El campo va en su propia barra, pegada sobre la barra inferior: los mensajes pasan por detrás de un fondo, no entre los botones. */}
       <form
-        className="sticky bottom-24 grid gap-2"
+        className="ld-above-dock ld-composer grid gap-2"
         onSubmit={(e) => {
           e.preventDefault();
           send();
@@ -98,15 +99,16 @@ export function Chat({ conversationId, messages, otherName, canDraft }: { conver
       >
         {sparks.length > 0 && (
           <div className="ld-fold p-3" role="group" aria-label="Chispas sugeridas por Hermes">
-            <p className="eyebrow flex items-center gap-2">
-              <span className="ld-beat" style={{ ["--beat" as string]: "#ff2800" }} aria-hidden="true" /> Chispas de Hermes (IA) · frases para empezar. Elige una, cámbiala y envíala tú
+            <p className="eyebrow flex items-start gap-2">
+              <span className="ld-beat mt-[0.4em]" style={{ ["--beat" as string]: "#ff2800" }} aria-hidden="true" />
+              <span>Chispas de Hermes (IA) · frases para empezar. Elige una, cámbiala y envíala tú</span>
             </p>
-            <ul className="mt-2 grid gap-1.5">
+            <ul className="mt-2 grid gap-2">
               {sparks.map((s) => (
                 <li key={s}>
                   <button
                     type="button"
-                    className="w-full rounded-2xl bg-white/5 px-3.5 py-2.5 text-left text-sm ring-1 ring-white/10 transition hover:bg-white/10"
+                    className="min-h-[var(--ctl)] w-full rounded-2xl bg-white/5 px-3.5 py-2.5 text-left text-sm ring-1 ring-white/10 transition hover:bg-white/10"
                     onClick={() => {
                       setText(s);
                       setSparks([]);
@@ -121,15 +123,16 @@ export function Chat({ conversationId, messages, otherName, canDraft }: { conver
           </div>
         )}
         {fromAi && (
-          <p className="ld-chip justify-self-start" data-tone="ok">
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> Borrador de Hermes: revísalo antes de enviar
+          <p className="ld-chip justify-self-start" data-wrap data-tone="ok">
+            <Sparkles className="mt-[0.2em] h-3.5 w-3.5 flex-none" aria-hidden="true" /> Borrador de Hermes: revísalo antes de enviar
           </p>
         )}
-        <div className="flex items-end gap-2">
+        {/* Móvil: el campo ocupa todo el ancho y los botones van debajo, las ayudas a la izquierda y «Enviar» a la derecha. Desde `sm`, todo en una fila. */}
+        <div className="flex flex-wrap items-end gap-2">
           <label htmlFor="chat-input" className="sr-only">
             Mensaje para {otherName}
           </label>
-          <span className="ld-field ld-plasma flex-1 !bg-[#1a0b22]">
+          <span className="ld-field ld-plasma min-w-0 basis-full !bg-[#1a0b22] sm:flex-1 sm:basis-0">
             <textarea
               id="chat-input"
               rows={fromAi ? 4 : 1}
@@ -153,7 +156,7 @@ export function Chat({ conversationId, messages, otherName, canDraft }: { conver
               <Sparkles className="h-5 w-5" aria-hidden="true" />
             </LiquidDiamondButton>
           )}
-          <LiquidDiamondButton type="submit" variant="primary" disabled={pending || !text.trim()}>
+          <LiquidDiamondButton type="submit" variant="primary" className="ml-auto" disabled={pending || !text.trim()}>
             Enviar
           </LiquidDiamondButton>
         </div>

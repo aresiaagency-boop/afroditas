@@ -25,17 +25,18 @@ export default async function CollectionsPage({ searchParams }: { searchParams: 
         </p>
       ) : (
         <>
-          <ul className="no-scrollbar -mx-4 mt-6 flex gap-3 overflow-x-auto px-4 py-1">
+          <ul className="ld-strip mt-6 !gap-3" data-scroll-strip>
+            {/* Dos colecciones caben justas entre los márgenes; a partir de la tercera, la tira se desliza. */}
             {collections.map((col) => (
-              <li key={col.id} className="flex-none">
+              <li key={col.id} className="w-[calc((100%-0.75rem)/2)] flex-none sm:w-36">
                 <Link
                   href={`/colecciones?c=${col.id}`}
                   aria-current={col.id === active?.id ? "page" : undefined}
-                  className={`block w-36 overflow-hidden rounded-3xl ring-1 ${col.id === active?.id ? "ring-2 ring-[#ff1493]" : "ring-white/15"}`}
+                  className={`block overflow-hidden rounded-3xl ring-1 ${col.id === active?.id ? "ring-2 ring-[#ff1493]" : "ring-white/15"}`}
                 >
                   <JewelArt seed={col.cover_seed ?? `col:${col.id}`} className="aspect-square w-full" />
                   <span className="block p-3">
-                    <span className="block font-semibold">{col.name}</span>
+                    <span className="block font-semibold [overflow-wrap:anywhere]">{col.name}</span>
                     <span className="data block text-xs text-[var(--ink-soft)]">{col.items} guardadas</span>
                   </span>
                 </Link>

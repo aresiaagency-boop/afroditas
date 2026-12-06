@@ -33,7 +33,7 @@ export default async function AffinitiesPage({ searchParams }: { searchParams: P
         </p>
       )}
       {bienvenida && (
-        <p role="status" className="ld-chip mt-5 !whitespace-normal !rounded-2xl !px-4 !py-3" data-tone="ok">
+        <p role="status" className="ld-chip mt-5" data-wrap data-tone="ok">
           Tu cuenta ya está lista. Ahora marca tus experiencias. Puedes cambiarlas cuando quieras.
         </p>
       )}

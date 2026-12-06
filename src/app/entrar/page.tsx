@@ -26,7 +26,7 @@ export default async function EntrarPage({ searchParams }: { searchParams: Promi
   const google = googleConfigured();
 
   return (
-    <main id="contenido" className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center px-5 py-10">
+    <main id="contenido" className="ld-gutter mx-auto flex min-h-dvh max-w-xl flex-col justify-center py-10">
       <Wordmark size="lg" tagline />
       <h1 className="display mt-8 text-5xl sm:text-6xl">
         Entra a tu <span className="display-italic plasma-text">cuenta</span>
@@ -37,12 +37,12 @@ export default async function EntrarPage({ searchParams }: { searchParams: Promi
       </p>
 
       {error && (
-        <p role="alert" className="ld-chip mt-5 !whitespace-normal !rounded-2xl !px-4 !py-3" data-tone="warn">
+        <p role="alert" className="ld-chip mt-5" data-wrap data-tone="warn">
           {ERRORS[error] ?? error}
         </p>
       )}
 
-      <DiamondCard className="mt-7 p-6" plasma="live">
+      <DiamondCard className="mt-7 p-5 sm:p-6" plasma="live">
         {google ? (
           <a href="/api/auth/google" className="ld-btn ld-plasma w-full" data-variant="primary">
             <span className="ld-facet" aria-hidden="true" />
@@ -70,7 +70,7 @@ export default async function EntrarPage({ searchParams }: { searchParams: Promi
 
       {demoLoginEnabled && (
         <section className="mt-8" aria-labelledby="demo-h">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 id="demo-h" className="eyebrow">
               Recorrido de demostración
             </h2>

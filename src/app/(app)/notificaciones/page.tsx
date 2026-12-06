@@ -32,15 +32,15 @@ export default async function NotificationsPage() {
       {items.length === 0 ? (
         <p className="py-16 text-center text-[var(--ink-soft)]">No hay nada nuevo. Aquí te avisamos de llamas, mensajes, seguidores y cambios en tu cuenta.</p>
       ) : (
-        <ul className="mt-6 grid gap-2">
+        <ul className="ld-stack mt-6">
           {items.map((n) => {
             const iso = new Date(n.created_at).toISOString();
             const body = (
               <>
                 <span className="flex items-baseline justify-between gap-3">
-                  <span className="flex items-center gap-2 font-semibold">
-                    {!n.read_at && <span className="h-2 w-2 flex-none rounded-full bg-[#ff2800]" aria-label="Sin leer" />}
-                    {n.title}
+                  <span className="flex min-w-0 items-baseline gap-2 font-semibold">
+                    {!n.read_at && <span className="h-2 w-2 flex-none -translate-y-px rounded-full bg-[#ff2800]" aria-label="Sin leer" />}
+                    <span className="min-w-0">{n.title}</span>
                   </span>
                   <time dateTime={iso} className="flex-none text-xs text-[var(--ink-faint)]">{timeAgo(iso, now)}</time>
                 </span>

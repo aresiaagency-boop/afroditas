@@ -43,7 +43,7 @@ export function SettingsPanel({ isPrivate, canBePrivate, tone }: { isPrivate: bo
           Tus datos
         </ShineTitle>
         <p className="mt-2 text-sm text-[var(--ink-soft)]">Puedes pedir una copia de todo lo que guardamos de ti, o que borremos tu cuenta. Las dos peticiones las tramita el equipo.</p>
-        <div className="mt-4 flex flex-wrap gap-3">
+        <div className="ld-actions mt-4">
           <LiquidDiamondButton
             disabled={pending}
             onClick={() =>
@@ -65,7 +65,7 @@ export function SettingsPanel({ isPrivate, canBePrivate, tone }: { isPrivate: bo
         <p className="text-[var(--ink-soft)]">
           Se borrarán tu perfil, publicaciones, mensajes y colecciones. El equipo tramita la petición y no se puede deshacer una vez completada.
         </p>
-        <div className="mt-5 flex gap-3">
+        <div className="mt-5 flex flex-wrap gap-3">
           <LiquidDiamondButton
             variant="primary"
             disabled={pending}

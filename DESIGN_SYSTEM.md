@@ -26,6 +26,31 @@ Tamaño base: `html { font-size: 112.5% }` (18 px). Todo lo medido en `rem` crec
 En móvil la barra flotante reparte el ancho entre sus elementos y recorta la etiqueta visible; el nombre completo
 va en `ariaLabel` de cada `DockItem`.
 
+## Maquetación: una medida para cada cosa
+
+Variables en `:root` (`src/app/globals.css`). Una pantalla nueva no inventa márgenes ni altos: usa estas.
+
+| Variable o clase | Valor | Para qué |
+|---|---|---|
+| `--gutter` | `1rem` | Margen lateral de toda pantalla, igual a izquierda y derecha. Lo aplican `.ld-main`, `.ld-topbar-in` y `.ld-gutter` (suman el área segura lateral) |
+| `--header-h` | `3.5rem` | Alto de la cabecera fija. De ahí sale `scroll-padding-top`: un ancla nunca queda debajo |
+| `--ctl` | `2.75rem` | Alto de todo lo que se toca: botones de cualquier tamaño, pestañas, filtros, campos, conmutador, casillas (`.ld-check`). 49,5 px ≥ 44 |
+| `--stack` | `0.75rem` | Separación entre piezas iguales apiladas. `.ld-stack` es la pila: pliegues, filas, mensajes |
+| `--dock-cell`, `--dock-h`, `--dock-gap`, `--dock-air` | — | La barra inferior. `.ld-main` deja debajo su alto + su separación (o el área segura) + un poco de aire; `.ld-above-dock` pega una barra justo encima (el campo del chat) |
+| `.ld-strip` + `data-scroll-strip` | — | Tira que se desliza a sangre (pestañas del panel, historias, colecciones). Lo activo se centra solo |
+| `.ld-actions` | — | Fila de botones. En móvil crecen hasta llenar el renglón: los dos bordes quedan alineados aunque partan |
+| `.ld-chip[data-wrap]` | — | Chip con una frase entera: parte en líneas en vez de salirse |
+
+Reglas que salen de ahí:
+
+- Cabecera y contenido comparten columna (`max-w-6xl` + `--gutter`) en todos los roles.
+- Con menos de 480 px de alto (móvil en horizontal, teclado abierto) la barra inferior se queda en iconos; el nombre sigue para lectores de pantalla.
+- En móvil un `Fold` cede relleno lateral (`0.9rem`) a lo que lleva dentro; resumen y cuerpo comparten borde.
+- Nombres y alias parten en líneas, no se cortan con puntos. Solo se recorta un extracto que se lee entero al abrirlo (`data-excerpt`).
+- Lo que va sobre una imagen a propósito lleva `data-overlay`.
+- Foto + nombre de una persona son un solo enlace: un objetivo grande, no dos pequeños.
+- `npm run audit:layout` mide todo esto en diez tamaños (ver `TESTING.md`).
+
 ## Componentes (`src/components/diamond`)
 
 `LiquidDiamondButton` / `LiquidDiamondLink` · `LivingPlasmaBorder` · `DiamondCard` · `GlassModal` ·
@@ -147,7 +172,7 @@ y texto oculto para lectores de pantalla.
 
 - Texto sobre cristal ≥ 4.5:1; `--ink-faint` solo para notas secundarias de tamaño ≥ 14 px.
 - Foco visible con anillo rosa de 2 px en todo control.
-- Objetivos táctiles ≥ 44 px en el dock y en los botones de llama.
+- Objetivos táctiles ≥ 44 px en todo control (`--ctl`), con 8 px o más entre vecinos.
 - Cada botón de icono lleva `aria-label`; los conmutadores usan `aria-pressed`.
 - Diálogos con foco atrapado y cierre con Escape.
 

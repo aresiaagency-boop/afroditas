@@ -50,7 +50,7 @@ export function GlassModal({
         if (dismissible && e.target === ref.current) onClose();
       }}
     >
-      <div className="relative max-h-[calc(100dvh-2rem)] overflow-y-auto p-6 sm:p-8">
+      <div className="relative max-h-[calc(100dvh-2rem)] overflow-y-auto p-5 sm:p-8">
         <h2 id={titleId} className="display text-3xl">
           {title}
         </h2>
@@ -78,8 +78,8 @@ export function PlasmaToggle({
 }) {
   const id = useId();
   return (
-    <div className="flex items-center justify-between gap-4 py-2.5">
-      <div>
+    <div className="flex items-center justify-between gap-4 py-1">
+      <div className="min-w-0">
         <span id={`${id}-l`} className="font-semibold">
           {label}
         </span>

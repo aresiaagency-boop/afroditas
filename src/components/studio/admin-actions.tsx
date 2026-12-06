@@ -18,7 +18,7 @@ function useAct() {
 export function ReportButtons({ id }: { id: string }) {
   const { pending, act } = useAct();
   return (
-    <div className="flex gap-1.5">
+    <div className="flex flex-wrap gap-2">
       <button className="ld-btn ld-plasma" data-variant="primary" data-size="sm" disabled={pending} onClick={() => act(() => resolveReport(id, "actioned"), "Contenido retirado y caso cerrado")}>
         <span className="relative">Retirar</span>
       </button>
@@ -32,7 +32,7 @@ export function ReportButtons({ id }: { id: string }) {
 export function UserButtons({ id, status, canVerify }: { id: string; status: string; canVerify: boolean }) {
   const { pending, act } = useAct();
   return (
-    <div className="flex justify-end gap-1.5">
+    <div className="-mr-4 flex flex-wrap justify-end gap-2">
       {canVerify && (
         <button
           className="ld-btn"

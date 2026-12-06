@@ -27,14 +27,15 @@ export default function GoddessesPage() {
         quién fue cada una, y separamos lo que está documentado de lo que es leyenda.
       </p>
 
-      <div className="mt-10 grid items-start gap-5 md:grid-cols-2">
+      <div className="mt-10 grid gap-5 md:grid-cols-2">
         {UNIVERSE_ORDER.map((key) => {
           const u = UNIVERSE_META[key];
           const cards = EXPERIENCE_CARDS.filter((x) => x.universe === key);
           return (
-            <DiamondCard key={key} as="article" className="overflow-hidden" plasma={key === "ishtar" ? "live" : "quiet"} aria-labelledby={`diosa-${key}`}>
+            <DiamondCard key={key} as="article" className="flex flex-col overflow-hidden [&>div]:flex [&>div]:flex-1 [&>div]:flex-col" plasma={key === "ishtar" ? "live" : "quiet"} aria-labelledby={`diosa-${key}`}>
               <JewelArt seed={`universe-${key}`} className="h-44 w-full" />
-              <div className="p-5 sm:p-6">
+              {/* Las dos tarjetas de una fila miden lo mismo: el botón de cada una queda abajo, a la misma altura. */}
+              <div className="flex flex-1 flex-col items-start p-4 sm:p-6">
                 <p className="eyebrow">
                   {u.origin} · {u.epithet}
                 </p>
@@ -44,7 +45,7 @@ export default function GoddessesPage() {
                 <p className="mt-4 text-[1.05rem] leading-relaxed">{u.tale}</p>
                 <p className="display-italic mt-3 text-xl text-[var(--ink-soft)]">{u.hook}</p>
 
-                <div className="mt-5 grid gap-2.5">
+                <div className="ld-stack mt-5 w-full">
                   <Fold name={`diosa-${key}`} tone="lilac" title="Lo que está documentado" hint="Lo que cuentan las fuentes antiguas">
                     <p className="text-[var(--ink-soft)]">{u.documented}</p>
                   </Fold>
@@ -65,9 +66,11 @@ export default function GoddessesPage() {
                   </Fold>
                 </div>
 
-                <Link href={`/explorar?u=${key}`} className="ld-btn ld-plasma mt-5" data-size="sm" data-quiet="true">
-                  <span className="relative">Ver Amantes de {u.name}</span>
-                </Link>
+                <div className="mt-auto pt-5">
+                  <Link href={`/explorar?u=${key}`} className="ld-btn ld-plasma" data-size="sm" data-quiet="true">
+                    <span className="relative">Ver Amantes de {u.name}</span>
+                  </Link>
+                </div>
               </div>
             </DiamondCard>
           );

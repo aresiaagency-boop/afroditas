@@ -66,12 +66,36 @@
   --glass-edge: inset 0 1px 0 rgb(255 244 252 / 0.38), inset 0 -1px 0 rgb(0 0 0 / 0.45),
     inset 1px 0 0 rgb(255 244 252 / 0.08);
   --depth: 0 30px 60px -28px rgb(0 0 0 / 0.9), 0 8px 22px -10px rgb(217 0 168 / 0.25);
+
+  /* Maquetación: una sola medida para cada cosa. Todas las pantallas salen de aquí. */
+  --gutter: 1rem; /* margen lateral de la página, igual a izquierda y derecha */
+  --header-h: 3.5rem; /* cabecera fija */
+  --ctl: 2.75rem; /* alto de todo lo que se toca: botones, pestañas, campos (49,5 px ≥ 44) */
+  --stack: 0.75rem; /* separación entre piezas iguales apiladas (pliegues, tarjetas de una lista) */
+  --dock-cell: 3.3rem; /* alto de una celda de la barra inferior */
+  --dock-h: calc(var(--dock-cell) + 0.8rem); /* la barra entera: celda más su relleno */
+  --dock-gap: 0.9rem; /* aire entre la barra y el borde inferior */
+  --dock-air: 1.25rem; /* aire entre el último contenido y la barra */
+}
+/* Pantalla baja (móvil en horizontal, teclado abierto): la barra inferior se queda en iconos. */
+@media (max-height: 30rem) {
+  :root {
+    --dock-cell: var(--ctl);
+    --dock-gap: 0.5rem;
+    --dock-air: 0.75rem;
+  }
 }
 
 /* Letra un 12,5 % mayor en toda la app: Tailwind mide en rem, así que todo sube a la vez. */
 html {
   background: #100710;
   font-size: 112.5%;
+}
+/* Con cabecera fija y barra inferior (todas las pantallas con sesión): al saltar a un ancla o al enfocar
+   con el teclado, nada queda debajo de ninguna de las dos. */
+html:has(.ld-dock) {
+  scroll-padding-top: calc(var(--header-h) + env(safe-area-inset-top) + 1rem);
+  scroll-padding-bottom: calc(var(--dock-h) + max(var(--dock-gap), env(safe-area-inset-bottom)) + var(--dock-air));
 }
 
 /* Los hijos de una rejilla nunca ensanchan la página: el texto largo se trunca dentro. */
@@ -356,11 +380,13 @@ body {
   align-items: center;
   justify-content: center;
   gap: 0.55rem;
-  min-height: 2.9rem;
-  padding: 0.7rem 1.35rem;
+  /* Un solo alto para todos los tamaños: en una misma fila, todos los botones miden lo mismo. */
+  min-height: var(--ctl);
+  padding: 0.55rem 1.35rem;
   border-radius: var(--radius-pill);
   font-weight: 600;
   font-size: 0.95rem;
+  line-height: 1.25;
   letter-spacing: 0.005em;
   color: var(--ink);
   background: var(--glass-fill);
@@ -480,13 +506,12 @@ body {
   background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.24), transparent);
 }
 .ld-btn[data-size="sm"] {
-  min-height: 2.25rem;
-  padding: 0.4rem 0.95rem;
-  font-size: 0.82rem;
+  padding: 0.4rem 1rem;
+  font-size: 0.84rem;
 }
 .ld-btn[data-size="icon"] {
-  min-height: 2.75rem;
-  width: 2.75rem;
+  flex: none;
+  width: var(--ctl);
   padding: 0;
 }
 .ld-btn:disabled,
@@ -524,15 +549,28 @@ body {
 .ld-field > input,
 .ld-field > textarea,
 .ld-field > select {
+  display: block;
   width: 100%;
+  min-width: 0;
+  /* Mismo alto que un botón: un campo y su botón, en la misma fila, quedan parejos. */
+  min-height: var(--ctl);
   background: transparent;
   border: 0;
   outline: 0;
   color: var(--ink);
-  padding: 0.85rem 1.05rem;
+  padding: 0.6rem 1.05rem;
   font: inherit;
+  line-height: 1.5;
   border-radius: inherit;
   resize: vertical;
+}
+/* Si el texto de ayuda de un campo de una línea no cabe, termina en puntos en vez de cortarse a media letra. */
+.ld-field > input {
+  text-overflow: ellipsis;
+}
+/* El aspa de borrar de un buscador solo ocupa sitio cuando hay algo escrito. */
+.ld-field > input[type="search"]:placeholder-shown::-webkit-search-cancel-button {
+  display: none;
 }
 .ld-field > select option {
   background: #24102f;
@@ -552,22 +590,30 @@ body {
 
 /* ── PlasmaToggle ───────────────────────────────────────────── */
 .ld-toggle {
+  /* La zona que se toca mide lo que un control (≥ 44 px); la pista se dibuja dentro, a su tamaño de siempre. */
   position: relative;
   width: 3.25rem;
-  height: 1.95rem;
+  height: var(--ctl);
+  border-radius: 999px;
+  cursor: pointer;
+  flex: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.ld-toggle::before {
+  content: "";
+  position: absolute;
+  inset: calc((var(--ctl) - 1.95rem) / 2) 0;
   border-radius: 999px;
   background: rgb(16 7 16 / 0.8);
   box-shadow:
     inset 0 2px 5px rgb(0 0 0 / 0.75),
     inset 0 -1px 0 rgb(255 244 252 / 0.16);
   transition: background 0.35s var(--ease-liquid);
-  cursor: pointer;
-  flex: none;
 }
 .ld-toggle::after {
   content: "";
   position: absolute;
-  top: 3px;
+  top: calc((var(--ctl) - 1.95rem) / 2 + 3px);
   left: 3px;
   width: calc(1.95rem - 6px);
   height: calc(1.95rem - 6px);
@@ -579,8 +625,12 @@ body {
     inset 0 -2px 3px rgb(217 0 168 / 0.35);
   transition: transform 0.4s var(--ease-liquid);
 }
-.ld-toggle[aria-checked="true"] {
+.ld-toggle[aria-checked="true"]::before {
   background: linear-gradient(100deg, #c4001f, #d900a8 55%, #7a3dd8);
+}
+.ld-toggle:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 .ld-toggle[aria-checked="true"]::after {
   transform: translateX(1.3rem);
@@ -592,7 +642,7 @@ body {
   --plasma-speed: 11s;
   position: fixed;
   left: 50%;
-  bottom: max(0.9rem, env(safe-area-inset-bottom));
+  bottom: max(var(--dock-gap), env(safe-area-inset-bottom));
   transform: translateX(-50%);
   z-index: 50;
   display: flex;
@@ -614,7 +664,7 @@ body {
   place-items: center;
   gap: 0.15rem;
   min-width: 3.5rem;
-  height: 3.3rem;
+  height: var(--dock-cell);
   padding: 0 0.45rem;
   border-radius: 1.6rem;
   color: var(--ink-soft);
@@ -636,18 +686,36 @@ body {
     width: calc(100vw - 1rem);
     justify-content: space-between;
     gap: 0;
+    padding: 0.4rem 0.25rem;
   }
   .ld-dock a {
     flex: 1 1 0;
     min-width: 0;
-    padding: 0 0.1rem;
+    padding: 0;
     font-size: 0.56rem;
-    letter-spacing: 0;
+    letter-spacing: -0.01em;
   }
   .ld-dock a > span:last-child {
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+}
+/* A 320 px seis rótulos se tocan entre sí: un punto menos de letra los separa. */
+@media (max-width: 22.4rem) {
+  .ld-dock a {
+    font-size: 0.52rem;
+  }
+}
+/* Pantalla baja: solo iconos. El nombre sigue ahí para lectores de pantalla. */
+@media (max-height: 30rem) {
+  .ld-dock a > span:last-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 .ld-dock a:hover {
@@ -705,6 +773,24 @@ body {
   box-shadow: inset 0 0 0 1px rgb(255 244 252 / 0.16);
   white-space: nowrap;
 }
+/* Un chip que se toca (pestaña, filtro) es un control: mismo alto que un botón. */
+a.ld-chip,
+button.ld-chip {
+  flex: none;
+  justify-content: center;
+  min-height: var(--ctl);
+  padding: 0.4rem 1rem;
+  font-size: 0.84rem;
+  -webkit-tap-highlight-color: transparent;
+}
+/* Un chip con una frase entera (aviso, estado largo) parte en líneas en vez de salirse. */
+.ld-chip[data-wrap] {
+  align-items: flex-start;
+  padding: 0.7rem 1rem;
+  border-radius: 1rem;
+  line-height: 1.4;
+  white-space: normal;
+}
 .ld-chip[data-tone="live"] {
   background: rgb(255 40 0 / 0.16);
   box-shadow: inset 0 0 0 1px rgb(255 40 0 / 0.55);
@@ -738,7 +824,11 @@ body {
 /* ── GlassModal ─────────────────────────────────────────────── */
 dialog.ld-modal {
   --r: 2rem;
+  /* `ld-plasma` pone `position: relative`; un diálogo modal tiene que ser fijo o la página salta arriba al abrirlo. */
+  position: fixed;
+  inset: 0;
   margin: auto;
+  height: fit-content;
   width: min(34rem, calc(100vw - 1.5rem));
   max-height: calc(100dvh - 2rem);
   padding: 0;
@@ -781,6 +871,113 @@ dialog.ld-modal::backdrop {
     0 24px 50px -20px #000;
   animation: rise 0.45s var(--ease-liquid) both;
 }
+}
+
+/* ── Armazón de las pantallas con sesión ────────────────────── */
+@layer components {
+  /* Cabecera y contenido comparten columna: el mismo margen lateral a los dos lados, en todos los roles. */
+  .ld-topbar {
+    padding-top: env(safe-area-inset-top);
+  }
+  .ld-topbar-in {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    height: var(--header-h);
+    padding-inline: max(var(--gutter), env(safe-area-inset-left)) max(var(--gutter), env(safe-area-inset-right));
+  }
+  .ld-wordmark-note {
+    margin-top: 0.32rem;
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    line-height: 1;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: #ff9ad1;
+  }
+  .ld-avatar-link {
+    display: block;
+    flex: none;
+    border-radius: 50%;
+  }
+  .ld-main {
+    padding-top: 1.5rem;
+    padding-inline: max(var(--gutter), env(safe-area-inset-left)) max(var(--gutter), env(safe-area-inset-right));
+    /* Hueco para la barra inferior: su alto, su separación del borde (o el área segura) y un poco de aire. */
+    padding-bottom: calc(var(--dock-h) + max(var(--dock-gap), env(safe-area-inset-bottom)) + var(--dock-air));
+  }
+  /* Páginas sin barra (entrar, bienvenida, portada): el mismo margen lateral. */
+  .ld-gutter {
+    padding-inline: max(var(--gutter), env(safe-area-inset-left)) max(var(--gutter), env(safe-area-inset-right));
+  }
+  /* Tira que se desliza en horizontal a sangre (pestañas, historias): sale hasta el borde y vuelve al margen. */
+  .ld-strip {
+    display: flex;
+    gap: 0.5rem;
+    margin-inline: calc(-1 * var(--gutter));
+    padding: 0.25rem var(--gutter);
+    overflow-x: auto;
+    scroll-padding-inline: var(--gutter);
+    scrollbar-width: none;
+  }
+  .ld-strip::-webkit-scrollbar {
+    display: none;
+  }
+  /* Barra que se queda pegada sobre la barra inferior (el campo del chat). */
+  .ld-above-dock {
+    position: sticky;
+    bottom: calc(var(--dock-h) + max(var(--dock-gap), env(safe-area-inset-bottom)) + 0.5rem);
+    z-index: 10;
+  }
+  /* Barra de escritura del chat: fondo propio, para que los mensajes pasen por detrás y no entre los botones. */
+  .ld-composer {
+    margin-inline: -0.5rem;
+    padding: 0.5rem;
+    border-radius: 1.6rem;
+    background: linear-gradient(180deg, rgb(36 16 47 / 0.9), rgb(16 7 16 / 0.94));
+    -webkit-backdrop-filter: blur(22px) saturate(170%);
+    backdrop-filter: blur(22px) saturate(170%);
+    box-shadow:
+      var(--glass-edge),
+      0 18px 36px -18px rgb(0 0 0 / 0.9);
+  }
+  /* Casilla o radio con su texto: toda la fila es el objetivo, con el alto de un control. */
+  .ld-check {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: var(--ctl);
+    cursor: pointer;
+  }
+  .ld-check > input {
+    flex: none;
+    width: 1.1rem;
+    height: 1.1rem;
+    accent-color: #ff1493;
+  }
+  /* Fila de acciones. En móvil los botones crecen hasta llenar su renglón: los dos bordes quedan alineados
+     aunque partan en varias líneas. */
+  .ld-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  @media (max-width: 40rem) {
+    .ld-actions > .ld-btn,
+    .ld-actions > .contents > .ld-btn,
+    .ld-actions > .contents > form > .ld-btn {
+      flex: 1 1 auto;
+    }
+  }
+  /* Pila de piezas iguales (pliegues, filas): siempre la misma separación. */
+  .ld-stack {
+    display: grid;
+    gap: var(--stack);
+  }
+  .ld-stack > * {
+    min-width: 0;
+  }
 }
 
 /* ── Foco visible y accesibilidad ───────────────────────────── */
@@ -982,7 +1179,9 @@ dialog.ld-modal::backdrop {
   }
   .ld-fold-value {
     flex: none;
+    min-width: 1.5rem;
     font-size: 0.95rem;
+    text-align: right;
     white-space: nowrap;
     color: var(--ink);
   }
@@ -998,6 +1197,15 @@ dialog.ld-modal::backdrop {
   }
   .ld-fold-body {
     padding: 0.15rem 1.15rem 1.2rem;
+  }
+  /* Móvil: el pliegue cede relleno a lo que lleva dentro. Resumen y cuerpo comparten el mismo borde. */
+  @media (max-width: 30rem) {
+    .ld-fold > summary {
+      padding-inline: 0.9rem;
+    }
+    .ld-fold-body {
+      padding-inline: 0.9rem;
+    }
   }
   .ld-fold[open] > .ld-fold-body {
     animation: ld-fold-in 0.45s var(--ease-liquid) both;
@@ -1144,6 +1352,8 @@ dialog.ld-modal::backdrop {
   }
   .ld-safe-list > li {
     position: relative;
+    /* Nunca más bajo que su número: en la variante compacta una línea sola medía menos que el círculo. */
+    min-height: 1.7rem;
     padding-left: 2.4rem;
     color: var(--ink-soft);
     counter-increment: safe;

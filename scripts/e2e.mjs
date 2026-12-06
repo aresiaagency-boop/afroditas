@@ -224,6 +224,48 @@ async function session(role) {
   await ctx.close();
 }
 
+// ── Móvil: nada montado sobre nada (el detalle completo lo mide `npm run audit:layout`) ──
+{
+  const { ctx, page } = await session("member");
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto(`${BASE}/feed`, { waitUntil: "networkidle" });
+  const head = await page.evaluate(() => {
+    const box = (sel) => document.querySelector(sel)?.getBoundingClientRect();
+    const mark = box("header .ld-wordmark");
+    const bell = box('header a[href="/notificaciones"]');
+    return { gap: bell && mark ? bell.left - mark.right : -1, over: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+  });
+  check("móvil 320 px: la marca y la campana no se montan y nada desborda", head.gap >= 8 && head.over <= 1, `separación ${Math.round(head.gap)} px, desborde ${head.over} px`);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const flag = page.getByRole("button", { name: "Denunciar publicación" }).nth(2);
+  await flag.scrollIntoViewIfNeeded();
+  const before = await page.evaluate(() => window.scrollY);
+  await flag.click();
+  await page.locator("dialog[open]").waitFor();
+  const dlg = await page.evaluate(() => {
+    const r = document.querySelector("dialog[open]").getBoundingClientRect();
+    return { y: window.scrollY, inside: r.top >= 0 && r.bottom <= window.innerHeight && r.left >= 0 && r.right <= window.innerWidth };
+  });
+  check("móvil: un diálogo se abre dentro de la pantalla y la página no salta arriba", dlg.inside && before > 200 && Math.abs(dlg.y - before) < 4, `scroll ${Math.round(before)} → ${Math.round(dlg.y)}`);
+  await page.keyboard.press("Escape");
+
+  // Teclado abierto: la pantalla se queda en 480 px de alto y «Enviar» sigue por encima de la barra inferior.
+  await page.setViewportSize({ width: 390, height: 480 });
+  await page.goto(`${BASE}/mensajes`);
+  await page.locator('main a[href^="/mensajes/"]').first().click();
+  await page.locator("#chat-input").waitFor();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const chat = await page.evaluate(() => {
+    const send = [...document.querySelectorAll("form button")].find((b) => b.textContent?.trim() === "Enviar")?.getBoundingClientRect();
+    const dock = document.querySelector(".ld-dock")?.getBoundingClientRect();
+    const field = document.querySelector("#chat-input")?.getBoundingClientRect();
+    return send && dock && field ? { clear: dock.top - send.bottom, fieldTop: field.top, header: document.querySelector("header").getBoundingClientRect().bottom } : null;
+  });
+  check("móvil con teclado: el campo y «Enviar» quedan entre la cabecera y la barra inferior", !!chat && chat.clear >= 8 && chat.fieldTop >= chat.header, chat ? `${Math.round(chat.clear)} px sobre la barra` : "no encontrado");
+  await ctx.close();
+}
+
 // ── Administración ───────────────────────────────────────────
 {
   const { ctx, page } = await session("admin");
