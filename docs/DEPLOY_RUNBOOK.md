@@ -96,6 +96,10 @@ Consola: `https://console.cloud.google.com/auth/overview?project=afroditas-51680
    - URI de redirección autorizada: `https://TU-DOMINIO/api/auth/google/callback`
 4. Copia el ID de cliente y el secreto directamente a Vercel (paso 4).
 
+**El acceso con Google solo se enciende con `DATABASE_URL`.** En modo demostración la app lo mantiene apagado aunque
+las claves estén en Vercel: las sesiones de la demo se firman con un valor público y cualquiera entra como administración
+de ejemplo, así que ahí no debe entrar la identidad de nadie real. Orden correcto: base de datos primero, Google después.
+
 Ámbitos que pide la app: `openid email profile`. No hace falta verificación de ámbitos sensibles.
 Cada dominio nuevo (vista previa, dominio propio) necesita su propia URI de redirección.
 

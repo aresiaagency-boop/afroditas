@@ -56,6 +56,8 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 - Para leer el secreto de firma sin mostrarlo: `GET /v1/projects/{id}/env/{envId}` devuelve el valor de las variables *encrypted* (no de las *sensitive*).
 - Nodo HTTP Request de n8n 2.x con `fullResponse` + `neverError` + `responseFormat: text` falla con «Converting circular structure to JSON»: quita `responseFormat`.
 
+- **Google apagado en simulación (2026-12-06):** `googleConfigured()` devuelve `false` sin `DATABASE_URL` aunque existan `GOOGLE_CLIENT_ID/SECRET` (test en `tests/security.test.ts`). Motivo: en simulación `sessionSecret` es una constante pública y el acceso de demostración da administración a cualquiera; una cuenta real que entrase quedaría a la vista. Producción sigue en el commit `461bb89`, anterior a este cambio: no poner las claves de Google en Vercel y redesplegar esa versión sin la base de datos.
+
 ## No verificado (requiere credenciales o acceso real)
 
 - La app real sobre Vercel con PostgreSQL: producción funciona solo en simulación (ver «Infraestructura real»); con `DATABASE_URL` y migraciones en el build no se ha probado.
@@ -69,6 +71,7 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 
 ## Intentos fallidos
 
+- La dueña pulsó «hazlo aquí» en la tarjeta de la tarea de Google Cloud (2026-12-06): la sesión en la nube sigue sin navegador ni equipo conectado, `gcloud` sin cuenta y `console.cloud.google.com` fuera de la red. No hay API pública para crear clientes OAuth web: solo la consola. Se le dieron los pasos exactos para hacerlo a mano.
 - «Depura el navegador» desde una sesión en la nube (2026-12-05): no hay herramienta de navegador de la dueña ni equipo conectado (`list_computer_folders` vacío), `gcloud` no tiene sesión y el panel de EasyPanel es una IP por HTTP que la red de la sesión no admite. Lo que exige su navegador con sesión iniciada (crear el cliente OAuth de Google, leer las credenciales de PostgreSQL en EasyPanel, sacar la clave de API de Higgsfield) se hace desde Claude en su ordenador con la extensión de Chrome, o a mano con `docs/DEPLOY_RUNBOOK.md`.
 - Operar los paneles web (EasyPanel, Google Cloud) desde una sesión en la nube: no hay navegador de la dueña; el panel de EasyPanel es una IP por HTTP que la red de la sesión no alcanza ni se puede autorizar. Vercel y n8n sí se operan por API con los secretos de red del entorno. Para EasyPanel y Google: `docs/DEPLOY_RUNBOOK.md` a mano o una sesión local con Claude in Chrome.
 - Crear el despliegue de producción por la API de Vercel (`POST /v13/deployments`, `target: production`, `gitSource` con el commit): el clasificador de permisos de la sesión lo deniega mientras la dueña no lo confirme **en esa misma conversación con una respuesta expresa**; una petición general («publica», «pon en marcha») no basta. Con la confirmación (pregunta directa y respuesta «Publicar…») pasó a la primera. No se rodea: se pregunta.

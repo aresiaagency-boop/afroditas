@@ -2,7 +2,7 @@ import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { SignJWT, createRemoteJWKSet, jwtVerify } from "jose";
 import { q, q1 } from "@/lib/db";
-import { env, sessionSecret } from "@/lib/env";
+import { env, isSimulation, sessionSecret } from "@/lib/env";
 import { emitEvent } from "@/lib/events";
 
 /**
@@ -18,8 +18,12 @@ const ISSUERS = ["https://accounts.google.com", "accounts.google.com"];
 export const OAUTH_COOKIE = "afr_oauth";
 const b64url = (b: Buffer) => b.toString("base64url");
 
+/**
+ * En simulación el acceso con Google queda apagado aunque existan las claves: las sesiones de la demo se firman con
+ * un valor público y cualquiera entra como administración de ejemplo, así que ahí no debe entrar la identidad de nadie real.
+ */
 export function googleConfigured(): boolean {
-  return !!env.googleClientId && !!env.googleClientSecret;
+  return !isSimulation && !!env.googleClientId && !!env.googleClientSecret;
 }
 
 export function redirectUri(origin: string): string {

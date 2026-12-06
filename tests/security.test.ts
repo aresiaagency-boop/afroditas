@@ -134,3 +134,26 @@ describe("filtro de tolerancia cero", () => {
     expect(screenText("vídeo sin su consentimiento")).toEqual({ allowed: false, reason: "non_consensual" });
   });
 });
+
+describe("acceso con Google", () => {
+  it("queda apagado en simulación aunque existan las claves: en la demo no entra ninguna cuenta real", async () => {
+    const before = { id: process.env.GOOGLE_CLIENT_ID, secret: process.env.GOOGLE_CLIENT_SECRET, db: process.env.DATABASE_URL };
+    process.env.GOOGLE_CLIENT_ID = "cliente-de-prueba.apps.googleusercontent.com";
+    process.env.GOOGLE_CLIENT_SECRET = "valor-de-prueba";
+    delete process.env.DATABASE_URL;
+    const { vi } = await import("vitest");
+    vi.resetModules();
+    try {
+      const { isSimulation } = await import("@/lib/env");
+      const { googleConfigured } = await import("@/lib/auth/google");
+      expect(isSimulation).toBe(true);
+      expect(googleConfigured()).toBe(false);
+    } finally {
+      for (const [key, value] of [["GOOGLE_CLIENT_ID", before.id], ["GOOGLE_CLIENT_SECRET", before.secret], ["DATABASE_URL", before.db]] as const) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+      vi.resetModules();
+    }
+  });
+});

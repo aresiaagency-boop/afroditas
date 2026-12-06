@@ -5,7 +5,7 @@ import { SecurityNotice } from "@/components/shell/security-notice";
 import { Wordmark } from "@/components/shell/wordmark";
 import { googleConfigured } from "@/lib/auth/google";
 import { getViewer } from "@/lib/auth/session";
-import { demoLoginEnabled } from "@/lib/env";
+import { demoLoginEnabled, isSimulation } from "@/lib/env";
 
 export const metadata: Metadata = { title: "Entrar" };
 
@@ -54,8 +54,9 @@ export default async function EntrarPage({ searchParams }: { searchParams: Promi
               Continuar con Google
             </button>
             <p id="google-off" className="mt-3 text-sm text-[var(--ink-soft)]">
-              El botón de Google todavía no está activado aquí. Para quien administra el sitio: falta configurar el cliente OAuth de Google
-              (GOOGLE_CLIENT_ID y GOOGLE_CLIENT_SECRET) en Vercel.
+              {isSimulation
+                ? "En la demostración el botón de Google está apagado a propósito: aquí no entra la cuenta de nadie real. Se enciende cuando la plataforma tenga su base de datos (DATABASE_URL) y el cliente OAuth de Google en Vercel."
+                : "El botón de Google todavía no está activado aquí. Para quien administra el sitio: falta configurar el cliente OAuth de Google (GOOGLE_CLIENT_ID y GOOGLE_CLIENT_SECRET) en Vercel."}
             </p>
           </>
         )}
