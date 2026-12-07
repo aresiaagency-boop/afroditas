@@ -17,7 +17,7 @@ export type LiveSnapshot = {
 };
 
 export async function getLiveSnapshot(proId: string): Promise<LiveSnapshot> {
-  const [contacts, unread, threads, requests, agenda, totals, bySource, daily, audience, flames] = await Promise.all([
+  const [contacts, unread, threads, requests, agenda, totals, bySource, daily, audience] = await Promise.all([
     q1<{ total: number; fresh: number }>(
       `WITH c AS (
          SELECT member_id AS uid, min(last_message_at) AS first_at FROM conversations WHERE pro_id = $1::uuid GROUP BY member_id
@@ -79,15 +79,15 @@ export async function getLiveSnapshot(proId: string): Promise<LiveSnapshot> {
               (SELECT count(*)::int FROM reactions r JOIN posts p ON p.id = r.post_id WHERE p.author_id = $1::uuid AND r.created_at > now() - interval '7 days') AS reactions`,
       [proId],
     ),
-    q1<{ pending: number; matches: number; offered: number }>(
-      `SELECT (SELECT count(*)::int FROM flames f JOIN users u ON u.id = f.member_id AND u.status = 'active' WHERE f.pro_id = $1::uuid AND f.matched_at IS NULL) AS pending,
-              (SELECT count(*)::int FROM flames f WHERE f.pro_id = $1::uuid AND f.matched_at IS NOT NULL) AS matches,
-              (SELECT count(*)::int FROM experience_choices WHERE user_id = $1::uuid) AS offered`,
-      [proId],
-    ),
   ]);
 
   const iso = (d: Date | null) => (d ? new Date(d).toISOString() : null);
+  const flames = await q1<{ pending: number; matches: number; offered: number }>(
+    `SELECT (SELECT count(*)::int FROM flames f JOIN users u ON u.id = f.member_id AND u.status = 'active' WHERE f.pro_id = $1::uuid AND f.matched_at IS NULL) AS pending,
+            (SELECT count(*)::int FROM flames f WHERE f.pro_id = $1::uuid AND f.matched_at IS NOT NULL) AS matches,
+            (SELECT count(*)::int FROM experience_choices WHERE user_id = $1::uuid) AS offered`,
+    [proId],
+  );
 
   return {
     at: new Date().toISOString(),

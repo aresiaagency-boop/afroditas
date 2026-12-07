@@ -1,9 +1,8 @@
 import "server-only";
-import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
-import { gunzipSync } from "node:zlib";
 import { env, isSimulation } from "@/lib/env";
+import { loadSnapshot, type LiteCtor } from "./snapshot";
 
 export interface Db {
   query<T = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<T[]>;
@@ -48,46 +47,10 @@ async function createPostgres(): Promise<Db> {
   };
 }
 
-type Lite = { query(sql: string, params?: unknown[]): Promise<{ rows: unknown[] }>; exec(sql: string): Promise<unknown>; waitReady: Promise<void>; close(): Promise<void> };
-type LiteCtor = new (options?: { loadDataDir?: Blob }) => Lite;
-
-/**
- * Copia del directorio de datos que deja `scripts/sim-snapshot.mjs` en el build: PGlite ya inicializado
- * y con las migraciones aplicadas. Cargarla evita repetir `initdb` en cada arranque en frío.
- * Solo se usa si las migraciones que lleva son exactamente las de `db/migrations`; ante cualquier duda
- * (falta el archivo, otra versión de PGlite, error al cargar) se devuelve `null` y se arranca desde cero.
- */
-async function fromSnapshot(PGlite: LiteCtor, migrations: Array<{ name: string; sql: string }>): Promise<Lite | null> {
-  const dir = path.join(process.cwd(), "db", "simulation");
-  let lite: Lite | undefined;
-  try {
-    const manifest = JSON.parse(await readFile(path.join(dir, "manifest.json"), "utf8")) as { pglite?: string; migrations?: Record<string, string> };
-    const baked = manifest.migrations ?? {};
-    if (Object.keys(baked).length !== migrations.length) return null;
-    for (const m of migrations) {
-      if (baked[m.name] !== createHash("sha256").update(m.sql).digest("hex")) return null;
-    }
-    // La versión instalada puede no ser legible dentro de la función desplegada; si se lee y no coincide, no se usa la copia.
-    const installed = await readFile(path.join(process.cwd(), "node_modules", "@electric-sql", "pglite", "package.json"), "utf8")
-      .then((raw) => (JSON.parse(raw) as { version?: string }).version)
-      .catch(() => undefined);
-    if (installed && manifest.pglite && installed !== manifest.pglite) return null;
-
-    const tar = gunzipSync(await readFile(path.join(dir, "pgdata.tar.gz")));
-    lite = new PGlite({ loadDataDir: new Blob([tar], { type: "application/x-tar" }) });
-    await lite.waitReady;
-    await lite.query("SELECT 1 FROM users LIMIT 1");
-    return lite;
-  } catch {
-    await lite?.close().catch(() => undefined);
-    return null;
-  }
-}
-
 async function createSimulation(): Promise<Db> {
   const { PGlite } = (await import("@electric-sql/pglite")) as unknown as { PGlite: LiteCtor };
   const migrations = await readMigrations();
-  const restored = await fromSnapshot(PGlite, migrations);
+  const restored = await loadSnapshot(PGlite, migrations);
   const lite = restored ?? new PGlite();
   const db: Db = {
     driver: "pglite-simulation",

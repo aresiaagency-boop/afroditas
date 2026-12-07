@@ -24,6 +24,9 @@ function rng(seed: number) {
   };
 }
 
+/** Dos decimales bastan en un lienzo de 100 unidades (centésimas de píxel a tamaño normal) y el HTML pesa bastante menos. */
+const n = (x: number) => Math.round(x * 100) / 100;
+
 export function JewelArt({
   seed,
   className,
@@ -49,16 +52,16 @@ export function JewelArt({
     const c2 = r() * 100;
     const t = 8 + r() * 22;
     return {
-      d: `M -10 ${y0} C 25 ${c1}, 70 ${c2}, 110 ${y1} L 110 ${y1 + t} C 70 ${c2 + t * 1.4}, 25 ${c1 + t * 0.6}, -10 ${y0 + t * 1.2} Z`,
+      d: `M -10 ${n(y0)} C 25 ${n(c1)}, 70 ${n(c2)}, 110 ${n(y1)} L 110 ${n(y1 + t)} C 70 ${n(c2 + t * 1.4)}, 25 ${n(c1 + t * 0.6)}, -10 ${n(y0 + t * 1.2)} Z`,
       fill: `url(#${id}-g${i % 3})`,
-      opacity: 0.35 + r() * 0.45,
+      opacity: n(0.35 + r() * 0.45),
     };
   });
   const sparks = Array.from({ length: 9 }, () => ({
-    x: r() * 100,
-    y: r() * 100,
-    s: 0.35 + r() * 1.1,
-    o: 0.45 + r() * 0.55,
+    x: n(r() * 100),
+    y: n(r() * 100),
+    s: n(0.35 + r() * 1.1),
+    o: n(0.45 + r() * 0.55),
   }));
 
   return (
@@ -71,7 +74,7 @@ export function JewelArt({
       aria-hidden={label ? undefined : true}
     >
       <defs>
-        <radialGradient id={`${id}-bg`} cx={`${20 + r() * 60}%`} cy={`${10 + r() * 50}%`} r="95%">
+        <radialGradient id={`${id}-bg`} cx={`${n(20 + r() * 60)}%`} cy={`${n(10 + r() * 50)}%`} r="95%">
           <stop offset="0%" stopColor={a} stopOpacity="0.55" />
           <stop offset="45%" stopColor="#24102F" />
           <stop offset="100%" stopColor="#100710" />

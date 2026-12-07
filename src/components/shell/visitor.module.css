@@ -11,3 +11,9 @@
 :global(html[data-adult="1"]) .gate {
   display: none;
 }
+
+/* Los mismos topes que el navegador pone a un diálogo modal: el cuadro mide lo mismo que antes. */
+.gate > dialog {
+  max-width: calc(100% - 6px - 2em);
+  max-height: calc(100% - 6px - 2em);
+}

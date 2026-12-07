@@ -12,6 +12,7 @@
  * la app arranca como siempre, desde cero. No se versiona: se genera en `npm run build`.
  *
  *   node scripts/sim-snapshot.mjs          genera db/simulation/ (no hace nada con DATABASE_URL)
+ *   node scripts/sim-snapshot.mjs <dir>    la deja en otra carpeta (lo usan los tests)
  */
 import { createHash } from "node:crypto";
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
@@ -20,7 +21,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
-const out = path.join(root, "db", "simulation");
+const out = process.argv[2] ? path.resolve(process.argv[2]) : path.join(root, "db", "simulation");
 
 // Con base de datos real no hay simulación que preparar: tampoco se sube peso de más a la función.
 if (process.env.DATABASE_URL && process.env.DATABASE_URL.trim() !== "") {

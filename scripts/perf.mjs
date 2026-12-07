@@ -7,27 +7,33 @@
 //   npm run perf -- --cold                                 arranque en frío de `next start` (build local)
 //   … -- --json artifacts/perf.json                        guarda todos los números
 //   … -- --no-budgets                                      mide sin comprobar presupuestos
+//   … -- --runs 3                                          repite cada página y se queda con la mediana
 //
 // Condiciones del navegador: Chromium sin GPU, CPU ×4 más lenta (CDP) y red 4G simulada
 // (150 ms de ida y vuelta, 1,6 Mbit/s de bajada), a 390×844 y a 1440×900. Los números sirven
 // para comparar un cambio con otro en la misma máquina; no son los de un teléfono real.
+//
+// «En reposo» se mide sin frenar la CPU y con el tiempo de CPU de cada hilo que da la traza (no el de
+// reloj): cuánto trabaja la página cuando nadie la toca. Es el número más estable de todos.
 import { execFileSync, spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { HTTP_ONLY, ROUTES } from "./perf-routes.mjs";
 
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(`--${name}`);
 const option = (name) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : undefined);
-const filter = args.find((a, i) => !a.startsWith("--") && args[i - 1] !== "--json" && args[i - 1] !== "--reps");
+const filter = args.find((a, i) => !a.startsWith("--") && !["--json", "--reps", "--runs"].includes(args[i - 1]));
 
 /** El filtro admite varias rutas o ids separados por comas: `feed,afinidades`. */
-const skipped = (t) => !!filter && !filter.split(",").some((f) => t.id === f || t.route === f || t.route.includes(f));
+const skipped = (t) => !!filter && !filter.split(",").some((f) => t.id === f || t.route === f || t.route?.includes(f));
 
 const BASE = (process.env.BASE_URL ?? "http://localhost:3000").replace(/\/$/, "");
 const REPS = Number(option("reps") ?? 5);
+const RUNS = Number(option("runs") ?? 1);
 const CPU = Number(process.env.PERF_CPU ?? 4);
 // CSS de prueba que se inyecta en cada página: sirve para saber cuánto cuesta un efecto antes de tocar el código.
 const EXTRA_CSS = process.env.PERF_CSS ?? "";
@@ -36,19 +42,6 @@ const onlyHttp = flag("http");
 const onlyBrowser = flag("browser");
 const cold = flag("cold");
 
-/** Rutas medidas. `gate: true` = sin la cookie de mayoría de edad (primera visita). */
-const ROUTES = [
-  { id: "portada", role: "anon", route: "/" },
-  { id: "portada-primera-visita", role: "anon", route: "/", gate: true },
-  { id: "entrar", role: "anon", route: "/entrar" },
-  { id: "feed", role: "member", route: "/feed", scroll: true },
-  { id: "explorar", role: "member", route: "/explorar", scroll: true },
-  { id: "afinidades", role: "member", route: "/afinidades", scroll: true },
-  { id: "llamas", role: "member", route: "/llamas", scroll: true },
-  { id: "mensajes", role: "member", route: "/mensajes" },
-  { id: "perfil", role: "member", route: "/perfil/valeria.noir", scroll: true },
-  { id: "studio", role: "professional", route: "/studio", scroll: true },
-];
 const ALL_PROFILES = {
   mobile: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
   desktop: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 },
@@ -60,10 +53,17 @@ const median = (xs) => {
   const s = [...xs].sort((a, b) => a - b);
   return s.length ? (s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : NaN;
 };
-const pct = (xs, p) => {
-  const s = [...xs].sort((a, b) => a - b);
-  return s.length ? s[Math.min(s.length - 1, Math.floor((p / 100) * s.length))] : NaN;
-};
+/** Mediana campo a campo de varias mediciones de la misma página (los textos, de la primera). */
+function medianOf(runs) {
+  if (runs.length === 1) return runs[0];
+  const out = {};
+  for (const [key, first] of Object.entries(runs[0])) {
+    if (typeof first === "number") out[key] = median(runs.map((r) => r[key]));
+    else if (first && typeof first === "object" && !Array.isArray(first)) out[key] = medianOf(runs.map((r) => r[key]));
+    else out[key] = first;
+  }
+  return out;
+}
 const ms = (n) => (Number.isFinite(n) ? `${Math.round(n)}` : "–");
 const kb = (n) => (Number.isFinite(n) ? `${(n / 1024).toFixed(1)}` : "–");
 const pad = (s, n) => String(s).padEnd(n);
@@ -106,7 +106,7 @@ function measureHttp() {
   const cookies = { anon: "afr_adult=1" };
   const rows = [];
   const results = [];
-  const targets = [{ id: "salud", role: "anon", route: "/api/health" }, ...ROUTES];
+  const targets = [...HTTP_ONLY, ...ROUTES];
   for (const t of targets) {
     if (skipped(t)) continue;
     const cookie = t.gate ? "" : (cookies[t.role] ??= demoCookie(t.role));
@@ -250,14 +250,28 @@ async function traced(cdp, fn) {
   let paint = 0;
   let raster = 0;
   let frames = 0;
+  // Tiempo de CPU (no de reloj) por fase del hilo principal y de la trama: no lo infla que la máquina esté ocupada.
+  const cpu = { style: 0, layout: 0, paint: 0, layers: 0, raster: 0 };
+  let mainFrames = 0;
   for (const e of events) {
     if (e.ph === "X" && PAINT_EVENTS.has(e.name)) paint += e.dur ?? 0;
     else if (e.ph === "X" && RASTER_EVENTS.has(e.name)) raster += e.dur ?? 0;
     else if (e.name === "DrawFrame") frames++;
+    if (e.ph !== "X") continue;
+    const t = (e.tdur ?? e.dur ?? 0) / 1000;
+    if (e.name === "UpdateLayoutTree") {
+      cpu.style += t;
+      mainFrames++;
+    } else if (e.name === "Layout") cpu.layout += t;
+    else if (e.name === "Paint" || e.name === "PrePaint") cpu.paint += t;
+    else if (e.name === "Layerize" || e.name === "Commit") cpu.layers += t;
+    else if (e.name === "RasterTask") cpu.raster += t;
   }
   const k = 1000 / elapsed; // todo se expresa en ms por segundo de reloj
   return {
     value, elapsedMs: elapsed,
+    cpu: { style: cpu.style * k, layout: cpu.layout * k, paint: cpu.paint * k, layers: cpu.layers * k, raster: cpu.raster * k, main: (cpu.style + cpu.layout + cpu.paint + cpu.layers) * k },
+    mainFramesPerS: mainFrames * k,
     scriptMsPerS: (after.ScriptDuration - before.ScriptDuration) * 1000 * k,
     styleMsPerS: (after.RecalcStyleDuration - before.RecalcStyleDuration) * 1000 * k,
     layoutMsPerS: (after.LayoutDuration - before.LayoutDuration) * 1000 * k,
@@ -320,9 +334,12 @@ async function measurePage(browser, profileName, t, sessionCookies) {
     jsBytes: loaded.Script, cssBytes: loaded.Stylesheet, fontBytes: loaded.Font, imageBytes: loaded.Image, mediaBytes: loaded.Media, htmlBytes: loaded.Document, requests: requests.n,
   };
 
-  // En reposo: lo que cuestan las animaciones sin que nadie toque nada.
-  const idle = await traced(cdp, () => page.evaluate(countFrames, 2500));
-  out.idle = { fps: idle.value.fps, style: idle.styleMsPerS, paint: idle.paintMsPerS, raster: idle.rasterMsPerS, script: idle.scriptMsPerS, task: idle.taskMsPerS, drawnFps: idle.drawnFps };
+  // En reposo: lo que cuestan las animaciones sin que nadie toque nada. Sin frenar la CPU y en tiempo de CPU.
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
+  await page.waitForTimeout(300);
+  const idle = await traced(cdp, () => page.waitForTimeout(3000));
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: CPU });
+  out.idle = { main: idle.cpu.main, style: idle.cpu.style, paint: idle.cpu.paint, layers: idle.cpu.layers, raster: idle.cpu.raster, mainFrames: idle.mainFramesPerS, drawnFps: idle.drawnFps };
 
   if (t.scroll) {
     const height = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
@@ -419,7 +436,10 @@ async function measureBrowser() {
   for (const profileName of Object.keys(PROFILES)) {
     for (const t of ROUTES) {
       if (skipped(t)) continue;
-      const r = await measurePage(browser, profileName, t, sessionCookies);
+      const runs = [];
+      for (let i = 0; i < RUNS; i++) runs.push(await measurePage(browser, profileName, t, sessionCookies));
+      const r = medianOf(runs);
+      r.errors = runs.flatMap((x) => x.errors);
       pages.push(r);
       console.log(`  · ${profileName} ${t.id}: LCP ${ms(r.lcpMs)} ms, CLS ${r.cls.toFixed(3)}, JS ${kb(r.jsBytes)} KB${r.scroll ? `, scroll ${r.scroll.fps.toFixed(0)} fps` : ""}${r.errors.length ? `  ERRORES: ${r.errors.join(" | ")}` : ""}`);
     }
@@ -436,12 +456,11 @@ async function measureBrowser() {
       rows.map((p) => [p.id, ms(p.ttfbMs), ms(p.fcpMs), ms(p.lcpMs), p.cls.toFixed(3), ms(p.tbtMs), p.longTasks, kb(p.jsBytes), kb(p.cssBytes), kb(p.fontBytes), kb(p.htmlBytes), p.requests, p.interactionMs === undefined ? "–" : ms(p.interactionMs)]),
     );
     table(
-      `En reposo y en scroll · ${profileName} · ms de hilo principal por segundo (estilo, pintado, script) y de trama (raster)`,
-      ["id", "reposo fps", "estilo", "pintado", "raster", "script", "| scroll fps", "p95 ms", ">50 ms", "estilo", "pintado", "raster", "script", "dibujados/s"],
+      `En reposo · ${profileName} · ms de CPU por segundo sin frenar (hilo principal = estilo + pintado + capas; raster aparte) · En scroll · CPU ×${CPU}`,
+      ["id", "hilo principal", "estilo", "pintado", "capas", "raster", "tramas/s", "| scroll fps", "p95 ms", ">50 ms", "dibujados/s"],
       rows.map((p) => [
-        p.id, p.idle.fps.toFixed(0), ms(p.idle.style), ms(p.idle.paint), ms(p.idle.raster), ms(p.idle.script),
-        p.scroll ? `| ${p.scroll.fps.toFixed(0)}` : "| –", p.scroll ? ms(p.scroll.p95FrameMs) : "–", p.scroll ? p.scroll.slowFrames : "–",
-        p.scroll ? ms(p.scroll.style) : "–", p.scroll ? ms(p.scroll.paint) : "–", p.scroll ? ms(p.scroll.raster) : "–", p.scroll ? ms(p.scroll.script) : "–", p.scroll ? p.scroll.drawnFps.toFixed(0) : "–",
+        p.id, ms(p.idle.main), ms(p.idle.style), ms(p.idle.paint), ms(p.idle.layers), ms(p.idle.raster), ms(p.idle.mainFrames),
+        p.scroll ? `| ${p.scroll.fps.toFixed(0)}` : "| –", p.scroll ? ms(p.scroll.p95FrameMs) : "–", p.scroll ? ms(p.scroll.slowFrames) : "–", p.scroll ? p.scroll.drawnFps.toFixed(0) : "–",
       ]),
     );
   }
@@ -472,6 +491,7 @@ function checkBudgets(http, browser) {
       ["cls", p?.cls, (v) => v.toFixed(3)],
       ["js_kb", p ? p.jsBytes / 1024 : undefined, (v) => v.toFixed(1)],
       ["tbt_ms", p?.tbtMs, ms],
+      ["idle_main_ms", p?.idle?.main, ms],
     ];
     for (const [key, value, fmt] of checks) {
       if (b[key] === undefined || value === undefined) continue;

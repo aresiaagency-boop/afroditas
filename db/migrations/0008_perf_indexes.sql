@@ -13,6 +13,3 @@ CREATE INDEX IF NOT EXISTS posts_story_live_idx ON posts (expires_at) WHERE kind
 
 -- Suscriptores activos de una Amante (panel y visibilidad de publicaciones): la clave primaria empieza por el Amado.
 CREATE INDEX IF NOT EXISTS subscriptions_pro_idx ON subscriptions (pro_id) WHERE status = 'active';
-
--- Listas de Amantes (Explorar, Llamas): son pocas frente al total de cuentas.
-CREATE INDEX IF NOT EXISTS users_professional_idx ON users (id) WHERE role = 'professional' AND status = 'active';

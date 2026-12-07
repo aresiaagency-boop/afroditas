@@ -24,6 +24,10 @@ export default async function ProfilePage({ params }: { params: Promise<{ alias:
   const { alias: raw } = await params;
   const alias = decodeURIComponent(raw).toLowerCase();
   if (!/^[a-z0-9_.]{3,24}$/.test(alias)) notFound();
+  // Lo que desea quien mira solo depende de quien mira: se pide a la vez que el perfil, y así la tanda de
+  // después cabe entera en las cinco conexiones del pool (con seis, la sexta esperaba otra ida y vuelta).
+  const minePromise = viewer.role === "member" ? getChoices(viewer.id) : null;
+  minePromise?.catch(() => undefined); // si el perfil no existe nadie la espera: que un fallo suyo no quede sin atender
   const profile = await getProfileByAlias(alias, viewer.id);
   if (!profile) notFound();
 
@@ -39,7 +43,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ alias:
     hidden ? Promise.resolve([]) : getPostsByAuthor(viewer, profile.userId),
     !hidden && isPro ? getServices(profile.userId) : Promise.resolve([]),
     isPro || isSelf ? getChoices(profile.userId) : Promise.resolve([]),
-    amadoLooking ? getChoices(viewer.id) : Promise.resolve([]),
+    amadoLooking && minePromise ? minePromise : Promise.resolve([]),
     amadoLooking
       ? q1<{ matched: boolean; conversation_id: string | null }>(
           `SELECT f.matched_at IS NOT NULL AS matched, c.id AS conversation_id FROM flames f
