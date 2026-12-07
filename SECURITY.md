@@ -105,3 +105,12 @@ Por privado a la administración del proyecto. No abras un issue público con de
 - **Hoy no se guardan archivos de vídeo.** Solo la ficha y la huella SHA-256 calculada en el navegador. No se promete otra cosa en pantalla.
 - **Pendiente antes de guardar vídeo real:** almacén privado aprobado, verificación de edad de todas las personas que aparecen, revisión previa de cada pieza y revisión jurídica.
 
+## Tus Finanzas y planes de placer (2026-12-07)
+
+- **Solo a distancia.** `inPersonError()` rechaza títulos, descripciones y notas que hablen de verse; las tablas `pleasure_*` no tienen lugar, hora ni agenda (test). Es la primera barrera: Dirección pausa o borra cualquier plan.
+- **Dinero con prueba.** El reparto se congela en el pedido; la liquidación lleva huella SHA-256 y sello HMAC; una liquidación manipulada no se paga (test). La base impide por `CHECK` que la casa pase del 20 %.
+- **Segunda identificación** para el panel de la Amante (pase de 30 minutos).
+- **Privacidad.** Gastos y objetivo: solo ella. La nota del Amado al pedir: solo ella. Dirección ve importes y estados.
+- **Dirección actúa en el acto**, pero cada acción queda en `audit_log` y la persona afectada recibe un aviso después.
+- **Probado en PostgreSQL 16.15 real** (local): 11 migraciones y 134 comprobaciones de extremo a extremo. `npm run auth:check`: 15 de 15 con Google activo. El intercambio final con Google, sin probar.
+

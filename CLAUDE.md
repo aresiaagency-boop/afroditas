@@ -15,6 +15,7 @@ Vocabulario de la interfaz (los nombres de archivos, componentes y API no cambia
 | «Cupido» | Asistente de IA del Amado: enfoca una idea y la gradúa con el medidor de intensidad (1 a 5) | `/cupido` |
 | «Membresías» | Los paquetes: Oro, Ultra, Macho Alfa y El Portal Rojo (Amados); Diosa Gestión (Amantes) | `/membresias` |
 | «El Portal Rojo» · «Las 33 Redside» | Sección ULTRAVIP: 33 prácticas de alta intensidad. El Amado propone, la Amante dispone. En código sigue llamándose `redoor`. Es un palacio con puerta y pase propios, seis salas, cámara y «La Bóveda Roja» (`docs/PORTAL_ROJO.md`) | `/portal-rojo/entrada` → `/portal-rojo` (`/redoor` redirige) |
+| «Tus Finanzas» · «Planes de placer» | El panel de dinero de la Amante (con segunda identificación) y lo que ofrece: contenido y servicios **a distancia**, a su precio; la casa se queda el 20 %. Nunca un encuentro | `/studio/finanzas/entrada` → `/studio/finanzas` · `/planes` (Amado) · `/admin/finanzas` (Dirección) |
 | «Templos de Placer» | Espacios afiliados a la red. Un Templo no gestiona personas: la presencia la anuncia solo la propia Amante | `/templos` |
 
 Lee `MEMORY.md` antes de empezar y actualízalo al terminar.
@@ -45,6 +46,7 @@ npm run db:seed-demo   # datos ficticios en un Postgres vacío (SEED_DEMO=datos-
 npm run e2e            # Playwright contra BASE_URL; necesita servidor recién arrancado
 npm run screenshots    # capturas de todas las pantallas por rol en artifacts/screens (y la portada viva, con movimiento)
 npm run audit:layout   # maquetación: solapes, desbordes, simetría y objetivos táctiles en todas las pantallas y tamaños (BASE_URL, servidor recién arrancado)
+npm run auth:check     # acceso con Google y las dos puertas, contra un servidor en modo real (BASE_URL, AUTH_SECRET)
 npm run doctor         # diagnóstico del entorno: variables, Postgres, Redis, n8n, despliegue (APP_URL)
 npm run secrets        # genera AUTH_SECRET, TOKEN_ENCRYPTION_KEY y WEBHOOK_SIGNING_SECRET en tu terminal
 npm run n8n:deploy     # despliega n8n/workflows por la API de n8n (N8N_BASE_URL, N8N_API_KEY); -- --verify [--relay] lo comprueba
@@ -61,6 +63,7 @@ Antes de dar algo por hecho: `lint`, `typecheck`, `test`, `build`, y si toca int
 - `src/components/shell` cabecera, emblema, `SecurityNotice` (aviso de seguridad), `landing-sections.tsx` (la portada después del hero) y la portada viva: `goddess-hero.tsx` + `spark-engine.ts` (diamantes rosa en WebGL2 sobre `public/hero/diosa.*`; solo rosa, ojos de esmeralda)
 - `src/lib/redside` Las 33 Redside (`catalog.ts`) y Cupido (`cupid.ts`) · `src/lib/repos/redoor.ts` acceso, propuestas y acuerdos · `src/lib/security/agreement.ts` texto del acuerdo, huella SHA-256, firmas y sello · `src/app/redoor-actions.ts`
 - `src/app/(palacio)` el palacio (sin la cabecera ni la barra de la app) · `src/components/palace` puerta, llegada, chambelán, cámara y bóveda · `src/lib/redside/scenes.ts` guion de rol de cada Redside · `palace.ts` salas, chambelán y guías de rodaje · `src/lib/repos/redvault.ts` convenio, permisos de cámara y piezas · `src/lib/security/convention.ts` · `src/app/palace-actions.ts` · `src/lib/auth/portal-pass.ts` pases de segunda identificación (`portal`, `finanzas`)
+- `src/lib/finance` catálogo de planes (`services.ts`), barrera contra el encuentro en persona (`inperson.ts`), reparto y liquidación (`settlement.ts`) · `src/lib/repos/finance.ts` · `src/app/finance-actions.ts` · `src/components/finance`
 - `src/lib/temples` reglas y puntuación de confianza · `src/lib/repos/temples.ts`, `trust.ts`, `direction.ts` · `src/app/temple-actions.ts` · `/admin/direccion`
 - `src/lib/billing/plans.ts` paquetes y precios · `src/lib/repos/billing.ts` membresías, cupo de llamas y solicitudes · `src/app/billing-actions.ts` · `docs/PAYMENTS.md` estado de los cobros
 - `src/lib/billing/commissions.ts` comisiones (tope del 10 %, huella y sello) · `src/lib/repos/commissions.ts` recomendaciones y comisiones · `src/app/commission-actions.ts` · `/studio/comisiones`
@@ -110,6 +113,8 @@ Antes de dar algo por hecho: `lint`, `typecheck`, `test`, `build`, y si toca int
 - En El Portal Rojo nada vale sin acuerdo firmado por los dos, y cualquiera lo retira cuando quiere. Un acuerdo solo lo leen sus dos partes (ni administración).
 - Material íntimo (La Bóveda Roja): nada se graba sin convenio firmado por la Amante y, con otra persona, sin permiso de cámara concedido antes por ella. La pieza es de ella; quien aparece en una pieza puede retirarla siempre. No se construye nada que impida a una persona retirar su imagen. Grabar no se cobra ni se paga.
 - Toda página nueva del palacio usa `requirePalace()` y toda acción de dentro comprueba el pase (`hasPortalPass`).
+- Planes de placer: solo contenido y servicios a distancia. No hay plan, precio, reserva ni comisión sobre un encuentro en persona; todo texto de un plan o de un pedido pasa `inPersonError()` además de `safetyError()`. La casa nunca pasa del 20 % (`MAX_PLATFORM_FEE_BPS`, y `CHECK` en la base). Dirección no publica planes por una Amante. Los gastos y el objetivo de una Amante solo los lee ella.
+- Toda acción del panel de dinero de la Amante comprueba el pase (`hasPass("finanzas", …)`); toda acción de Dirección sobre dinero deja apunte en auditoría y avisa después a la persona afectada.
 - Templos: la presencia en un Templo solo la escribe la propia Amante; ninguna puntuación ni panel usa el número de encuentros; un Templo no gestiona personas, turnos ni caja; la petición de ayuda no se rechaza con el filtro.
 - Fuera de El Portal Rojo, siempre: sustancias (poppers incluidos), asfixia, sangre, heces, juegos de edad y cualquier escena donde el «no» no cuente (`REDSIDE_EXCLUDED`).
 - Sin Supabase, Firebase, Railway, Render ni bases de datos nuevas sin aprobación expresa.
@@ -120,7 +125,7 @@ Antes de dar algo por hecho: `lint`, `typecheck`, `test`, `build`, y si toca int
 1. ¿Cada acción nueva comprueba el permiso en servidor y tiene test de «quien no debe, no puede»?
 2. ¿Hay una consulta que devuelva datos de otra persona? Revisa los `WHERE` por `user_id`.
 3. ¿El texto nuevo del catálogo pasa `screenText`? (lo comprueba `tests/experiences.test.ts`).
-4. ¿Hay migración nueva en vez de una editada? ¿Funciona en PGlite y en PostgreSQL 16?
+4. ¿Hay migración nueva en vez de una editada? ¿Funciona en PGlite y en PostgreSQL 16? (aquí hay PostgreSQL 16 local: `initdb` como usuario `postgres` en `/var/lib/postgresql/…`, y `npm run e2e` con `ALLOW_DEMO_LOGIN=true`).
 5. ¿La pantalla nueva está en `scripts/screenshots.mjs` y se revisó en móvil (390 px) y escritorio?
 6. ¿Se declara algo como verificado sin haberlo ejecutado? Entonces no está verificado.
 

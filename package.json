@@ -10,6 +10,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "auth:check": "node scripts/auth-check.mjs",
     "db:migrate": "node scripts/migrate.mjs",
     "eval": "vitest run tests/evals.test.ts",
     "e2e": "node scripts/e2e.mjs",

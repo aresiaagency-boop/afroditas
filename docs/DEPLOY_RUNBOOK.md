@@ -1,5 +1,7 @@
 # Puesta en marcha · paso a paso
 
+> **Para activar las cuentas de Google de cada persona, la guía corta y al día es `docs/PUESTA_EN_MARCHA_GOOGLE.md`.** Esta es la larga, con EasyPanel, n8n y el worker.
+
 Orden pensado para que cada paso se pueda comprobar antes del siguiente. Los valores secretos se
 escriben **solo** en el panel de destino. Comprueba el resultado en cualquier momento con:
 

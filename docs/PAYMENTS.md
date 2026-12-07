@@ -85,3 +85,27 @@ Todo el estado vive en `memberships` (migración `0006`). Un procesador solo tie
    en baja o impago. Con eso El Portal Rojo y el cupo de llamas se actualizan solos.
 
 Las claves del procesador irán en Vercel, nunca en el repositorio.
+
+## Planes de placer (2026-12-07)
+
+Contenido y servicios **a distancia** que ofrece cada Amante (`src/lib/finance/services.ts`): pieza a medida, sesión de
+fotos, audio, carta, rol por mensajes, diario de la semana, guion de fantasía y bóveda abierta. Nunca un encuentro en
+persona: los textos pasan `inPersonError()` y las tablas no tienen lugar, hora ni agenda.
+
+| Paso | Quién | Qué pasa |
+|---|---|---|
+| Publica | Amante, en Tus Finanzas | Elige un tipo del catálogo y pone su precio (5 € a 5.000 €, sin IVA) |
+| Pide | Amado con match | Queda congelado el precio, el 20 % de la casa y el IVA |
+| Acepta | Amante | — |
+| Cobra | Dirección, a mano | Confirma el cobro con su referencia en `/admin/finanzas`. **No hay cobro automático** |
+| Entrega | Amante | Por el chat o por Reservado |
+| Confirma | Amado | O pasan 7 días sin respuesta |
+| Liquida | Sistema | 80 % para ella, 20 % para la casa; huella SHA-256 y sello; 14 días de espera |
+| Paga | Dirección, a mano | Marca la liquidación como pagada con su referencia |
+
+El precio lo pone ella y es **más IVA**. El reparto se hace sobre el precio sin IVA. Quién factura a quién (ella al
+Amado, o la casa al Amado y ella a la casa) y qué IVA aplica **está sin decidir: es cosa de la gestoría**.
+
+Para cualquier procesador, esto es una plataforma de contenido para adultos hecha por creadoras: aplican las reglas
+de las marcas de tarjeta (consentimiento y edad de quien aparece, revisión y retirada). Sigue sin conectarse ninguno.
+

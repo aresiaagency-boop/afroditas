@@ -277,7 +277,7 @@ export default async function FinancePage() {
         </Fold>
 
         <Fold tone="pink" title="Guías: cómo hacer cada plan" hint="Qué necesitas, dónde conseguirlo, cómo se hace y cómo ponerle precio" value={PLAN_KINDS.length}>
-          <div className="grid gap-2.5">
+          <div className="grid gap-2.5 pt-2">
             {PLAN_KINDS.map((k) => (
               <Fold key={k.id} name="guias" tone="lilac" title={k.name} hint={k.what}>
                 <div className="grid max-w-[66ch] gap-4" data-guide={k.id}>
