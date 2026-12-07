@@ -50,6 +50,12 @@ export async function setMembership(userId: string, planId: PlanId, days: number
   if (!row) return false;
   await syncPortal(userId);
   await q(`UPDATE membership_requests SET status = 'done' WHERE user_id = $1::uuid AND status = 'open'`, [userId]);
+  // Si tenía un cobro abierto por este paquete y se activa a mano, el cobro queda cerrado: nadie lo sigue esperando.
+  await q(
+    `UPDATE payments SET status = 'paid', paid_at = now(), settled_via = 'manual', settled_ref = $3
+      WHERE user_id = $1::uuid AND purpose = 'paquete' AND plan_id = $2 AND status = 'pending'`,
+    [userId, planId, providerRef ?? "Activado a mano en Administración"],
+  );
   // Si una Amante se lo recomendó y él lo confirmó, aquí nace su comisión.
   await convertReferral(userId, planId, previousPlan);
   return true;

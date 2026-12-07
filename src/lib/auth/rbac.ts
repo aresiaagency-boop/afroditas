@@ -34,6 +34,9 @@ export const PERMISSIONS = {
   "plan.order": ["member"],
   "finance.own": ["professional"],
   "finance.manage": ["admin"],
+  // Facturación, contrato, domiciliación y cobros.
+  "billing.own": ["member", "professional"],
+  "billing.manage": ["admin"],
   "membership.request": ["member", "professional"],
   "membership.manage": ["admin"],
   "referral.create": ["professional"],

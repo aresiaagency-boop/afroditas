@@ -50,6 +50,9 @@ export default async function AdminPage() {
         <Link href="/admin/finanzas" className="ld-btn" data-size="sm">
           Finanzas · planes, cobros y pagos
         </Link>
+        <Link href="/admin/facturacion" className="ld-btn" data-size="sm">
+          Facturación · cobros, facturas e IVA
+        </Link>
         <Link href="/admin/templos" className="ld-btn" data-size="sm">
           Templos · alta, afiliación y ayuda
         </Link>

@@ -16,6 +16,7 @@ Vocabulario de la interfaz (los nombres de archivos, componentes y API no cambia
 | «Membresías» | Los paquetes: Oro, Ultra, Macho Alfa y El Portal Rojo (Amados); Diosa Gestión (Amantes) | `/membresias` |
 | «El Portal Rojo» · «Las 33 Redside» | Sección ULTRAVIP: 33 prácticas de alta intensidad. El Amado propone, la Amante dispone. En código sigue llamándose `redoor`. Es un palacio con puerta y pase propios, seis salas, cámara y «La Bóveda Roja» (`docs/PORTAL_ROJO.md`) | `/portal-rojo/entrada` → `/portal-rojo` (`/redoor` redirige) |
 | «Tus Finanzas» · «Planes de placer» | El panel de dinero de la Amante (con segunda identificación) y lo que ofrece: contenido y servicios **a distancia**, a su precio; la casa se queda el 20 %. Nunca un encuentro | `/studio/finanzas/entrada` → `/studio/finanzas` · `/planes` (Amado) · `/admin/finanzas` (Dirección) |
+| «Pagos y facturas» · «Facturación» | Lo que cada persona paga a la casa (transferencia con referencia; tarjeta y Bizum cuando haya TPV), su contrato, su orden de domiciliación y sus facturas · el panel de Dirección: cobros, extracto del banco, facturas e IVA (`docs/FACTURACION_Y_COBROS.md`) | `/pagos`, `/contrato`, `/facturas/[id]` · `/admin/facturacion` |
 | «Templos de Placer» | Espacios afiliados a la red. Un Templo no gestiona personas: la presencia la anuncia solo la propia Amante | `/templos` |
 
 Lee `MEMORY.md` antes de empezar y actualízalo al terminar.
@@ -47,6 +48,7 @@ npm run e2e            # Playwright contra BASE_URL; necesita servidor recién a
 npm run screenshots    # capturas de todas las pantallas por rol en artifacts/screens (y la portada viva, con movimiento)
 npm run audit:layout   # maquetación: solapes, desbordes, simetría y objetivos táctiles en todas las pantallas y tamaños (BASE_URL, servidor recién arrancado)
 npm run auth:check     # acceso con Google y las dos puertas, contra un servidor en modo real (BASE_URL, AUTH_SECRET)
+npm run tpv:check      # el TPV virtual (tarjeta y Bizum por Redsys) entero sin banco, contra un servidor en modo real recién sembrado (BASE_URL, AUTH_SECRET, DATABASE_URL, REDSYS_*)
 npm run doctor         # diagnóstico del entorno: variables, Postgres, Redis, n8n, despliegue (APP_URL)
 npm run secrets        # genera AUTH_SECRET, TOKEN_ENCRYPTION_KEY y WEBHOOK_SIGNING_SECRET en tu terminal
 npm run n8n:deploy     # despliega n8n/workflows por la API de n8n (N8N_BASE_URL, N8N_API_KEY); -- --verify [--relay] lo comprueba
@@ -64,6 +66,7 @@ Antes de dar algo por hecho: `lint`, `typecheck`, `test`, `build`, y si toca int
 - `src/lib/redside` Las 33 Redside (`catalog.ts`) y Cupido (`cupid.ts`) · `src/lib/repos/redoor.ts` acceso, propuestas y acuerdos · `src/lib/security/agreement.ts` texto del acuerdo, huella SHA-256, firmas y sello · `src/app/redoor-actions.ts`
 - `src/app/(palacio)` el palacio (sin la cabecera ni la barra de la app) · `src/components/palace` puerta, llegada, chambelán, cámara y bóveda · `src/lib/redside/scenes.ts` guion de rol de cada Redside · `palace.ts` salas, chambelán y guías de rodaje · `src/lib/repos/redvault.ts` convenio, permisos de cámara y piezas · `src/lib/security/convention.ts` · `src/app/palace-actions.ts` · `src/lib/auth/portal-pass.ts` pases de segunda identificación (`portal`, `finanzas`)
 - `src/lib/finance` catálogo de planes (`services.ts`), barrera contra el encuentro en persona (`inperson.ts`), reparto y liquidación (`settlement.ts`) · `src/lib/repos/finance.ts` · `src/app/finance-actions.ts` · `src/components/finance`
+- `src/lib/billing` facturación y cobros: `invoice.ts` (totales, tipo de factura, huella), `issuer.ts` (quién factura: variables de entorno; `demo-issuer.ts` en demostración), `contract.ts` (contrato y mandato SEPA, firma y sello), `iban.ts`, `norma43.ts` (extracto Q43), `after-payment.ts` (avisos y borrador tras un cobro) · `src/lib/integrations/redsys.ts` firma del TPV · `src/lib/repos/invoices.ts`, `payments.ts` · `src/app/invoice-actions.ts` · `src/app/(documento)` hojas para imprimir · `src/components/billing`
 - `src/lib/temples` reglas y puntuación de confianza · `src/lib/repos/temples.ts`, `trust.ts`, `direction.ts` · `src/app/temple-actions.ts` · `/admin/direccion`
 - `src/lib/billing/plans.ts` paquetes y precios · `src/lib/repos/billing.ts` membresías, cupo de llamas y solicitudes · `src/app/billing-actions.ts` · `docs/PAYMENTS.md` estado de los cobros
 - `src/lib/billing/commissions.ts` comisiones (tope del 10 %, huella y sello) · `src/lib/repos/commissions.ts` recomendaciones y comisiones · `src/app/commission-actions.ts` · `/studio/comisiones`
@@ -115,6 +118,7 @@ Antes de dar algo por hecho: `lint`, `typecheck`, `test`, `build`, y si toca int
 - Toda página nueva del palacio usa `requirePalace()` y toda acción de dentro comprueba el pase (`hasPortalPass`).
 - Planes de placer: solo contenido y servicios a distancia. No hay plan, precio, reserva ni comisión sobre un encuentro en persona; todo texto de un plan o de un pedido pasa `inPersonError()` además de `safetyError()`. La casa nunca pasa del 20 % (`MAX_PLATFORM_FEE_BPS`, y `CHECK` en la base). Dirección no publica planes por una Amante. Los gastos y el objetivo de una Amante solo los lee ella.
 - Toda acción del panel de dinero de la Amante comprueba el pase (`hasPass("finanzas", …)`); toda acción de Dirección sobre dinero deja apunte en auditoría y avisa después a la persona afectada.
+- Facturación y cobros: los datos fiscales y la cuenta de la sociedad van en variables de entorno, nunca en el repositorio (es público; `tests/invoicing.test.ts` lo vigila). Una factura emitida no se edita ni se borra: se rectifica. El número se da al emitir, en una sola sentencia, sin huecos. El importe de un cobro lo pone siempre el servidor. Un aviso de pago solo vale con la firma del comercio y el importe exacto. El IBAN de una persona se guarda cifrado y solo sale entero en la descarga auditada de Dirección. La app no presenta adeudos ni carga nada por su cuenta. No se enciende el TPV sin la aceptación por escrito del banco para esta actividad, y al pedirla la actividad se describe tal como es.
 - Templos: la presencia en un Templo solo la escribe la propia Amante; ninguna puntuación ni panel usa el número de encuentros; un Templo no gestiona personas, turnos ni caja; la petición de ayuda no se rechaza con el filtro.
 - Fuera de El Portal Rojo, siempre: sustancias (poppers incluidos), asfixia, sangre, heces, juegos de edad y cualquier escena donde el «no» no cuente (`REDSIDE_EXCLUDED`).
 - Sin Supabase, Firebase, Railway, Render ni bases de datos nuevas sin aprobación expresa.
@@ -125,7 +129,7 @@ Antes de dar algo por hecho: `lint`, `typecheck`, `test`, `build`, y si toca int
 1. ¿Cada acción nueva comprueba el permiso en servidor y tiene test de «quien no debe, no puede»?
 2. ¿Hay una consulta que devuelva datos de otra persona? Revisa los `WHERE` por `user_id`.
 3. ¿El texto nuevo del catálogo pasa `screenText`? (lo comprueba `tests/experiences.test.ts`).
-4. ¿Hay migración nueva en vez de una editada? ¿Funciona en PGlite y en PostgreSQL 16? (aquí hay PostgreSQL 16 local: `initdb` como usuario `postgres` en `/var/lib/postgresql/…`, y `npm run e2e` con `ALLOW_DEMO_LOGIN=true`).
+4. ¿Hay migración nueva en vez de una editada? ¿Funciona en PGlite y en PostgreSQL 16? (aquí hay PostgreSQL 16 local: `initdb` como usuario `postgres` en `/var/lib/postgresql/…`, y `npm run e2e` con `ALLOW_DEMO_LOGIN=true` y una sociedad de prueba en `BILLING_ISSUER_*`; ver `TESTING.md`).
 5. ¿La pantalla nueva está en `scripts/screenshots.mjs` y se revisó en móvil (390 px) y escritorio?
 6. ¿Se declara algo como verificado sin haberlo ejecutado? Entonces no está verificado.
 

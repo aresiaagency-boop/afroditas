@@ -120,13 +120,18 @@ export default async function MembershipsPage() {
       </ul>
 
       <div className="mt-8 grid gap-3">
-        <Fold tone="lilac" title="Cómo se paga" hint="Por ahora, la casa activa tu paquete a mano">
+        <Fold tone="lilac" title="Cómo se paga" hint="Por transferencia, con tu referencia">
           <div className="grid max-w-[66ch] gap-3 text-[var(--ink-soft)]">
             <p>
-              Pulsa «Pedir» en el paquete que quieras. La casa recibe tu solicitud, te indica cómo hacer el pago y, cuando lo confirma, activa tu
-              paquete durante 30 días. Recibes un aviso aquí en cuanto esté activo.
+              Pulsa «Pedir» en el paquete que quieras y ve a Pagos y facturas: allí tienes la cuenta, el importe y la referencia para la transferencia.
+              Cuando la casa confirma el cobro, tu paquete se activa 30 días y recibes un aviso.
             </p>
-            <p>El cobro automático con tarjeta todavía no está conectado. Cuando lo esté, podrás pagar y renovar desde esta misma pantalla.</p>
+            <p>
+              <Link href="/pagos" className="ld-btn" data-size="sm">
+                Ir a pagos y facturas
+              </Link>
+            </p>
+            <p>El pago con tarjeta y con Bizum todavía no está activo: depende de que el banco abra el TPV virtual. Cuando lo esté, aparecerá en esa misma pantalla.</p>
             <p>
               Los precios son más IVA ({VAT_BPS / 100} %). Debajo de cada precio tienes el total que pagas al mes, con el impuesto incluido.
             </p>

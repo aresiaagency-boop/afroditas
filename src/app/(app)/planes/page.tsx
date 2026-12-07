@@ -53,7 +53,15 @@ export default async function PlansPage() {
                   <p className="mt-1 text-sm text-[var(--ink-soft)]">
                     {o.kindName} · <span className="data">{formatEuros(o.baseCents)}</span> + IVA · total <span className="data">{formatEuros(o.totalCents)}</span>
                   </p>
-                  {o.status === "accepted" && <p className="mt-2 text-sm text-[var(--ink-faint)]">La casa te escribirá para el pago. No hay cobro automático, y hasta que se confirme no se entrega.</p>}
+                  {o.status === "accepted" && (
+                    <p className="mt-2 text-sm text-[var(--ink-soft)]">
+                      Ya puedes pagarlo en{" "}
+                      <Link href="/pagos" className="underline underline-offset-4">
+                        Pagos y facturas
+                      </Link>
+                      . Hasta que la casa confirme el cobro no se entrega.
+                    </p>
+                  )}
                   {o.autoConfirmAt && <p className="mt-2 text-sm text-[var(--ink-faint)]">Si no dices nada, se dará por recibido el {day.format(new Date(o.autoConfirmAt))}.</p>}
                   {o.refundDue && <p className="mt-2 text-sm text-[var(--ink-faint)]">Estaba pagado: la casa te lo devuelve.</p>}
                   {o.closeNote && <p className="mt-2 text-sm text-[var(--ink-faint)]">{o.closeNote}</p>}
@@ -107,7 +115,7 @@ export default async function PlansPage() {
         <Fold tone="lilac" title="Cómo funciona" hint="Pedir, pagar, recibir y confirmar">
           <ol className="grid max-w-[62ch] list-decimal gap-2 pl-5 text-[var(--ink-soft)]">
             <li>Pides un plan y, si quieres, le cuentas qué te gustaría. Ella lo acepta o no.</li>
-            <li>Si lo acepta, pagas a la casa. Hoy no hay cobro automático: administración te escribe y confirma el pago.</li>
+            <li>Si lo acepta, pagas a la casa en Pagos y facturas: por transferencia, con la referencia que te da la app. La casa confirma el cobro cuando entra.</li>
             <li>Ella lo entrega dentro de la app, por el chat o por Reservado.</li>
             <li>Confirmas que lo has recibido. Si hay un problema, dilo antes: administración puede devolverte el dinero.</li>
           </ol>

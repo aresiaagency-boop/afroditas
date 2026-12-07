@@ -11,11 +11,11 @@ const filter = process.argv[2];
 
 const ROUTES = {
   anon: ["/", "/entrar"],
-  member: ["/", "/feed", "/explorar", "/afinidades", "/llamas", "/perfil/valeria.noir", "/perfil/isis.dorada", "/mensajes", "/mensajes/00000000-0000-4000-8000-000000004050", "/colecciones", "/notificaciones", "/diosas", "/ajustes", "/cupido", "/portal-rojo/entrada", "/portal-rojo", "/portal-rojo/acuerdo/00000000-0000-4000-8000-000000007101", "/membresias", "/templos", "/templos/templo-de-venus-madrid", "/planes"],
+  member: ["/", "/feed", "/explorar", "/afinidades", "/llamas", "/perfil/valeria.noir", "/perfil/isis.dorada", "/mensajes", "/mensajes/00000000-0000-4000-8000-000000004050", "/colecciones", "/notificaciones", "/diosas", "/ajustes", "/cupido", "/portal-rojo/entrada", "/portal-rojo", "/portal-rojo/acuerdo/00000000-0000-4000-8000-000000007101", "/membresias", "/templos", "/templos/templo-de-venus-madrid", "/planes", "/pagos", "/contrato"],
   // Amado con paquete Oro (Mateo): la red de Templos, cerrada.
   "member-oro": ["/templos", "/membresias", "/portal-rojo/entrada", "/planes"],
-  professional: ["/studio", "/afinidades", "/llamas", "/studio/reservado", "/studio/agentes", "/studio/contenido", "/studio/conexiones", "/mensajes", "/portal-rojo/entrada", "/portal-rojo", "/membresias", "/studio/comisiones", "/studio/finanzas/entrada", "/studio/finanzas", "/studio/templos", "/templos", "/templos/casa-hathor-barcelona"],
-  admin: ["/admin", "/admin/templos", "/admin/direccion", "/admin/finanzas", "/templos"],
+  professional: ["/studio", "/afinidades", "/llamas", "/studio/reservado", "/studio/agentes", "/studio/contenido", "/studio/conexiones", "/mensajes", "/portal-rojo/entrada", "/portal-rojo", "/membresias", "/studio/comisiones", "/studio/finanzas/entrada", "/studio/finanzas", "/pagos", "/studio/templos", "/templos", "/templos/casa-hathor-barcelona"],
+  admin: ["/admin", "/admin/templos", "/admin/direccion", "/admin/finanzas", "/admin/facturacion", "/facturas/00000000-0000-4000-8000-000000007601", "/templos"],
 };
 const VIEWPORTS = { mobile: { width: 390, height: 844 }, desktop: { width: 1440, height: 900 } };
 

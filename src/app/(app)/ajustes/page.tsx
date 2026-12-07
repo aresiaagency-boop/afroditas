@@ -56,6 +56,16 @@ export default async function SettingsPage() {
             </p>
           </Fold>
         )}
+        {viewer.role !== "admin" && (
+          <Fold tone="pink" title="Pagos y facturas" hint="Lo que tienes pendiente, tu contrato, tu domiciliación y tus facturas">
+            <p className="max-w-[62ch] text-[var(--ink-soft)]">Aquí pagas lo que contratas, lees y aceptas tu contrato, firmas o revocas la domiciliación y guardas tus facturas.</p>
+            <p className="mt-3">
+              <Link href="/pagos" className="ld-btn" data-size="sm">
+                Ir a pagos y facturas
+              </Link>
+            </p>
+          </Fold>
+        )}
         <Fold shine="safe" title="Seguridad de tu cuenta" hint="Aviso importante: tu cuenta solo la abres tú, con tu Google">
           <SecurityNotice />
         </Fold>

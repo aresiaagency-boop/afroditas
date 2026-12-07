@@ -88,7 +88,20 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 - Para publicar hace falta una pregunta directa y la respuesta de la dueña **cada vez**: un «PUBLICA» escrito en su mensaje no le basta al clasificador de permisos.
 - Varios agentes a la vez: un `pkill -f next-server` mata también los servidores de los demás. Parar el propio por PID o esperar a que no quede ningún agente en marcha.
 
+### Facturación, cobros, contrato y domiciliación (2026-12-07, segunda parte)
+
+- `npm test`: 434 tests en 15 archivos (65 nuevos en `tests/invoicing.test.ts`, con 23 casos de `eval/facturacion.jsonl`). E2E: 164/164 en simulación y 164/164 contra PostgreSQL 16.15 real en modo real. `npm run tpv:check`: 19/19. `audit:layout`: sin hallazgos en las pantallas nuevas (había 15, corregidos).
+- Migración `0012_facturacion_pagos.sql` aplica en PGlite y en PostgreSQL 16. La emisión con número sin huecos (una sola sentencia con CTE, `ON CONFLICT` y división por cero para deshacer) funciona igual en los dos; dos emisiones a la vez reciben números seguidos.
+- La firma de Redsys (`src/lib/integrations/redsys.ts`) coincide con la librería `redsys-easy@5.3.2` en 15 casos de 15 y con una segunda implementación escrita aparte en `scripts/tpv-check.mjs`.
+- Investigado: **no existe MCP de CaixaBank**; su portal de API es banca abierta PSD2 para entidades con licencia; **Bizum para empresas no tiene API propia**, es un medio de pago dentro del TPV virtual (Redsys, `DS_MERCHANT_PAYMETHODS = "z"`).
+- Contrato de CaixaBank de la sociedad, leído: hay cuenta corriente de empresa y banca en línea. No hay TPV virtual, ni Bizum de empresa, ni emisión de adeudos SEPA (sin identificador de acreedor), ni API. El extracto Cuaderno 43 es un servicio de pago aparte.
+- Los datos fiscales y la cuenta de la sociedad **no están en el repositorio** (es público): van en `BILLING_ISSUER_*` en Vercel. `tests/invoicing.test.ts` falla si aparece un NIF de sociedad o un IBAN español válido que no sea de ejemplo.
+
 ## No verificado (requiere credenciales o acceso real)
+
+- El lector de Cuaderno 43 con un extracto **real** de CaixaBank (solo probado con ficheros construidos según la norma).
+- Un pago real por el TPV virtual, y que el banco acepte el comercio. `tpv:check` fabrica el aviso del banco con la clave pública de pruebas.
+- La fecha en que VERI\*FACTU obliga a la sociedad (las fuentes consultadas no coinciden): confirmarla con la gestoría.
 
 - La app real sobre Vercel con PostgreSQL: producción funciona solo en simulación (ver «Infraestructura real»); con `DATABASE_URL` y migraciones en el build no se ha probado.
 - Entrega de eventos desde la app desplegada al n8n real (en simulación no se generan eventos reales) y una ejecución programada del flujo de salud.
@@ -100,6 +113,14 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 - Almacenamiento de medios: el reservado y el feed usan portadas generadas, no archivos subidos.
 
 ## Intentos fallidos
+
+- **Un parámetro SQL con dos tipos no:** en la sentencia de emisión `$4` se usaba como `$4::timestamptz` y como `$4::text` para la huella. Postgres le da un solo tipo (fecha) y al pasarlo a texto sale «2026-12-07 08:23:36+00», no el ISO que firma el código: todas las facturas salían «no intactas». La fecha va ahora dos veces, una por tipo. Lo cazó el test, no la vista.
+- **Referencia de mandato solo con la fecha no:** quien revoca su orden y firma otra el mismo día chocaba con la referencia única. Ahora lleva la hora hasta el milisegundo.
+- **Enlace de texto en la primera línea de un `Fold` no:** queda a 5 px del resumen y la auditoría lo marca. Dentro de un panel, los enlaces van como botón (`ld-btn`) en su propio párrafo.
+- **Casilla con `items-start` y sin alto mínimo no:** objetivo táctil de 27 px. Las casillas llevan `min-h-[var(--ctl)]`.
+- **Tabla ancha dentro de `overflow-x-auto` no:** la auditoría (regla `covered`) no admite tener que deslizar para leer una columna. En móvil, filas apiladas (`dl`).
+- **`getByRole` sobre un enlace dentro de un panel plegado no:** no lo encuentra (está oculto). Para leer su `href`, selector CSS.
+- **En el E2E en modo real, la cuenta de la sociedad no puede ser el mismo IBAN de ejemplo que firma el Amado:** la comprobación «nunca entera» lo encuentra en las instrucciones de la transferencia.
 
 - **`?sslmode=require` en `DATABASE_URL` no:** `pg` deja que la cadena de conexión mande sobre la opción `ssl` del código, y con un certificado propio en EasyPanel fallaría. La app ya cifra sola toda conexión remota: la URL va sin `sslmode`.
 - **React 19 vacía el formulario al terminar una acción, también si devuelve error.** En formularios largos, campos con estado propio (`useState`) y vaciarlos solo cuando la acción va bien, dentro de la propia función de la acción (no en un efecto: el lint lo prohíbe).
@@ -138,6 +159,11 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 
 ## Decisiones de producto tomadas (revisables por la dueña del producto)
 
+- **Se cobra por transferencia con referencia; el TPV y la domiciliación quedan construidos y apagados (2026-12-07).** El banco solo tiene contratada la cuenta. Tarjeta y Bizum no se encienden sin las claves del banco **y su aceptación por escrito** para esta actividad: las condiciones de Bizum y de muchos bancos excluyen el contenido sexual explícito. Al pedirlo, la actividad se describe tal como es.
+- **La app no presenta adeudos (2026-12-07).** Guarda la orden firmada y saca el CSV para la remesa; cargar en la cuenta de alguien se hace en la banca en línea, por una persona.
+- **El registro de facturas no se presenta como VERI\*FACTU (2026-12-07).** Numeración sin huecos, huella encadenada y rectificativas sí; envío a la Agencia Tributaria y QR no.
+- **Los contratos en PDF con los datos de la sociedad no se suben al repositorio (2026-12-07).** Se generan fuera y se entregan en mano. Son borradores hasta que los revise un abogado.
+
 - **La Amante siempre puede retirar su material (2026-12-07).** La dueña pidió que ella gestionara «sin borrar». No se construyó: el permiso sobre la imagen íntima se retira siempre (LO 1/1982 art. 2.3, RGPD 7.3 y 17, CP 197.7) y las reglas de Mastercard para contenido adulto exigen retirada a petición de quien aparece. Esto no es revisable: es línea roja en `CLAUDE.md`.
 - **Los «planes de placer» con 20 % para la casa son solo contenido y servicios a distancia (2026-12-07).** La dueña pidió un ecosistema donde las Amantes cobren planes a los Amados con un 20 % para AFRODITAS. Sobre un encuentro en persona no se construye (línea roja y encargo original); sobre contenido digital sí. En construcción por un agente Maker en `wt-finanzas`.
 - Decisiones mías en el palacio que la dueña puede cambiar: pase de 2 h; permiso de cámara de 2, 6 o 12 h; accesos de 1, 3, 7 o 30 días (tope 90); grabación de 3 min como máximo por toma; al aceptar «regálame todo» se abre 30 días y se regala cada pieza en la que él aparece; la sala que abre por defecto la decide el chambelán.
@@ -166,7 +192,14 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 - **Fuera de Redoor**, aunque se pidió «gore»: poppers y otras sustancias, asfixia, sangre, heces, juegos de edad, escenas sin «no». Se le explicó el motivo de los poppers (riesgo vital con algunos medicamentos y tapan el dolor).
 - Tras Google, `/bienvenida` pregunta una sola vez: Amante o Amado, alias, mayoría de edad y permiso explícito para guardar las elecciones íntimas (RGPD art. 9).
 
-## Última sesión (2026-12-07)
+## Última sesión (2026-12-07, segunda parte)
+
+- Apartado de facturación a nombre de la sociedad: `/pagos`, `/contrato`, `/facturas/[id]`, `/admin/facturacion`; migración 0012; `docs/FACTURACION_Y_COBROS.md`.
+- Cobro por transferencia con referencia única y conciliación con extracto Cuaderno 43. TPV virtual de Redsys (tarjeta y Bizum) y mandato SEPA construidos, apagados hasta que el banco dé claves e identificador.
+- Contrato de uso (Amado y Amante) y orden de domiciliación: en la app con aceptación sellada, y en PDF con el membrete de la sociedad (fuera del repositorio).
+- Comando nuevo `npm run tpv:check`.
+
+## Sesión del 2026-12-07 (primera parte)
 
 - Precios más IVA y animación de la diosa lenta: publicados en producción (`e4f0cce`) con confirmación de la dueña.
 - Templos de Placer (fase 1) y el palacio de El Portal Rojo: fusionados, verificados y publicados en producción (`de9e8fb`) con confirmación de la dueña.
@@ -209,6 +242,12 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 - Documentación, skills, agentes Maker/Verifier y CI.
 
 ## Próximos pasos
+
+0. **Banco:** pedir a CaixaBank, por escrito, el extracto Q43, la emisión de adeudos SEPA (identificador de acreedor) y el TPV virtual con Bizum, con aceptación expresa de la actividad. Texto en `docs/FACTURACION_Y_COBROS.md`. Con la respuesta: `SEPA_CREDITOR_ID` y `REDSYS_*` en Vercel.
+0. **Gestoría:** objeto social y epígrafe para esta actividad; quién factura los planes de placer y con qué IVA; IVA de clientes de otros países de la UE; fecha de VERI\*FACTU.
+0. **Abogado:** revisar el contrato de uso y la orden de domiciliación antes de usarlos con clientes.
+0. Probar el lector de Cuaderno 43 con el primer extracto real y ajustar posiciones si CaixaBank se aparta de la norma.
+0. Al pasar a modo real: `BILLING_ISSUER_*` en Vercel (sin ellas no se emite ni se enseña la cuenta).
 
 0. **Antes de guardar vídeo real en La Bóveda Roja** (hoy solo fichas): almacén privado aprobado por la dueña, verificación de edad de todas las personas que aparecen, revisión de cada pieza por dirección antes de abrirla y revisión jurídica del convenio. Lista en `docs/PORTAL_ROJO.md`.
 0. **Lo único que falta para entrar con Google de verdad:** `DATABASE_URL` y `ADMIN_EMAILS` en Vercel, y comprobar en Google Cloud la URI de redirección y el estado de la pantalla de consentimiento. Después: publicar y hacer la primera entrada en el orden de `docs/PUESTA_EN_MARCHA_GOOGLE.md` (paso 6). Ahí se prueba el intercambio final con Google y las dos puertas.

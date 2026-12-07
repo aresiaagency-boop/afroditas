@@ -6,7 +6,12 @@ import { commissionProof, commissionSeal } from "../billing/commissions.ts";
 import { buildConvention, conventionSeal } from "../security/convention.ts";
 import { SETTLEMENT_HOLD_DAYS, settlementProof, settlementSeal, splitOrder } from "../finance/settlement.ts";
 import { AFFILIATION_VERSION, affiliationHash, madridLocalToIso, madridToday } from "../temples/network.ts";
-import { sessionSecret } from "../env.ts";
+import { acceptanceSeal, acceptanceSignature, buildContract, buildMandate, CONTRACT_VERSION, documentHash, mandateReference } from "../billing/contract.ts";
+import { DEMO_ISSUER } from "../billing/demo-issuer.ts";
+import { invoiceCode, invoiceHash, invoiceTotals, type InvoiceLine } from "../billing/invoice.ts";
+import { PLANS, VAT_BPS, withVat } from "../billing/plans.ts";
+import { encryptToken } from "../security/crypto.ts";
+import { env, isSimulation, sessionSecret } from "../env.ts";
 import type { Db } from "./index";
 
 /**
@@ -54,6 +59,16 @@ export const DEMO_FINANCE = {
   settlementPayable: uid(7521),
   settlementHold: uid(7522),
   settlementPaid: uid(7523),
+} as const;
+
+/** Identificadores fijos de la demostración de facturación y cobros. */
+export const DEMO_BILLING = {
+  invoiceFirst: uid(7601), // emitida a Leo: «Siete noches»
+  invoiceSecond: uid(7602), // emitida a Leo: «La reina te escribe»
+  invoiceDraft: uid(7603), // borrador a Leo: «Una tarde a mis órdenes»
+  /** Referencia del cobro abierto de Adrián (el audio de Isis) y de Nico (paquete Oro). El mes va delante. */
+  adrianCode: () => `${new Date().toISOString().slice(2, 7).replace("-", "")}DEMA0001`,
+  requestCode: () => `${new Date().toISOString().slice(2, 7).replace("-", "")}DEMA0002`,
 } as const;
 
 /** Identificadores fijos de la demostración de comisiones. */
@@ -666,4 +681,68 @@ export async function seedSimulation(db: Db): Promise<void> {
   await expense("Conjunto de encaje negro", "vestuario", 6500, 1);
   await expense("Cuota Diosa Gestión", "plataforma", 19000, 0);
   await ins(`INSERT INTO finance_goals (pro_id, monthly_goal_cents) VALUES ($1, 150000)`, [DEMO.pro]);
+
+  /* ── Facturación y cobros: datos fiscales, contrato y orden de Leo, dos facturas emitidas, un borrador y cobros abiertos ── */
+  const leo = { alias: "leo.park", name: "Leo Ejemplo Demostración", taxId: "00000000T", address: "Calle Inventada 7, 2º", postalCode: "00000", city: "Ciudad de Ejemplo", country: "ES" };
+  await ins(`INSERT INTO billing_profiles (user_id, legal_name, tax_id, address, postal_code, city, country) VALUES ($1,$2,$3,$4,$5,$6,$7)`, [uid(51), leo.name, leo.taxId, leo.address, leo.postalCode, leo.city, leo.country]);
+  if (secret) {
+    const signedAt = ago(24 * 30);
+    const contractHash = documentHash(buildContract({ issuer: DEMO_ISSUER, role: "member", alias: leo.alias, date: signedAt.slice(0, 10) }));
+    const contractSig = acceptanceSignature(contractHash, uid(51), signedAt);
+    await ins(`INSERT INTO contract_acceptances (user_id, version, role, document_sha256, accepted_at, signature, seal) VALUES ($1,$2,'member',$3,$4,$5,$6)`, [
+      uid(51), CONTRACT_VERSION, contractHash, signedAt, contractSig, acceptanceSeal(secret, "contrato", contractHash, contractSig),
+    ]);
+    // El IBAN de ejemplo es el que usan los manuales bancarios: no es de nadie.
+    const ibanKey = env.tokenEncryptionKey ?? (isSimulation ? "afroditas-simulation-only-not-a-secret" : null);
+    if (ibanKey) {
+      const iban = "ES9121000418450200051332";
+      const reference = mandateReference(uid(51), new Date(signedAt));
+      const document = buildMandate({ issuer: DEMO_ISSUER, reference, holder: leo.name, country: "ES", ibanLast4: iban.slice(-4), ibanSha256: documentHash(iban), recurrent: true, date: signedAt.slice(0, 10), alias: leo.alias });
+      const hash = documentHash(document);
+      const sig = acceptanceSignature(hash, uid(51), signedAt);
+      await ins(
+        `INSERT INTO sepa_mandates (user_id, reference, holder, iban_enc, iban_last4, country, document, document_sha256, signed_at, signature, seal) VALUES ($1,$2,$3,$4,$5,'ES',$6,$7,$8,$9,$10)`,
+        [uid(51), reference, leo.name, encryptToken(iban, ibanKey), iban.slice(-4), document, hash, signedAt, sig, acceptanceSeal(secret, "mandato", hash, sig)],
+      );
+    }
+    // Facturas de los pedidos ya cobrados de Leo. Las emitidas llevan su número y su huella encadenada, como las de verdad.
+    const issuerSnapshot = { name: DEMO_ISSUER.name, taxId: DEMO_ISSUER.taxId, address: DEMO_ISSUER.address, postalCode: DEMO_ISSUER.postalCode, city: DEMO_ISSUER.city, country: DEMO_ISSUER.country, registry: DEMO_ISSUER.registry, email: DEMO_ISSUER.email, iban: DEMO_ISSUER.iban };
+    const counters = new Map<number, { n: number; hash: string | null }>();
+    const invoice = async (id: string, o: DemoOrder, issuedH: number | null) => {
+      const lines: InvoiceLine[] = [{ concept: `Plan de placer «${o.title}» (contenido digital a distancia)`, baseCents: o.baseCents, vatBps: VAT_BPS }];
+      const t = invoiceTotals(lines);
+      const common = [id, o.memberId, o.id, JSON.stringify(issuerSnapshot), JSON.stringify(leo), JSON.stringify(lines), t.baseCents, t.vatCents, t.totalCents, ago(o.paidH ?? 0).slice(0, 10), DEMO.admin];
+      if (issuedH == null) {
+        await ins(
+          `INSERT INTO invoices (id, user_id, kind, source, source_ref, issuer, customer, lines, base_cents, vat_cents, total_cents, operation_date, payment_method, payment_ref, created_by)
+           VALUES ($1,$2,'completa','plan',$3,$4::jsonb,$5::jsonb,$6::jsonb,$7,$8,$9,$10::date,'Transferencia','TRANSF-DEMO',$11)`,
+          common,
+        );
+        return;
+      }
+      const issuedAt = ago(issuedH);
+      const year = Number(issuedAt.slice(0, 4));
+      const c = counters.get(year) ?? { n: 0, hash: null };
+      const number = c.n + 1;
+      const code = invoiceCode("A", year, number);
+      const hash = invoiceHash({ code, issuedAt, issuerTaxId: DEMO_ISSUER.taxId, customerTaxId: leo.taxId, baseCents: t.baseCents, vatCents: t.vatCents, totalCents: t.totalCents, prevHash: c.hash });
+      await ins(
+        `INSERT INTO invoices (id, user_id, kind, source, source_ref, issuer, customer, lines, base_cents, vat_cents, total_cents, operation_date, payment_method, payment_ref, created_by, status, series, year, number, code, issued_at, prev_hash, hash)
+         VALUES ($1,$2,'completa','plan',$3,$4::jsonb,$5::jsonb,$6::jsonb,$7,$8,$9,$10::date,'Transferencia','TRANSF-DEMO',$11,'issued','A',$12,$13,$14,$15,$16,$17)`,
+        [...common, year, number, code, issuedAt, c.hash, hash],
+      );
+      counters.set(year, { n: number, hash });
+    };
+    await invoice(DEMO_BILLING.invoiceFirst, paid, 47 * d);
+    await invoice(DEMO_BILLING.invoiceSecond, payable, 23 * d);
+    await invoice(DEMO_BILLING.invoiceDraft, hold, null);
+    for (const [year, c] of counters) await ins(`INSERT INTO invoice_counters (series, year, last_number) VALUES ('A',$1,$2)`, [year, c.n]);
+  }
+  // Cobros abiertos por transferencia: el audio que Isis aceptó a Adrián y el paquete Oro que pidió Nico.
+  await ins(`INSERT INTO payments (user_id, purpose, order_id, amount_cents, method, code, created_at) VALUES ($1,'plan',$2,$3,'transferencia',$4,$5)`, [
+    DEMO.member, DEMO_FINANCE.orderAccepted, withVat(4500), DEMO_BILLING.adrianCode(), ago(18),
+  ]);
+  await ins(`INSERT INTO payments (user_id, purpose, plan_id, amount_cents, method, code, created_at) VALUES ($1,'paquete','oro',$2,'transferencia',$3,$4)`, [
+    uid(55), withVat(PLANS.oro.monthlyCents), DEMO_BILLING.requestCode(), ago(2),
+  ]);
 }

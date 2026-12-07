@@ -607,7 +607,10 @@ export async function listAllSettlements(): Promise<Settlement[]> {
 
 /** La casa confirma que ha cobrado un pedido aceptado, con la referencia del pago. */
 export async function adminConfirmPayment(orderId: string, reference: string): Promise<Moved> {
-  return moved(await q1(`UPDATE pleasure_orders SET status = 'paid', paid_at = now(), paid_ref = $2 WHERE id = $1::uuid AND status = 'accepted' RETURNING pro_id, member_id, title`, [orderId, reference]));
+  const res = moved(await q1(`UPDATE pleasure_orders SET status = 'paid', paid_at = now(), paid_ref = $2 WHERE id = $1::uuid AND status = 'accepted' RETURNING pro_id, member_id, title`, [orderId, reference]));
+  // Si el Amado había abierto un cobro por este pedido y dirección lo confirma a mano, ese cobro queda cerrado.
+  if (res.ok) await q(`UPDATE payments SET status = 'paid', paid_at = now(), settled_via = 'manual', settled_ref = $2 WHERE order_id = $1::uuid AND status = 'pending'`, [orderId, reference.slice(0, 120)]);
+  return res;
 }
 
 /** Dirección cancela cualquier pedido vivo. Si estaba cobrado, queda pendiente de devolución. */

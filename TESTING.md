@@ -146,6 +146,24 @@ Con el cambio de voz y luz (V4.2) se han repetido, en simulación, `eslint`, `ts
 
 La entrada de demostración tiene un cuarto perfil, «Amado con Oro» (Mateo), para ver y medir lo que ese paquete no abre.
 
+## Estado a 2026-12-07 (facturación y cobros)
+
+| Comprobación | Resultado |
+|---|---|
+| `npm test` | 434 tests en 15 archivos |
+| `tests/invoicing.test.ts` + `eval/facturacion.jsonl` | 65 tests, 23 casos: IBAN, tipo de factura, totales, firma de Redsys, casamiento de extracto |
+| `npm run e2e` en simulación | 164 de 164 |
+| `npm run e2e` contra PostgreSQL 16.15, modo real | 164 de 164 |
+| `npm run tpv:check` (modo real, clave pública de pruebas de Redsys) | 19 de 19 |
+| `npm run audit:layout` en `/pagos`, `/contrato`, `/facturas/[id]`, `/admin/facturacion`, `/membresias` | Sin hallazgos |
+
+Para el E2E en modo real hacen falta, además de `ALLOW_DEMO_LOGIN=true`, los datos de una sociedad de prueba:
+`BILLING_ISSUER_NAME`, `BILLING_ISSUER_NIF`, `BILLING_ISSUER_ADDRESS` y `BILLING_ISSUER_IBAN` (un IBAN válido que
+no sea `ES91 2100 0418 4502 0005 1332`, que es el que firma el Amado en la prueba). Sin ellos no se emite la factura.
+
+`tpv:check` necesita una base recién sembrada y el servidor arrancado con `REDSYS_MERCHANT_CODE`,
+`REDSYS_SECRET_KEY`, `REDSYS_ENV=test` y `REDSYS_BIZUM=true`. No prueba un pago real ni la aceptación del banco.
+
 ## Fuera de la verificación
 
 La app en ejecución sobre Vercel (las vistas previas piden sesión de Vercel), PostgreSQL, Redis y worker de EasyPanel,

@@ -114,3 +114,16 @@ Por privado a la administración del proyecto. No abras un issue público con de
 - **Dirección actúa en el acto**, pero cada acción queda en `audit_log` y la persona afectada recibe un aviso después.
 - **Probado en PostgreSQL 16.15 real** (local): 11 migraciones y 134 comprobaciones de extremo a extremo. `npm run auth:check`: 15 de 15 con Google activo. El intercambio final con Google, sin probar.
 
+## Facturación, cobros y domiciliación (2026-12-07)
+
+- **Datos de la sociedad.** NIF, domicilio, datos registrales y cuenta salen de variables de entorno. El repositorio es público y un test falla si aparece en él un NIF de sociedad o un IBAN español válido que no sea de ejemplo.
+- **Importe.** Lo pone siempre el servidor a partir de lo que la persona debe (`payablesOf`). Ninguna ruta acepta un importe del navegador.
+- **Un cobro, un efecto.** Las tres entradas (a mano, extracto, TPV) pasan por `settlePayment()`: primero marca el cobro como cobrado en una sentencia condicionada y solo quien gana aplica el efecto. Un aviso repetido no cobra ni factura dos veces.
+- **Aviso del TPV.** `/api/payments/redsys/notify` no tiene sesión: solo vale la firma HMAC-SHA256 con la clave del comercio (comparación en tiempo constante), el código de comercio propio y el importe exacto. Sin claves configuradas, la ruta responde 404.
+- **Ida al TPV.** Exige sesión, origen propio, límite de frecuencia y que el cobro sea de quien lo lleva. Al banco se le manda una descripción genérica, sin el nombre de nadie ni de lo comprado.
+- **Extracto del banco.** El fichero se lee en memoria y no se guarda. Solo se casa una referencia abierta con el importe exacto; lo dudoso queda para una persona.
+- **IBAN de las personas.** Cifrado con AES-256-GCM. En pantalla, las cuatro últimas cifras. El texto de la orden guarda una huella del IBAN, no el número. Entero solo sale en la descarga CSV de Dirección, con límite de frecuencia y apunte en auditoría.
+- **Contrato y orden.** Huella SHA-256 del texto, firma y sello HMAC del servidor; una orden alterada fuera de la aplicación deja de estar «intacta». Es firma electrónica simple.
+- **Facturas.** Una emitida no se edita ni se borra (la base lo impide con `CHECK`); se rectifica. Huella encadenada por serie. Cada persona lee solo las suyas; para cualquier otra, la factura responde 404.
+- **Lo que no hace.** No presenta adeudos ni carga nada en la cuenta de nadie. No guarda números de tarjeta: el pago ocurre en la pasarela del banco. No es un sistema VERI\*FACTU.
+- **Pendiente.** Revisión jurídica del contrato; aceptación por escrito del banco antes de encender el TPV; prueba con un extracto real.

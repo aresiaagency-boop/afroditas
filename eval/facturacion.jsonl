@@ -1,0 +1,23 @@
+{"id":"iban-manual-bancario","kind":"iban","value":"ES91 2100 0418 4502 0005 1332","valid":true}
+{"id":"iban-aleman","kind":"iban","value":"DE89370400440532013000","valid":true}
+{"id":"iban-con-guiones","kind":"iban","value":"es91-2100-0418-4502-0005-1332","valid":true}
+{"id":"iban-un-digito-cambiado","kind":"iban","value":"ES91 2100 0418 4502 0005 1333","valid":false}
+{"id":"iban-corto","kind":"iban","value":"ES91 2100 0418 4502 0005","valid":false}
+{"id":"iban-pais-inventado","kind":"iban","value":"ZZ9121000418450200051332","valid":false}
+{"id":"iban-ceros-de-la-demo","kind":"iban","value":"ES0000000000000000000000","valid":false}
+{"id":"simplificada-justo-en-el-tope","kind":"invoice-kind","total":40000,"identified":false,"expect":"simplificada"}
+{"id":"sin-datos-por-encima-del-tope","kind":"invoice-kind","total":40001,"identified":false,"expect":null}
+{"id":"completa-con-datos","kind":"invoice-kind","total":180290,"identified":true,"expect":"completa"}
+{"id":"completa-aunque-sea-pequena","kind":"invoice-kind","total":1210,"identified":true,"expect":"completa"}
+{"id":"rectificativa-negativa-dentro-del-tope","kind":"invoice-kind","total":-7260,"identified":false,"expect":"simplificada"}
+{"id":"oro","kind":"totals","base":9900,"vat":2079,"total":11979}
+{"id":"portal-rojo","kind":"totals","base":149000,"vat":31290,"total":180290}
+{"id":"audio-45","kind":"totals","base":4500,"vat":945,"total":5445}
+{"id":"redondeo-al-centimo","kind":"totals","base":999,"vat":210,"total":1209}
+{"id":"redsys-pedido-corto","kind":"redsys","order":"0001abcd","params":"eyJEU19NRVJDSEFOVF9NRVJDSEFOVENPREUiOiI5OTkwMDg4ODEiLCJEU19NRVJDSEFOVF9URVJNSU5BTCI6IjEiLCJEU19NRVJDSEFOVF9UUkFOU0FDVElPTlRZUEUiOiIwIiwiRFNfTUVSQ0hBTlRfT1JERVIiOiIwMDAxYWJjZCIsIkRTX01FUkNIQU5UX0FNT1VOVCI6IjcyNjAiLCJEU19NRVJDSEFOVF9DVVJSRU5DWSI6Ijk3OCIsIkRTX01FUkNIQU5UX1BBWU1FVEhPRFMiOiJ6In0=","signature":"Eqej8MZcAByrSDzyGAp4C8uDyQ48aZhQzgxDTQbafMo="}
+{"id":"redsys-pedido-de-doce","kind":"redsys","order":"202612070001","params":"eyJEU19NRVJDSEFOVF9NRVJDSEFOVENPREUiOiI5OTkwMDg4ODEiLCJEU19NRVJDSEFOVF9URVJNSU5BTCI6IjEiLCJEU19NRVJDSEFOVF9UUkFOU0FDVElPTlRZUEUiOiIwIiwiRFNfTUVSQ0hBTlRfT1JERVIiOiIyMDI2MTIwNzAwMDEiLCJEU19NRVJDSEFOVF9BTU9VTlQiOiI3MjYwIiwiRFNfTUVSQ0hBTlRfQ1VSUkVOQ1kiOiI5NzgiLCJEU19NRVJDSEFOVF9QQVlNRVRIT0RTIjoieiJ9","signature":"eQE0LV92y1mMu5UfW0UHfmR97ahLqwq1uC+l8mFDyZg="}
+{"id":"q43-referencia-limpia","kind":"q43","concept":"2612K7P4M2QX","amount":11979,"code":"2612K7P4M2QX","due":11979,"expect":"matched"}
+{"id":"q43-referencia-con-espacios-y-texto","kind":"q43","concept":"TRANSF A FAVOR 2612 k7p4-m2qx GRACIAS","amount":11979,"code":"2612K7P4M2QX","due":11979,"expect":"matched"}
+{"id":"q43-importe-distinto","kind":"q43","concept":"2612K7P4M2QX","amount":11900,"code":"2612K7P4M2QX","due":11979,"expect":"wrongAmount"}
+{"id":"q43-sin-referencia","kind":"q43","concept":"PAGO AFRODITAS","amount":11979,"code":"2612K7P4M2QX","due":11979,"expect":"none"}
+{"id":"q43-otra-referencia","kind":"q43","concept":"2612K7P4M2QY","amount":11979,"code":"2612K7P4M2QX","due":11979,"expect":"none"}

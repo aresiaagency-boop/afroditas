@@ -728,6 +728,160 @@ for (const role of ["member", "admin", "professional"]) {
   await ctx.close();
 }
 
+// ── Pagos y facturas: contrato, domiciliación, transferencia con referencia, extracto del banco y factura ──
+{
+  const fold = async (page, title) => {
+    const f = page.locator("details.ld-fold", { has: page.locator("summary", { hasText: title }) }).first();
+    if (!(await f.evaluate((el) => el.open))) await f.locator("summary").first().click();
+    return f;
+  };
+  let code = "";
+  {
+    const { ctx, page } = await session("member");
+    await page.goto(`${BASE}/pagos`);
+    await page.locator("[data-payments]").waitFor();
+    const due = page.locator('li[data-payable="plan"]', { hasText: "Susurro de mirra" });
+    const first = (await due.locator('[data-transfer-field="Concepto"]').innerText()).trim();
+    check("el Amado ve lo que debe con el total con IVA y los datos de la transferencia", (await due.locator("[data-payable-total]").innerText()).includes("54,45") && /^\d{4}[0-9A-Z]{8}$/.test(first) && (await due.locator('[data-transfer-field="IBAN"]').count()) === 1, first);
+    check("sin las claves del banco no se ofrece tarjeta ni Bizum", (await page.getByRole("button", { name: /Bizum|tarjeta/i }).count()) === 0);
+
+    const mandate = await fold(page, "Domiciliación bancaria");
+    check("sin contrato aceptado no hay orden de domiciliación que firmar", (await mandate.locator('[data-mandate="blocked"]').count()) === 1 && (await mandate.getByLabel("IBAN").count()) === 0);
+    const contract = await fold(page, "Tu contrato");
+    await contract.getByRole("button", { name: "Aceptar el contrato" }).click();
+    await contract.getByText("Marca las dos casillas").waitFor();
+    check("el contrato no se acepta sin marcar las dos casillas", true);
+    await contract.getByRole("checkbox").nth(0).check();
+    await contract.getByRole("checkbox").nth(1).check();
+    await contract.getByRole("button", { name: "Aceptar el contrato" }).click();
+    await page.getByText("Contrato aceptado").waitFor();
+    await page.locator("[data-contract-accepted]").waitFor({ state: "attached" });
+    check("el contrato queda aceptado con su huella", /[0-9a-f]{64}/.test(await page.locator("[data-contract-accepted]").textContent()));
+
+    const sepa = await fold(page, "Domiciliación bancaria");
+    await sepa.getByLabel("Titular de la cuenta").fill("Adrián Ejemplo Demostración");
+    await sepa.getByLabel("IBAN").fill("ES91 2100 0418 4502 0005 1333");
+    await sepa.getByRole("checkbox").check();
+    await sepa.getByRole("button", { name: "Firmar la orden" }).click();
+    await sepa.getByText("Ese IBAN no es válido").waitFor();
+    check("un IBAN con el control mal no se firma, y lo escrito no se pierde", (await sepa.getByLabel("IBAN").inputValue()).endsWith("1333"));
+    await sepa.getByLabel("IBAN").fill("ES91 2100 0418 4502 0005 1332");
+    await sepa.getByRole("checkbox").check();
+    await sepa.getByRole("button", { name: "Firmar la orden" }).click();
+    await page.getByText("Orden de domiciliación firmada").waitFor();
+    await page.locator('[data-mandate="signed"]').waitFor({ state: "attached" });
+    const html = await page.content();
+    check("la orden firmada enseña la cuenta enmascarada, nunca entera", html.includes("ES•• •••• •••• •••• 1332") && !html.replace(/\s/g, "").includes("ES9121000418450200051332"));
+    await page.goto(`${BASE}/contrato`);
+    check("el contrato se lee entero, con su aceptación y la orden como anexo", (await page.locator('[data-contract="accepted"]').count()) === 1 && (await page.getByText(/Referencia de la orden/).count()) === 1 && (await page.getByRole("button", { name: /Imprimir/ }).count()) === 1);
+
+    await page.goto(`${BASE}/pagos`);
+    const data = await fold(page, "Datos de facturación");
+    await data.getByLabel(/Nombre completo/).fill("Adrián Ejemplo Demostración");
+    await data.getByLabel(/NIF/).fill("00000000T");
+    await data.getByLabel("Domicilio").fill("Calle Inventada 5");
+    await data.getByRole("button", { name: "Guardar mis datos" }).click();
+    await page.getByText("Datos de facturación guardados").waitFor();
+    check("el Amado guarda sus datos de facturación", true);
+
+    const item = page.locator('li[data-payable="plan"]', { hasText: "Susurro de mirra" });
+    page.once("dialog", (d) => d.accept());
+    await item.getByRole("button", { name: "Anular la referencia" }).click();
+    await page.getByText("Referencia anulada").waitFor();
+    await item.getByRole("button", { name: "Pagar por transferencia" }).click();
+    await item.locator('[data-transfer-field="Concepto"]').waitFor();
+    code = (await item.locator('[data-transfer-field="Concepto"]').innerText()).trim();
+    check("anular una referencia y pedir otra da una referencia nueva", /^\d{4}[0-9A-Z]{8}$/.test(code) && code !== first, `${first} → ${code}`);
+
+    const adminPage = await page.goto(`${BASE}/admin/facturacion`);
+    check("un Amado no entra en Facturación", !page.url().includes("/admin/facturacion"), `${adminPage?.status()} ${page.url()}`);
+    const foreign = await page.request.get(`${BASE}/facturas/00000000-0000-4000-8000-000000007601`);
+    check("la factura de otra persona no existe para él (404)", foreign.status() === 404, `HTTP ${foreign.status()}`);
+    const csv = await page.request.get(`${BASE}/api/admin/mandatos`);
+    check("la descarga de cuentas completas es solo de dirección (403)", csv.status() === 403, `HTTP ${csv.status()}`);
+    const tpv = await page.request.post(`${BASE}/api/payments/redsys/start`, { headers: { origin: BASE }, form: { code }, maxRedirects: 0 });
+    check("sin TPV contratado, la ida al banco vuelve a Pagos con el motivo", tpv.status() === 303 && (tpv.headers().location ?? "").includes("/pagos?error="), `HTTP ${tpv.status()}`);
+    const forged = await page.request.post(`${BASE}/api/payments/redsys/notify`, { form: { Ds_SignatureVersion: "HMAC_SHA256_V1", Ds_MerchantParameters: "e30=", Ds_Signature: "x" } });
+    check("un aviso de pago inventado no mueve nada", [400, 404].includes(forged.status()), `HTTP ${forged.status()}`);
+    await ctx.close();
+  }
+  let invoiceHref = "";
+  {
+    const { ctx, page } = await session("admin");
+    await page.goto(`${BASE}/admin/facturacion`);
+    await page.locator("[data-admin-invoicing]").waitFor();
+    check("Facturación enseña el cobro abierto del Amado con su referencia", (await page.locator(`[data-pending-payment="${code}"]`).count()) === 1);
+    check("y dice qué formas de pago faltan por activar", (await page.locator('[data-billing-state="falta"]').count()) >= 3);
+
+    // Un extracto Cuaderno 43 con tres movimientos: el pago del Amado, un cargo y un abono que no es de nadie.
+    const row = (sign, cents, concept) => [`22    2088261207261207${"02007"}${sign}${String(cents).padStart(14, "0")}${"0".repeat(10)}${" ".repeat(28)}`, `2301${concept.padEnd(38)}${" ".repeat(38)}`];
+    const q43 = [`11${" ".repeat(78)}`, ...row("2", 5445, `TRANSF ${code.slice(0, 4)} ${code.slice(4)}`), ...row("1", 300, "COMISION"), ...row("2", 9999, "ABONO SIN REFERENCIA"), `33${" ".repeat(78)}`].join("\r\n");
+    const statement = await fold(page, "Extracto del banco");
+    await statement.locator('input[type="file"]').setInputFiles({ name: "extracto.q43", mimeType: "text/plain", buffer: Buffer.from(q43, "latin1") });
+    await statement.getByRole("button", { name: /Leer el extracto/ }).click();
+    await statement.locator("[data-statement-result]").waitFor();
+    const summary = await statement.locator("[data-statement-result]").innerText();
+    check("el extracto casa solo el cobro con referencia e importe exactos", /2 abonos leídos\. 1 cobros casados/.test(summary), summary);
+    await page.locator(`[data-pending-payment="${code}"]`).waitFor({ state: "detached" });
+
+    const draft = page.locator("li[data-draft]", { hasText: "Susurro de mirra" });
+    await draft.waitFor({ state: "attached" });
+    check("el cobro deja preparado el borrador de su factura, sin número", (await draft.innerText()).includes("54,45") && (await draft.innerText()).includes(code));
+    const issuedBefore = await page.locator("li[data-issued]").count();
+    page.once("dialog", (d) => d.accept());
+    await draft.getByRole("button", { name: "Emitir", exact: true }).click();
+    await page.getByText("Factura emitida").waitFor();
+    await page.waitForFunction((n) => document.querySelectorAll("li[data-issued]").length === n + 1, issuedBefore);
+    const mine = page.locator("li[data-issued]", { hasText: "Adrián Ejemplo Demostración" }).first();
+    const number = await mine.getAttribute("data-issued");
+    check("al emitirla recibe el siguiente número de la serie", new RegExp(`^A-\\d{4}-${String(issuedBefore + 1).padStart(6, "0")}$`).test(number ?? ""), String(number));
+    invoiceHref = await mine.locator('a[href^="/facturas/"]').getAttribute("href"); // el panel puede estar plegado: se lee el enlace, no se pulsa
+    await page.goto(`${BASE}${invoiceHref}`);
+    const sheet = page.locator('[data-invoice="issued"]');
+    check("la factura lleva emisor, destinatario con NIF, IVA desglosado, total y huella", (await sheet.getAttribute("data-invoice-code")) === number && (await sheet.locator("[data-invoice-total]").innerText()).includes("54,45") && (await sheet.getByText("NIF 00000000T").count()) === 1 && (await sheet.getByText(/IVA 21/).count()) >= 1 && /[0-9a-f]{64}/.test(await sheet.innerText()));
+
+    await page.goto(`${BASE}/admin/facturacion`);
+    const leo = page.locator('li[data-issued="A-' + new Date().getFullYear() + '-000001"]');
+    await (await fold(page, "Facturas emitidas")).waitFor();
+    if (await leo.count()) {
+      page.once("dialog", (d) => d.accept("Concepto equivocado"));
+      await leo.getByRole("button", { name: "Rectificar" }).click();
+      await page.getByText("Rectificativa emitida").waitFor();
+      await page.locator('li[data-issued^="R-"]').first().waitFor({ state: "attached" });
+      check("una emitida se corrige con una rectificativa en su propia serie, y ya no ofrece rectificarla otra vez", (await leo.getByRole("button", { name: "Rectificar" }).count()) === 0 && (await leo.getByRole("button", { name: /Borrar/ }).count()) === 0);
+    } else check("una emitida se corrige con una rectificativa en su propia serie, y ya no ofrece rectificarla otra vez", false, "no encontré la primera factura del año");
+
+    const csv = await page.request.get(`${BASE}/api/admin/mandatos`);
+    const body = await csv.text();
+    check("dirección descarga las órdenes vivas con la cuenta completa", csv.status() === 200 && (csv.headers()["content-type"] ?? "").includes("text/csv") && body.includes("adrian.m") && body.includes("ES91 2100 0418 4502 0005 1332"), `HTTP ${csv.status()}`);
+    await page.goto(`${BASE}/admin`);
+    await page.getByText("mandates.exported").first().waitFor();
+    check("y esa descarga queda en la auditoría", true);
+    await ctx.close();
+  }
+  {
+    const { ctx, page } = await session("member");
+    await page.goto(`${BASE}/pagos`);
+    await page.locator("[data-payments]").waitFor();
+    check("cobrado el pedido, el Amado ya no lo debe", (await page.locator('li[data-payable="plan"]', { hasText: "Susurro de mirra" }).count()) === 0);
+    check("y tiene su factura para verla e imprimirla", (await page.locator("li[data-my-invoice]").count()) === 1 && (await page.locator(`a[href="${invoiceHref}"]`).count()) === 1);
+    const own = await page.goto(`${BASE}${invoiceHref}`);
+    check("el Amado abre su propia factura", own?.status() === 200 && (await page.locator('[data-invoice="issued"]').count()) === 1);
+    await page.goto(`${BASE}/planes`);
+    check("el pedido pasa a cobrado, a la espera de la entrega", (await page.locator('li[data-order="paid"]', { hasText: "Susurro de mirra" }).count()) === 1);
+    await ctx.close();
+  }
+  {
+    const { ctx, page } = await session("professional");
+    await page.goto(`${BASE}/pagos`);
+    await page.locator("[data-payments]").waitFor();
+    check("la Amante tiene su propia página de pagos, con su contrato de Amante por aceptar", (await page.getByRole("button", { name: "Aceptar el contrato" }).count()) === 1);
+    await page.goto(`${BASE}/contrato`);
+    check("su contrato es el de Amante", (await page.getByText(/Amante · versión/).count()) === 1 && (await page.locator('[data-contract="pending"]').count()) === 1);
+    await ctx.close();
+  }
+}
+
 // ── Administración ───────────────────────────────────────────
 {
   const { ctx, page } = await session("admin");

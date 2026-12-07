@@ -39,6 +39,23 @@ export const env = {
   evolutionApiKey: opt("EVOLUTION_API_KEY"),
   vidiqIntegrationUrl: opt("VIDIQ_INTEGRATION_URL"),
 
+  // Facturación: los datos del emisor no van en el código (el repositorio es público).
+  billingIssuerName: opt("BILLING_ISSUER_NAME"),
+  billingIssuerNif: opt("BILLING_ISSUER_NIF"),
+  billingIssuerAddress: opt("BILLING_ISSUER_ADDRESS"),
+  billingIssuerRegistry: opt("BILLING_ISSUER_REGISTRY"),
+  billingIssuerEmail: opt("BILLING_ISSUER_EMAIL"),
+  billingIssuerRepresentative: opt("BILLING_ISSUER_REPRESENTATIVE"),
+  billingIssuerIban: opt("BILLING_ISSUER_IBAN"),
+  // Identificador de acreedor SEPA: lo asigna el banco al contratar la emisión de adeudos.
+  sepaCreditorId: opt("SEPA_CREDITOR_ID"),
+  // TPV virtual (Redsys) del banco: con él se cobra con Bizum y con tarjeta. Sin estas tres claves no se ofrece.
+  redsysMerchantCode: opt("REDSYS_MERCHANT_CODE"),
+  redsysTerminal: opt("REDSYS_TERMINAL") ?? "1",
+  redsysSecretKey: opt("REDSYS_SECRET_KEY"),
+  redsysEnv: opt("REDSYS_ENV") === "live" ? "live" : "test",
+  redsysBizum: opt("REDSYS_BIZUM") === "true",
+
   metaAppId: opt("META_APP_ID"),
   tiktokClientKey: opt("TIKTOK_CLIENT_KEY"),
   pinterestAppId: opt("PINTEREST_APP_ID"),

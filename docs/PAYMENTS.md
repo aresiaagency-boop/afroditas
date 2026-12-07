@@ -1,8 +1,9 @@
 # Cobros · estado y decisión pendiente
 
-**Hoy (2026-12-06):** los paquetes y sus precios están en la app (`/membresias`), pero el cobro automático
-no está conectado. Quien quiere un paquete lo pide; la casa confirma el pago por su cuenta y lo activa 30 días
-desde `/admin`. El dinero no pasa por la app.
+**Hoy (2026-12-07):** se cobra por **transferencia bancaria con referencia única**, y Dirección casa los cobros con
+el extracto del banco o a mano. Tarjeta y Bizum (TPV virtual de Redsys) y la domiciliación SEPA están construidos
+pero **apagados** hasta que el banco dé las claves y el identificador de acreedor. No hay ningún cargo automático.
+El detalle, las variables y lo que hay que pedir al banco: `docs/FACTURACION_Y_COBROS.md`.
 
 ## Paquetes
 
@@ -72,17 +73,19 @@ Preguntas que hay que hacerles, por escrito:
 4. Comisión, cuota de alta, reserva retenida (porcentaje y meses) y coste por devolución.
 5. Requisitos de la web: textos legales, verificación de edad, política de contenidos, registros que piden.
 
-Mientras tanto, lo que sí llega directo a CaixaBank sin intermediarios: **transferencia bancaria** con el alias
-del Amado como concepto, y activación manual. Es lo que hay montado.
+Mientras tanto, lo que sí llega directo a la cuenta de la sociedad sin intermediarios: **transferencia bancaria**
+con la referencia que da la app en `/pagos`, y conciliación por extracto. Es lo que hay montado. El TPV virtual del
+propio banco (tarjeta y Bizum) es la primera opción a pedir, con su aceptación por escrito para esta actividad.
 
 ## Cómo se enchufa cuando haya procesador
 
 Todo el estado vive en `memberships` (migración `0006`). Un procesador solo tiene que hacer dos cosas:
 
-1. **Enlace de pago** por paquete y cuenta: en `/membresias`, el botón «Pedir» pasa a llevar al formulario del procesador.
-2. **Aviso firmado** a una ruta nueva (`/api/billing/<procesador>`), verificado como los de n8n (`src/lib/security/hmac.ts`),
-   que llame a `setMembership(userId, plan, días, "<procesador>", referencia)` en cada cobro y a `cancelMembership(userId)`
-   en baja o impago. Con eso El Portal Rojo y el cupo de llamas se actualizan solos.
+1. **Ida al pago:** una ruta que firme la petición con el importe del cobro guardado en `payments` (como
+   `/api/payments/redsys/start`).
+2. **Aviso firmado** a una ruta propia (como `/api/payments/redsys/notify`) que compruebe la firma y el importe y llame a
+   `settlePayment(código, "tpv", …)`. Esa función activa el paquete o confirma el pedido una sola vez, y después
+   `afterSettled()` avisa y prepara el borrador de la factura. Con eso El Portal Rojo y el cupo de llamas se actualizan solos.
 
 Las claves del procesador irán en Vercel, nunca en el repositorio.
 
@@ -97,14 +100,15 @@ persona: los textos pasan `inPersonError()` y las tablas no tienen lugar, hora n
 | Publica | Amante, en Tus Finanzas | Elige un tipo del catálogo y pone su precio (5 € a 5.000 €, sin IVA) |
 | Pide | Amado con match | Queda congelado el precio, el 20 % de la casa y el IVA |
 | Acepta | Amante | — |
-| Cobra | Dirección, a mano | Confirma el cobro con su referencia en `/admin/finanzas`. **No hay cobro automático** |
+| Paga | Amado, en `/pagos` | Transferencia con su referencia. Dirección la casa con el extracto o la confirma a mano (`/admin/facturacion` o `/admin/finanzas`) |
 | Entrega | Amante | Por el chat o por Reservado |
 | Confirma | Amado | O pasan 7 días sin respuesta |
 | Liquida | Sistema | 80 % para ella, 20 % para la casa; huella SHA-256 y sello; 14 días de espera |
 | Paga | Dirección, a mano | Marca la liquidación como pagada con su referencia |
 
-El precio lo pone ella y es **más IVA**. El reparto se hace sobre el precio sin IVA. Quién factura a quién (ella al
-Amado, o la casa al Amado y ella a la casa) y qué IVA aplica **está sin decidir: es cosa de la gestoría**.
+El precio lo pone ella y es **más IVA**. El reparto se hace sobre el precio sin IVA. Al cobrarse, la app prepara el
+borrador de una factura de la casa al Amado por el total; emitirla es decisión de Dirección. Quién debe facturar a
+quién (ella al Amado, o la casa al Amado y ella a la casa) y qué IVA aplica **sigue siendo cosa de la gestoría**.
 
 Para cualquier procesador, esto es una plataforma de contenido para adultos hecha por creadoras: aplican las reglas
 de las marcas de tarjeta (consentimiento y edad de quien aparece, revisión y retirada). Sigue sin conectarse ninguno.
