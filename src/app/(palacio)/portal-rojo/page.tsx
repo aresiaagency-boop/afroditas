@@ -415,7 +415,7 @@ export default async function PalacePage({ searchParams }: { searchParams: Promi
                   {convention ? (
                     <div className="grid gap-3" data-convention="signed">
                       <p className="flex flex-wrap items-center gap-2">
-                        <span className="ld-chip" data-tone={convention.check.intact ? "ok" : "live"}>
+                        <span className="ld-chip !whitespace-normal" data-tone={convention.check.intact ? "ok" : "live"}>
                           {convention.check.intact ? "Comprobado: el texto coincide con su huella" : "Atención: el registro no coincide con su huella"}
                         </span>
                       </p>
@@ -529,7 +529,7 @@ export default async function PalacePage({ searchParams }: { searchParams: Promi
                             {m.persona && <>{m.persona} · </>}de {m.proName} · <span className="data">{clock(m.durationS)}</span>
                           </p>
                           <p className="mt-2 flex flex-wrap items-center gap-2 text-sm">
-                            <span className="ld-chip" data-tone="warn">
+                            <span className="ld-chip !whitespace-normal" data-tone="warn">
                               Se cierra el {day.format(new Date(m.expiresAt))}
                             </span>
                             {m.gifted && (

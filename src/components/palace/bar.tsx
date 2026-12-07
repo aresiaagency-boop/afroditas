@@ -8,7 +8,7 @@ import { isSimulation } from "@/lib/env";
 export function PalaceBar() {
   return (
     <header className="pal-bar">
-      <div className="ld-topbar-in mx-auto max-w-6xl">
+      <div className="ld-topbar-in mx-auto max-w-3xl">
         <Link href="/portal-rojo" className="inline-flex min-h-[var(--ctl)] min-w-0 items-center gap-2.5" aria-label="El Portal Rojo, inicio del palacio">
           <IshtarStar size={30} className="flex-none" />
           <span className="display text-lg leading-none">

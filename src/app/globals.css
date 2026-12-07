@@ -1906,6 +1906,30 @@ dialog.ld-modal::backdrop {
 .palacio .ld-fold-value {
   color: var(--gold-hi);
 }
+/* Un pliegue dentro de otro: aire bajo el rótulo del padre para que dos rótulos seguidos no queden pegados al dedo. */
+.palacio .ld-fold-body {
+  padding-top: 0.6rem;
+}
+/* En pantallas muy estrechas los pliegues de dentro ceden margen: el contenido necesita ese ancho. */
+@media (max-width: 26rem) {
+  .palacio .ld-fold .ld-fold > summary {
+    gap: 0.6rem;
+    padding-inline: 0.8rem;
+  }
+  .palacio .ld-fold .ld-fold .ld-fold-body {
+    padding-inline: 0.8rem;
+  }
+  .palacio .ld-fold > .ld-fold-body {
+    padding-inline: 0.7rem;
+  }
+}
+.palacio .ld-fold-title {
+  overflow-wrap: anywhere;
+}
+/* La cabecera del palacio es fija: al saltar al contenido, que no lo tape. */
+.palacio #contenido {
+  scroll-margin-top: calc(var(--header-h) + 0.75rem);
+}
 /* Cabecera del palacio: la misma geometría que la de la app, vestida de oro. */
 .pal-bar {
   position: sticky;

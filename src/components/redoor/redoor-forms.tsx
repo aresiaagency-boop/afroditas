@@ -122,7 +122,7 @@ export function ProposeForm({ partners }: { partners: ProposePartner[] }) {
             <label key={l.level} className="ld-xp flex min-h-12 cursor-pointer flex-col items-center justify-center px-1 py-2 text-center" data-on={level === l.level}>
               <input type="radio" name="intensity" value={l.level} className="sr-only" checked={level === l.level} onChange={() => setLevel(l.level)} />
               <span className="data text-lg leading-none">{l.level}</span>
-              <span className="mt-1 text-[0.7rem] leading-tight sm:text-xs">{l.name}</span>
+              <span className="mt-1 text-[0.7rem] leading-tight [overflow-wrap:anywhere] max-[26rem]:text-[0.56rem] sm:text-xs">{l.name}</span>
             </label>
           ))}
         </div>
@@ -191,7 +191,7 @@ export function DecideForm({ proposalId, practices }: { proposalId: string; prac
         id={`rd-safe-${proposalId}`}
         name="safeWord"
         label="Palabra de seguridad"
-        placeholder="Por ejemplo: granada"
+        placeholder="granada"
         hint="Una palabra que no saldría sola en el juego. La diga quien la diga, todo se detiene en el acto."
         maxLength={30}
         autoComplete="off"
