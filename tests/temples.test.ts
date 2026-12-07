@@ -132,6 +132,27 @@ describe("lo que NO se construye, fijado", () => {
   });
 });
 
+describe("todo texto de la casa pasa el filtro de seguridad", () => {
+  it("las pantallas, los componentes y las reglas de Templos", () => {
+    const mine = sources().filter(([file]) => /(^|\/)(templos|temples|direccion|direction)(\/|$)/.test(file) || file === "app/temple-actions.ts");
+    expect(mine.length).toBeGreaterThanOrEqual(14);
+    for (const [file, text] of mine) expect(screenText(text), file).toEqual({ allowed: true });
+    for (const [, text] of NETWORK_BY_PLAN) expect(screenText(text)).toEqual({ allowed: true });
+    for (const label of Object.values(EVENT_RANK_LABEL)) expect(screenText(label)).toEqual({ allowed: true });
+    for (const plan of Object.values(PLANS)) expect(screenText(plan.includes.join(" "))).toEqual({ allowed: true });
+  });
+
+  it("los Templos y eventos de la demostración, y ninguno lleva precio", async () => {
+    const temples = await listAllTemples();
+    expect(temples).toHaveLength(5);
+    for (const t of temples) {
+      const text = [t.name, t.city, t.zone, t.description, t.hours, t.houseRules, ...t.spaces, ...t.events.flatMap((e) => [e.title, e.description])].join(" ");
+      expect(screenText(text), t.slug).toEqual({ allowed: true });
+      expect(text, t.slug).not.toMatch(/€|\beuros?\b|\bprecio\b|\btarifa\b|\bentrada:\s*\d/i);
+    }
+  });
+});
+
 describe("la red: quién la ve", () => {
   it("permisos por rol", () => {
     expect(can("member", "temple.view") && can("professional", "temple.view") && can("admin", "temple.view")).toBe(true);

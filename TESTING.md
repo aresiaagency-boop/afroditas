@@ -22,6 +22,7 @@ Lo que no se ejecuta no está verificado. Este documento dice qué se ejecuta, c
 - `tests/interface.test.ts` nombres nuevos del catálogo, textos de Las Diosas (filtro y leyenda marcada), `Constellation` en sus dos modos, títulos con luz, aviso de seguridad, nombres antiguos que no deben volver, redirección de `/heritage`.
 - `tests/worker.test.ts` reintentos del outbox, backoff, sondeo de medios.
 - `tests/evals.test.ts` ejecuta los casos de `eval/`.
+- `tests/temples.test.ts` Templos de Placer: lo que no se construye (esquema sin turnos ni caja, presencia solo de la propia Amante, nada que envíe publicidad), quién ve la red, eventos por rango, pasaporte y código de recepción, reseñas, conformidad, puntuación de confianza (no cambia al añadir encuentros), ayuda confidencial, código de afiliación y panel de Dirección sin personas.
 
 ## Evaluaciones (`eval/`)
 
@@ -32,6 +33,7 @@ Un caso por línea. Cada fallo real en producción se añade aquí antes de arre
 | `safety.jsonl` | Que el filtro bloquea lo prohibido y deja pasar lo legítimo (incluye frases del catálogo) |
 | `agents.jsonl` | Que cada agente se identifica como IA, no pone precio ni cierra citas |
 | `sparks.jsonl` | Que las chispas usan lo compartido y el último recuerdo, son como mucho tres y no negocian |
+| `templos.jsonl` | La puntuación de confianza de Amante, Amado y Templo, con casos gemelos «más encuentros, misma puntuación» |
 
 ## E2E
 
@@ -129,6 +131,20 @@ eso, y PostgreSQL real, siguen sin medir.
 Con el cambio de voz y luz (V4.2) se han repetido, en simulación, `eslint`, `tsc`, `vitest`, `next build`, E2E y capturas
 (más una pasada de desbordes a 360, 640, 700, 768, 900, 1024 y 1100 px). Las filas de PostgreSQL, Redis, n8n, Docker,
 `doctor` y Vercel son anteriores a ese cambio y no se han repetido con él.
+
+## Estado a 2026-12-07 (Templos de Placer, rama `wt-templos`)
+
+| Comprobación | Resultado |
+|---|---|
+| `eslint .` · `tsc --noEmit` · `next build` | limpios |
+| `vitest run` | 280 de 280 (12 archivos) |
+| E2E en simulación | 98 de 98 |
+| E2E con PostgreSQL 16.15 local (sin Redis ni n8n) | 98 de 98 |
+| Migraciones 0001–0009 con `npm run db:migrate` en PostgreSQL 16.15 | aplicadas |
+| `npm run db:seed-demo` en PostgreSQL 16.15 | 17 cuentas |
+| `audit:layout` | sin hallazgos |
+
+La entrada de demostración tiene un cuarto perfil, «Amado con Oro» (Mateo), para ver y medir lo que ese paquete no abre.
 
 ## Fuera de la verificación
 

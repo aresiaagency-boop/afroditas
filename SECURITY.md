@@ -75,6 +75,18 @@ política de privacidad y canal de denuncias redactados para ese marco.
 
 Por privado a la administración del proyecto. No abras un issue público con detalles explotables.
 
+## Templos de Placer: espacios afiliados
+
+- **Qué es y qué no.** Un Templo es un local afiliado que pone el sitio, la hostelería y la seguridad. No dirige a nadie. No existen, ni en el esquema ni en el código, turnos, asignaciones, cuenta de servicios, caja, cuotas o multas, ni ninguna columna que una un encuentro con un Templo. Lo comprueba `tests/temples.test.ts` («lo que NO se construye, fijado»).
+- **Presencia.** «Estoy en…» lo anuncia y lo quita la propia Amante (`announcePresence`, `removePresence`): son las dos únicas escrituras de `temple_presence` en la app, y la acción las llama con la cuenta de la sesión. Ni administración ni el Templo tienen permiso (`temple.presence` es solo de `professional`). Como mucho 60 días y sin solaparse.
+- **Quién ve la red.** Amantes, administración y Amados con paquete vigente de rango Ultra o superior. A los demás, los repositorios les devuelven una lista vacía y la ficha no existe. Solo salen Templos afiliados y, en la presencia, Amantes con edad verificada, activas y sin bloqueo con quien mira.
+- **Código de afiliación.** Texto canónico (`buildAffiliation`) con ocho cláusulas; al afiliar se guardan versión, quién lo aceptó, cuándo y su huella SHA-256 junto al Templo. La ficha recalcula la huella. Es constancia de lo aceptado, no prueba de que se cumpla. Afiliar es un acto humano de Dirección, que declara haber comprobado titular y licencia fuera de la app.
+- **Código de recepción.** Se guarda en claro para que Dirección pueda dictarlo; solo sale en `/admin/templos`. Un código fijo se puede pasar de boca en boca: por eso hay un sello por Templo y día, ocho intentos cada diez minutos por cuenta y un botón para cambiarlo.
+- **Ayuda confidencial.** Solo la escribe una Amante y solo la lee administración. A ella no se le devuelve historial ni se le crea aviso. El texto **no se rechaza** con el filtro de seguridad (quien pide ayuda usa las palabras que el filtro corta): lo que el filtro detecta marca la petición como urgente. El evento hacia n8n no lleva ni la cuenta ni el texto. Una petición sin atender no cambia nada a la vista; solo las atendidas restan puntos al Templo. Pendiente: no hay todavía forma de que moderación le conteste dentro de la app.
+- **Conformidad y puntuación.** Cada parte de un encuentro de la Memoria confirma una vez; nadie lee la respuesta del otro. La puntuación de confianza se calcula al leer con proporciones (`src/lib/temples/trust.ts`): ninguna entrada es una cuenta de encuentros. La media de reseñas de un Templo y la conformidad de una ciudad no se enseñan con menos de tres respuestas.
+- **Dirección.** `/admin/direccion` solo recibe agregados (`getDirection`): por semana, paquete, ciudad o Templo. Ninguna fila por persona.
+- **Pendiente de abogado.** Admitir locales cambia la naturaleza de la plataforma (art. 187 CP; la tercería locativa se ha propuesto dos veces). No se afilia ningún Templo real sin revisión penal y laboral.
+
 ## El Portal Rojo: prácticas de alta intensidad y acuerdo firmado
 
 - **Acceso.** Consentimiento propio (`consents.kind = 'redoor'`), aparte del de las 33 experiencias: son datos de la vida sexual (RGPD, art. 9). Un Amado necesita además ULTRAVIP (`users.ultravip_until`, lo concede administración); una Amante, edad verificada. Salir de El Portal Rojo retira el consentimiento, borra las elecciones y cierra las propuestas abiertas.

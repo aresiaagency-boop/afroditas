@@ -3,7 +3,7 @@ import { EXPERIENCES } from "../experiences/catalog.ts";
 import { getRedside } from "../redside/catalog.ts";
 import { buildAgreement, sha256Hex, signatureFor } from "../security/agreement.ts";
 import { commissionProof, commissionSeal } from "../billing/commissions.ts";
-import { AFFILIATION_VERSION, affiliationHash, madridToday } from "../temples/network.ts";
+import { AFFILIATION_VERSION, affiliationHash, madridLocalToIso, madridToday } from "../temples/network.ts";
 import { sessionSecret } from "../env.ts";
 import type { Db } from "./index";
 
@@ -495,16 +495,17 @@ export async function seedSimulation(db: Db): Promise<void> {
   }
 
   // Eventos de distintos rangos: 2 abierto desde Ultra, 3 privado desde Macho Alfa, 4 velada de El Portal Rojo.
-  const events: Array<[string, string, string, number, number]> = [
-    [T.madrid.id, "Noche de jazz y cava", "Trío en directo junto a la barra. Guardarropa abierto desde las 20:00.", 24 * 3, 2],
-    [T.madrid.id, "Cata a puerta cerrada", "Seis vinos y un sumiller en la bodega. Aforo corto.", 24 * 8, 3],
-    [T.madrid.id, "Velada de máscaras", "La casa entera a media luz, con máscara en la puerta y cena fría.", 24 * 14, 4],
-    [T.barcelona.id, "Vermut de domingo en la terraza", "Vermut, música tranquila y la terraza abierta hasta que caiga el sol.", 24 * 5, 2],
-    [T.barcelona.id, "Circuito de vapor a medianoche", "El baño de vapor y la coctelería, solo para la lista de la noche.", 24 * 10, 3],
-    [T.valencia.id, "Noche de arroces y música", "Cena en el patio y sesión de vinilos después.", 24 * 6, 2],
+  const events: Array<[string, string, string, number, string, number]> = [
+    [T.madrid.id, "Noche de jazz y cava", "Trío en directo junto a la barra. Guardarropa abierto desde las 20:00.", 3, "21:30", 2],
+    [T.madrid.id, "Cata a puerta cerrada", "Seis vinos y un sumiller en la bodega. Aforo corto.", 8, "20:00", 3],
+    [T.madrid.id, "Velada de máscaras", "La casa entera a media luz, con máscara en la puerta y cena fría.", 14, "22:00", 4],
+    [T.barcelona.id, "Vermut de domingo en la terraza", "Vermut, música tranquila y la terraza abierta hasta que caiga el sol.", 5, "13:00", 2],
+    [T.barcelona.id, "Circuito de vapor a medianoche", "El baño de vapor y la coctelería, solo para la lista de la noche.", 10, "23:30", 3],
+    [T.valencia.id, "Noche de arroces y música", "Cena en el patio y sesión de vinilos después.", 6, "21:00", 2],
   ];
-  for (const [templeId, title, description, inHours, minRank] of events) {
-    await ins(`INSERT INTO temple_events (temple_id, title, description, starts_at, min_rank) VALUES ($1,$2,$3,$4,$5)`, [templeId, title, description, ahead(inHours), minRank]);
+  for (const [templeId, title, description, inDays, hour, minRank] of events) {
+    // La hora es la de España, esté donde esté el servidor.
+    await ins(`INSERT INTO temple_events (temple_id, title, description, starts_at, min_rank) VALUES ($1,$2,$3,$4,$5)`, [templeId, title, description, madridLocalToIso(`${dayAt(inDays)}T${hour}`), minRank]);
   }
 
   // Darío (Ultra): match con Ishtar Rouge (Valencia) y con Cleo Ámbar (Bilbao), con sus conversaciones y recuerdos.

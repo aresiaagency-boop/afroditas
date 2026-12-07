@@ -172,6 +172,23 @@ late = experiencia que aún no has elegido (decisión de la dueña, 2026-12-05).
 no hay coincidencias ni nada que lata. El estado no depende solo del color: forma (relleno, contorno, apagada)
 y texto oculto para lectores de pantalla.
 
+## Gráficas (`src/components/direction/charts.tsx`, clases `dv-*`)
+
+Solo en el panel de Dirección y en los desgloses de la puntuación de confianza. SVG y HTML propios, sin librería.
+
+| Pieza | Regla |
+|---|---|
+| Color | Una sola serie por gráfica y un solo color: `--dv-series: #A77BF0`, un paso más oscuro del lila de la casa. Pasa el validador de paleta (banda de luminosidad, croma y contraste ≥ 3:1) sobre `#100710`, `#181018` y `#24102F`. No se usa rosa (acción), ni rojo Ferrari (coincidencia), ni verde (seguridad) |
+| Texto | Cifras, rótulos y ejes llevan tinta de texto (`--ink`, `--ink-soft`), nunca el color de la serie |
+| Evolución | `WeekChart`: línea de 2 px, lavado al 10 % debajo, punto final de 8 px con anillo del color del fondo, retícula y eje de un pelo y sin guiones. Una gráfica por medida (múltiplos pequeños), cada una con su escala: nunca dos ejes |
+| Barras | `BarRows`: 16 px de grosor, extremo redondeado (4 px) y arranque recto en la línea base; la cifra va siempre escrita. Con `meter`, cada fila es una proporción sobre 100 con pista del mismo color, más clara |
+| Cifra suelta | `.dv-value`: la misma letra que el texto, sin cifras tabulares. Las tabulares, solo en tablas |
+| Al pasar o enfocar | La línea lleva una guía vertical que se pega a la semana más cercana y una ayuda con la cifra; con teclado, flechas izquierda y derecha. La ayuda añade detalle, nunca es la única forma de leer un dato |
+| Tabla | Cada gráfica tiene «Ver como tabla» con los mismos números |
+| `forced-colors` | Serie y ejes pasan a `CanvasText`; la pista, a contorno |
+
+Para añadir una serie o un color: `DESIGN_SYSTEM.md` primero, y el color pasa antes por el validador de paleta.
+
 ## Movimiento
 
 - Plasma del borde: gira despacio (7–11 s). Latido: 1,5 s, escalonado 70 ms por gema. Respiración: 3,2 s.

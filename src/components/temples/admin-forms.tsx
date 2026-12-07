@@ -33,7 +33,7 @@ export function TempleForm({ temple }: { temple?: TempleFormValues }) {
       <PlasmaInput id={`tf-name-${k}`} name="name" label="Nombre" defaultValue={temple?.name} maxLength={80} required />
       <PlasmaInput id={`tf-city-${k}`} name="city" label="Ciudad" defaultValue={temple?.city} maxLength={60} required />
       <PlasmaInput id={`tf-zone-${k}`} name="zone" label="Zona" defaultValue={temple?.zone} maxLength={80} />
-      <PlasmaInput id={`tf-hours-${k}`} name="hours" label="Horario" defaultValue={temple?.hours} maxLength={200} placeholder="De jueves a domingo, de 19:00 a 03:00" />
+      <PlasmaInput id={`tf-hours-${k}`} name="hours" label="Horario" defaultValue={temple?.hours} maxLength={200} placeholder="De 19:00 a 03:00" />
       <PlasmaInput id={`tf-spaces-${k}`} name="spaces" label="Espacios, separados por comas" defaultValue={temple?.spaces.join(", ")} maxLength={400} className="sm:col-span-2" placeholder="Barra, Spa, Guardarropa" />
       <PlasmaTextarea id={`tf-desc-${k}`} name="description" label="Descripción del local" defaultValue={temple?.description} maxLength={1200} rows={3} className="sm:col-span-2" />
       <PlasmaTextarea id={`tf-rules-${k}`} name="houseRules" label="Normas de la casa" defaultValue={temple?.houseRules} maxLength={1200} rows={3} className="sm:col-span-2" />
@@ -58,11 +58,8 @@ export function TempleForm({ temple }: { temple?: TempleFormValues }) {
 
 /** Afiliar: Dirección declara que el responsable ha aceptado el código y que ha comprobado titular y licencia. */
 export function AffiliateForm({ templeId, again }: { templeId: string; again: boolean }) {
+  // Al afiliar, la página se vuelve a pintar y este formulario deja su sitio a la huella guardada: no hace falta aviso.
   const [state, action, pending] = useActionState<ActionResult | null, FormData>(affiliateTempleAction.bind(null, templeId), null);
-  const notify = useNotify();
-  useEffect(() => {
-    if (state?.ok) notify({ title: "Templo afiliado", body: "Su código aceptado queda guardado con su huella." });
-  }, [state, notify]);
   return (
     <form action={action} className="grid gap-3">
       <label className="ld-check text-sm">

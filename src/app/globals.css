@@ -1786,6 +1786,12 @@ dialog.ld-modal::backdrop {
     color: var(--ink-soft);
   }
   @media (forced-colors: active) {
+    .dv {
+      --dv-series: CanvasText;
+      --dv-grid: GrayText;
+      --dv-axis: CanvasText;
+      --dv-surface: Canvas;
+    }
     .dv-fill,
     .dv-bar {
       background: CanvasText;

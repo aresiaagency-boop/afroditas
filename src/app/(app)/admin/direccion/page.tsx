@@ -149,7 +149,7 @@ export default async function DirectionPage() {
 
         <Fold tone="pink" title="Red de Templos" hint="Afiliados, sellos y presencias" value={d.network.affiliated}>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Tile label="Templos afiliados" value={String(d.network.affiliated)} detail={`${d.network.pending} pendientes · ${d.network.suspended} suspendidos`} />
+            <Tile label="Templos afiliados" value={String(d.network.affiliated)} detail={`${d.network.pending === 1 ? "1 pendiente" : `${d.network.pending} pendientes`} · ${d.network.suspended === 1 ? "1 suspendido" : `${d.network.suspended} suspendidos`}`} />
             <Tile label="Sellos de pasaporte" value={String(d.network.stamps)} detail={`${d.network.stamps30} en los últimos 30 días`} />
             <Tile label="Presencias anunciadas" value={String(d.network.livePresences)} detail="De hoy en adelante, en Templos afiliados." />
             <Tile label="Eventos próximos" value={String(d.network.upcomingEvents)} detail={d.network.openHelp ? `${d.network.openHelp} ${d.network.openHelp === 1 ? "petición de ayuda sin atender" : "peticiones de ayuda sin atender"}` : "Ninguna petición de ayuda sin atender."} />

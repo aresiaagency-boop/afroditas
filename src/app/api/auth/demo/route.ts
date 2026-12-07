@@ -8,7 +8,7 @@ const TARGETS = {
   admin: { id: DEMO.admin, to: "/admin" },
   professional: { id: DEMO.pro, to: "/studio" },
   member: { id: DEMO.member, to: "/feed" },
-  // Mateo, Amado con paquete Oro: no sale en la pantalla de entrada; lo usan las pruebas para ver lo que NO abre ese paquete.
+  // Mateo, Amado con paquete Oro: para ver lo que ese paquete NO abre (la red de Templos, cerrada).
   "member-oro": { id: uid(52), to: "/feed" },
 } as const;
 

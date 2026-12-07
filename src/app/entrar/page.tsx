@@ -15,9 +15,10 @@ const ERRORS: Record<string, string> = {
 };
 
 const DEMO_ROLES = [
-  { role: "member", title: "Amado", who: "Adrián", text: "Sus 33 experiencias, llamas, match, mensajes y colecciones." },
+  { role: "member", title: "Amado", who: "Adrián", text: "Sus 33 experiencias, llamas, match, mensajes, colecciones y la red de Templos." },
   { role: "professional", title: "Amante", who: "Valeria Noir", text: "Panel de control de Diosas, sus 33 experiencias, llamas, reservado y agentes de IA." },
-  { role: "admin", title: "Administración", who: "AFRODITAS", text: "Moderación, usuarios, auditoría e integraciones." },
+  { role: "admin", title: "Administración", who: "AFRODITAS", text: "Moderación, usuarios, auditoría, Templos y panel de dirección." },
+  { role: "member-oro", title: "Amado con Oro", who: "Mateo", text: "Lo que ve quien tiene el paquete Oro: la red de Templos, cerrada." },
 ] as const;
 
 export default async function EntrarPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {

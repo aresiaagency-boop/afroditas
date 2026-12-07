@@ -85,7 +85,7 @@ export default async function AdminTemplesPage() {
             </ul>
           )}
           <p className="mt-4 max-w-[66ch] text-xs text-[var(--ink-faint)]">
-            No avises al Templo ni a la cuenta señalada. Con indicios de trata o de personas retenidas: conserva las pruebas, sigue el protocolo de
+            No avises al Templo ni a la cuenta señalada. Con indicios de trata o de que alguien no puede irse: conserva las pruebas, sigue el protocolo de
             SECURITY.md y llama a la Policía Nacional, {POLICE_LINE.phone} ({POLICE_LINE.email}). «Atendida» resta puntos al Templo ligado;
             «Descartar», no.
           </p>

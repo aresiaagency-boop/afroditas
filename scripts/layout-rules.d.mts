@@ -1,5 +1,5 @@
 // Tipos de `layout-rules.mjs` para el test que vigila `eval/layout.jsonl`.
-export type LayoutRole = "anon" | "member" | "professional" | "admin";
+export type LayoutRole = "anon" | "member" | "member-oro" | "professional" | "admin";
 export declare const ROLES: LayoutRole[];
 export declare const RULES: Record<string, string>;
 export declare const VIEWPORTS: Record<string, { width: number; height: number; touch: boolean; only?: string[] }>;
