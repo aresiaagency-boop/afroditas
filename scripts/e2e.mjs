@@ -623,6 +623,111 @@ for (const role of ["member", "admin", "professional"]) {
   await ctx.close();
 }
 
+// ── Tus Finanzas y planes de placer: ella ofrece, él pide, la casa cobra a mano y se queda el 20 % ──
+{
+  const { ctx, page } = await session("professional");
+  await page.goto(`${BASE}/studio/finanzas`);
+  // El Panel tiene esqueleto de carga: la redirección a la puerta llega en la misma respuesta, un instante después.
+  await page.waitForURL(/\/studio\/finanzas\/entrada$/, { timeout: 10000 }).catch(() => {});
+  check("sin pase, Tus Finanzas lleva a su puerta", page.url().endsWith("/studio/finanzas/entrada") && (await page.locator("[data-finance-key]").count()) === 1 && (await page.locator("[data-finance]").count()) === 0, page.url());
+  await page.locator("[data-finance-key]").click();
+  await page.waitForURL(/\/studio\/finanzas$/);
+  await page.locator("[data-finance]").waitFor();
+  check("Tus Finanzas enseña en vivo lo ganado, lo pagable, lo que espera y lo cobrado", (await page.locator("[data-live-clock]").count()) === 1 && (await page.getByText("Lista para cobrar").count()) > 0 && (await page.getByText("En espera").count()) > 0);
+  const fold = (title) => page.locator("details.ld-fold > summary").filter({ has: page.getByText(title, { exact: true }) });
+  await fold("Mis planes").click();
+  await fold("Publicar un plan nuevo").click();
+  const publish = page.locator("form").filter({ has: page.getByLabel("Tipo de plan") });
+  await publish.getByLabel("Tipo de plan").selectOption("audio-al-oido");
+  await publish.getByLabel("Tu título").fill("Cita en un hotel");
+  await publish.getByLabel("Precio en euros, sin IVA").fill("45");
+  await publish.getByRole("button", { name: "Publicar el plan" }).click();
+  await page.getByText(/solo contenido o un servicio a distancia/).waitFor();
+  check("un plan que habla de verse en persona no se publica", (await page.locator('[data-plan]', { hasText: "Cita en un hotel" }).count()) === 0);
+  await publish.getByLabel("Tu título").fill("Voz baja, para ti");
+  await publish.getByRole("button", { name: "Publicar el plan" }).click();
+  await page.locator('[data-plan="active"]', { hasText: "Voz baja, para ti" }).waitFor();
+  check("la Amante publica un plan del catálogo con su precio: 45 € más IVA, 36 € para ella", (await page.locator('[data-plan="active"]', { hasText: "Voz baja, para ti" }).innerText()).replace(/\s+/g, " ").includes("para ti 36 €"));
+  // «Pedidos» viene abierto mientras haya alguno en curso.
+  const asked = page.locator('li[data-order="requested"]', { hasText: "Bruno" });
+  await asked.getByRole("button", { name: "Aceptar" }).click();
+  await page.locator('li[data-order="accepted"]', { hasText: "Bruno" }).waitFor();
+  check("la Amante acepta un pedido; sin cobro confirmado no puede entregarlo", (await page.locator('li[data-order="accepted"]', { hasText: "Bruno" }).getByRole("button", { name: "Marcar entregado" }).count()) === 0);
+  await fold("Gastos").click();
+  await page.getByLabel("En qué").fill("Micrófono de corbata");
+  await page.getByLabel("Importe en euros").fill("24,90");
+  await page.getByRole("button", { name: "Apuntar gasto" }).click();
+  await page.locator("[data-expense]", { hasText: "Micrófono de corbata" }).waitFor();
+  check("la Amante apunta un gasto y lo ve en su lista", true);
+  await fold("Guías: cómo hacer cada plan").click();
+  check("hay una guía desplegable por cada tipo de plan", (await page.locator("[data-guide]").count()) === 8);
+  await ctx.close();
+}
+{
+  const { ctx, page } = await session("admin");
+  await page.goto(`${BASE}/admin/finanzas`);
+  await page.locator("[data-admin-finance]").waitFor();
+  const dialog = (text) => page.once("dialog", (d) => d.accept(text));
+  const order = page.locator('li[data-order="accepted"]', { hasText: "@bruno.s" });
+  dialog("TRANSF-E2E-1");
+  await order.getByRole("button", { name: "Confirmar cobro" }).click();
+  await page.locator('li[data-order="paid"]', { hasText: "@bruno.s" }).waitFor();
+  check("dirección confirma el cobro de un pedido aceptado con su referencia", true);
+  const due = page.locator('li[data-settlement="payable"]').first();
+  const before = await page.locator('li[data-settlement="paid"]').count();
+  dialog("PAGO-E2E-1");
+  await due.getByRole("button", { name: "Marcar pagada" }).click();
+  await page.waitForFunction((n) => document.querySelectorAll('li[data-settlement="paid"]').length === n + 1, before);
+  check("dirección paga una liquidación comprobada y con el plazo cumplido", true);
+  check("dirección no tiene dónde publicar un plan en nombre de una Amante", (await page.getByRole("button", { name: /Publicar/ }).count()) === 0);
+  await page.goto(`${BASE}/studio/finanzas`);
+  await page.waitForURL((u) => !u.pathname.startsWith("/studio"), { timeout: 10000 }).catch(() => {});
+  check("administración no entra en Tus Finanzas de nadie", !page.url().includes("/studio/finanzas") && (await page.locator("[data-finance]").count()) === 0, page.url());
+  await ctx.close();
+}
+{
+  const { ctx, page } = await session("professional");
+  await ctx.request.post(`${BASE}/api/auth/finanzas`, { headers: { origin: BASE } });
+  await page.goto(`${BASE}/studio/finanzas`);
+  const paid = page.locator('li[data-order="paid"]', { hasText: "Bruno" });
+  page.once("dialog", (d) => d.accept());
+  await paid.getByRole("button", { name: "Marcar entregado" }).click();
+  await page.locator('li[data-order="delivered"]', { hasText: "Bruno" }).waitFor();
+  check("con el cobro confirmado, la Amante entrega", true);
+  await ctx.close();
+}
+{
+  const { ctx, page } = await session("member");
+  await page.goto(`${BASE}/planes`);
+  await page.locator("[data-plans]").waitFor();
+  check("el Amado ve los planes de la Amante con la que tiene match, con precio más IVA", (await page.locator("[data-offer]").count()) >= 1 && (await page.getByText("+ IVA").count()) >= 1);
+  check("los planes dicen que no son una cita", (await page.getByText("nunca es una cita").count()) === 1);
+  // Para entonces Adrián tiene match con dos Amantes: los planes de cada una van en su pliegue.
+  const isisFold = page.locator("details.ld-fold", { has: page.locator("summary", { hasText: "Isis Dorada" }) });
+  if (!(await isisFold.evaluate((d) => d.open))) await isisFold.locator("summary").click();
+  const offer = page.locator('[data-offer="guion-de-fantasia"]');
+  await offer.getByLabel(/Qué te gustaría/).fill("Nos vemos en tu casa");
+  await offer.getByRole("button", { name: /Pedir/ }).click();
+  await offer.getByText(/solo contenido o un servicio a distancia/).waitFor();
+  check("una nota que pide verse en persona no se envía", true);
+  await offer.getByLabel(/Qué te gustaría/).fill("Con velas y sin prisa");
+  await offer.getByRole("button", { name: /Pedir/ }).click();
+  await page.getByText("Pedido enviado").waitFor();
+  await page.locator('li[data-order="requested"]', { hasText: "Tu ritual, escrito" }).waitFor({ state: "attached" });
+  check("el Amado pide un plan y queda a la espera de ella", true);
+  await ctx.request.post(`${BASE}/api/auth/finanzas`, { headers: { origin: BASE } });
+  await page.goto(`${BASE}/studio/finanzas`);
+  await page.waitForURL((u) => !u.pathname.startsWith("/studio"), { timeout: 10000 }).catch(() => {});
+  check("un Amado no entra en Tus Finanzas ni recibe su pase", !page.url().includes("/studio/finanzas") && !(await ctx.cookies(BASE)).some((c) => c.name === "afr_finanzas"), page.url());
+  await ctx.close();
+}
+{
+  const { ctx, page } = await session("member-oro");
+  await page.goto(`${BASE}/planes`);
+  check("sin match no hay planes que pedir", (await page.locator("[data-plans-empty]").count()) === 1 && (await page.locator("[data-offer]").count()) === 0);
+  await ctx.close();
+}
+
 // ── Administración ───────────────────────────────────────────
 {
   const { ctx, page } = await session("admin");

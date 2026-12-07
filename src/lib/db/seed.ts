@@ -4,6 +4,7 @@ import { getRedside } from "../redside/catalog.ts";
 import { buildAgreement, sha256Hex, signatureFor } from "../security/agreement.ts";
 import { commissionProof, commissionSeal } from "../billing/commissions.ts";
 import { buildConvention, conventionSeal } from "../security/convention.ts";
+import { SETTLEMENT_HOLD_DAYS, settlementProof, settlementSeal, splitOrder } from "../finance/settlement.ts";
 import { AFFILIATION_VERSION, affiliationHash, madridLocalToIso, madridToday } from "../temples/network.ts";
 import { sessionSecret } from "../env.ts";
 import type { Db } from "./index";
@@ -36,6 +37,23 @@ export const DEMO_PALACE = {
   valeriaClosed: uid(7412), // «Ensayo ante el espejo»: sin abrir a nadie
   isisSolo: uid(7413), // «Hielo y fuego, primera toma»: abierta a Adrián
   leoPermit: uid(7421), // Leo pide la cámara a Valeria: sin responder
+} as const;
+
+/** Identificadores fijos de la demostración de finanzas (planes de placer). Importes y títulos inventados. */
+export const DEMO_FINANCE = {
+  valeriaCarta: uid(7501),
+  valeriaRol: uid(7502),
+  valeriaPieza: uid(7503), // en pausa
+  isisAudio: uid(7504),
+  isisGuion: uid(7505),
+  orderPayable: uid(7511), // Leo · carta de Valeria: confirmado hace 20 días, liquidación ya pagable
+  orderHold: uid(7512), // Leo · rol de Valeria: confirmado hace 5 días, en plazo de espera
+  orderPaid: uid(7513), // Leo · diario de Valeria: liquidación pagada
+  orderRequested: uid(7514), // Bruno pide la carta de Valeria: sin responder
+  orderAccepted: uid(7515), // Adrián pidió el audio de Isis: aceptado, falta el cobro
+  settlementPayable: uid(7521),
+  settlementHold: uid(7522),
+  settlementPaid: uid(7523),
 } as const;
 
 /** Identificadores fijos de la demostración de comisiones. */
@@ -595,4 +613,57 @@ export async function seedSimulation(db: Db): Promise<void> {
     await ins(`INSERT INTO red_media_grants (media_id, viewer_id, expires_at, created_at) VALUES ($1,$2,$3,$4)`, [DEMO_PALACE.isisSolo, DEMO.member, ahead(24 * 6), ago(20)]);
     await ins(`INSERT INTO red_camera_permits (id, member_id, pro_id, hours, created_at, member_consent_at) VALUES ($1,$2,$3,6,$4,$4)`, [DEMO_PALACE.leoPermit, uid(51), DEMO.pro, ago(3)]);
   }
+  /* ── Finanzas: planes de placer (solo a distancia), pedidos en varios estados, liquidaciones, gastos y objetivo ── */
+  const offer = (id: string, proId: string, kind: string, title: string, description: string, priceCents: number, status = "active") =>
+    ins(`INSERT INTO pleasure_plans (id, pro_id, kind, title, description, price_cents, status) VALUES ($1,$2,$3,$4,$5,$6,$7)`, [id, proId, kind, title, description, priceCents, status]);
+  await offer(DEMO_FINANCE.valeriaCarta, DEMO.pro, "carta-de-deseo", "La reina te escribe", "Una carta larga, con tu nombre y con lo que me cuentes que te enciende.", 6000);
+  await offer(DEMO_FINANCE.valeriaRol, DEMO.pro, "rol-por-mensajes", "Una tarde a mis órdenes, por escrito", "Una hora de rol por el chat: yo mando, tú respondes.", 12000);
+  await offer(DEMO_FINANCE.valeriaPieza, DEMO.pro, "pieza-a-medida", "Pieza con tu nombre", "Un personaje, un guion corto y tu nombre dicho por mí.", 18000, "paused");
+  await offer(DEMO_FINANCE.isisAudio, uid(11), "audio-al-oido", "Susurro de mirra", "Cinco minutos de voz, despacio, solo para ti.", 4500);
+  await offer(DEMO_FINANCE.isisGuion, uid(11), "guion-de-fantasia", "Tu ritual, escrito", "Un guion de juego a tu medida, paso a paso.", 9000);
+
+  type DemoOrder = { id: string; planId: string | null; proId: string; memberId: string; kind: string; title: string; note: string; baseCents: number; status: string; requestedH: number; acceptedH?: number; paidH?: number; deliveredH?: number; confirmedH?: number };
+  const order = async (o: DemoOrder) => {
+    const sp = splitOrder(o.baseCents);
+    const at = (h?: number) => (h == null ? null : ago(h));
+    await ins(
+      `INSERT INTO pleasure_orders (id, plan_id, pro_id, member_id, kind, title, note, base_cents, fee_bps, fee_cents, net_cents, vat_cents, status, requested_at, accepted_at, paid_at, paid_ref, delivered_at, confirmed_at, confirmed_by)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20)`,
+      [o.id, o.planId, o.proId, o.memberId, o.kind, o.title, o.note, sp.baseCents, sp.feeBps, sp.feeCents, sp.netCents, sp.vatCents, o.status, ago(o.requestedH), at(o.acceptedH), at(o.paidH), o.paidH == null ? null : "TRANSF-DEMO", at(o.deliveredH), at(o.confirmedH), o.confirmedH == null ? null : "member"],
+    );
+    return sp;
+  };
+  const d = 24;
+  const settle = async (id: string, o: DemoOrder, paidH?: number) => {
+    if (!secret || o.confirmedH == null) return;
+    const sp = splitOrder(o.baseCents);
+    const confirmedAt = ago(o.confirmedH);
+    const proof = settlementProof({ orderId: o.id, proId: o.proId, memberId: o.memberId, kind: o.kind, baseCents: sp.baseCents, feeBps: sp.feeBps, feeCents: sp.feeCents, netCents: sp.netCents, confirmedAt });
+    await ins(
+      `INSERT INTO pleasure_settlements (id, order_id, pro_id, member_id, kind, base_cents, fee_bps, fee_cents, net_cents, status, proof_sha256, seal, confirmed_at, payable_at, paid_at, paid_ref)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
+      [id, o.id, o.proId, o.memberId, o.kind, sp.baseCents, sp.feeBps, sp.feeCents, sp.netCents, paidH == null ? "verified" : "paid", proof, settlementSeal(secret, proof), confirmedAt,
+        new Date(Date.parse(confirmedAt) + SETTLEMENT_HOLD_DAYS * 86_400_000).toISOString(), paidH == null ? null : ago(paidH), paidH == null ? null : "PAGO-DEMO-01"],
+    );
+  };
+  const payable: DemoOrder = { id: DEMO_FINANCE.orderPayable, planId: DEMO_FINANCE.valeriaCarta, proId: DEMO.pro, memberId: uid(51), kind: "carta-de-deseo", title: "La reina te escribe", note: "Que empiece por la azotea.", baseCents: 6000, status: "confirmed", requestedH: 26 * d, acceptedH: 25 * d, paidH: 24 * d, deliveredH: 22 * d, confirmedH: 20 * d };
+  const hold: DemoOrder = { id: DEMO_FINANCE.orderHold, planId: DEMO_FINANCE.valeriaRol, proId: DEMO.pro, memberId: uid(51), kind: "rol-por-mensajes", title: "Una tarde a mis órdenes, por escrito", note: "", baseCents: 12000, status: "confirmed", requestedH: 9 * d, acceptedH: 8 * d, paidH: 7 * d, deliveredH: 6 * d, confirmedH: 5 * d };
+  const paid: DemoOrder = { id: DEMO_FINANCE.orderPaid, planId: null, proId: DEMO.pro, memberId: uid(51), kind: "diario-de-la-semana", title: "Siete noches", note: "", baseCents: 15000, status: "confirmed", requestedH: 50 * d, acceptedH: 49 * d, paidH: 48 * d, deliveredH: 41 * d, confirmedH: 40 * d };
+  // Sin clave de servidor no se puede sellar una liquidación: esos tres pedidos confirmados no se crean.
+  if (secret) {
+    for (const o of [payable, hold, paid]) await order(o);
+    await settle(DEMO_FINANCE.settlementPayable, payable);
+    await settle(DEMO_FINANCE.settlementHold, hold);
+    await settle(DEMO_FINANCE.settlementPaid, paid, 24 * d);
+  }
+  await order({ id: DEMO_FINANCE.orderRequested, planId: DEMO_FINANCE.valeriaCarta, proId: DEMO.pro, memberId: uid(56), kind: "carta-de-deseo", title: "La reina te escribe", note: "Me gustaría que hablara de una noche de tormenta.", baseCents: 6000, status: "requested", requestedH: 4 });
+  await order({ id: DEMO_FINANCE.orderAccepted, planId: DEMO_FINANCE.isisAudio, proId: uid(11), memberId: DEMO.member, kind: "audio-al-oido", title: "Susurro de mirra", note: "Con mi nombre al principio.", baseCents: 4500, status: "accepted", requestedH: 30, acceptedH: 20 });
+
+  const spentToday = madridToday();
+  const expense = (concept: string, category: string, cents: number, daysAgo: number) =>
+    ins(`INSERT INTO finance_expenses (pro_id, concept, category, amount_cents, spent_on) VALUES ($1,$2,$3,$4,($5::date - $6::int))`, [DEMO.pro, concept, category, cents, spentToday, daysAgo]);
+  await expense("Aro de luz", "equipo", 3990, 2);
+  await expense("Conjunto de encaje negro", "vestuario", 6500, 1);
+  await expense("Cuota Diosa Gestión", "plataforma", 19000, 0);
+  await ins(`INSERT INTO finance_goals (pro_id, monthly_goal_cents) VALUES ($1, 150000)`, [DEMO.pro]);
 }

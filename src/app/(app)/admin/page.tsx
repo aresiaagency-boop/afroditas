@@ -47,6 +47,9 @@ export default async function AdminPage() {
         <Link href="/admin/direccion" className="ld-btn" data-size="sm">
           Dirección · cómo va la plataforma
         </Link>
+        <Link href="/admin/finanzas" className="ld-btn" data-size="sm">
+          Finanzas · planes, cobros y pagos
+        </Link>
         <Link href="/admin/templos" className="ld-btn" data-size="sm">
           Templos · alta, afiliación y ayuda
         </Link>

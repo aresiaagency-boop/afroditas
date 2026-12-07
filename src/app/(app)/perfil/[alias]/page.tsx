@@ -1,5 +1,6 @@
 import { BadgeCheck, Lock } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DiamondAvatar, DiamondCard, Fold, JewelArt, Polaris, ShineTitle, shineClass, toneForRole } from "@/components/diamond";
 import { AffinityList, Constellation } from "@/components/experiences/constellation";
@@ -9,6 +10,8 @@ import { requireViewer } from "@/lib/auth/session";
 import { q1 } from "@/lib/db";
 import { EXPERIENCE_COUNT } from "@/lib/experiences/catalog";
 import { affinity, getChoices, vaultVisibleTo } from "@/lib/repos/experiences";
+import { offersOf } from "@/lib/repos/finance";
+import { formatEuros } from "@/lib/billing/plans";
 import { getPostsByAuthor, getProfileByAlias, getServices } from "@/lib/repos/social";
 import { formatDuration, formatMoney } from "@/lib/types";
 
@@ -54,6 +57,8 @@ export default async function ProfilePage({ params }: { params: Promise<{ alias:
       : Promise.resolve(undefined),
     amadoLooking ? vaultVisibleTo(viewer.id, profile.userId) : Promise.resolve([]),
   ]);
+  // Planes de placer: contenido y servicios a distancia que ofrece ella. Solo se piden con match, desde /planes.
+  const plans = amadoLooking && !hidden ? await offersOf(viewer, profile.alias) : { offers: [], canOrder: false };
   const shared = affinity(mine, theirs).shared;
   const showAffinity = (isPro || isSelf) && !hidden && (theirs.length > 0 || isSelf);
   const tone = toneForRole(viewer.role);
@@ -212,6 +217,33 @@ export default async function ProfilePage({ params }: { params: Promise<{ alias:
                     </li>
                   ))}
                 </ul>
+              </Fold>
+            )}
+
+            {plans.offers.length > 0 && (
+              <Fold tone="pink" title="Planes de placer" hint="Contenido y juegos a distancia, al precio que pone ella" value={plans.offers.length}>
+                <ul className="grid gap-2.5" data-profile-plans>
+                  {plans.offers.map((o) => (
+                    <li key={o.id} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-2xl bg-white/5 p-3.5 ring-1 ring-white/10">
+                      <span className="min-w-0 [overflow-wrap:anywhere]">
+                        <span className="font-semibold">{o.title}</span> <span className="text-sm text-[var(--ink-faint)]">· {o.kind.name}</span>
+                      </span>
+                      <span className="text-sm">
+                        <span className="data font-semibold">{formatEuros(o.priceCents)}</span> <span className="text-[var(--ink-soft)]">+ IVA</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-3 max-w-[62ch] text-sm text-[var(--ink-faint)]">
+                  {plans.canOrder ? "Se piden desde Planes de placer. Ninguno es una cita: verse no pasa por AFRODITAS." : "Para pedir uno hace falta match con ella. Ninguno es una cita: verse no pasa por AFRODITAS."}
+                </p>
+                {plans.canOrder && (
+                  <p className="ld-actions mt-3">
+                    <Link href="/planes" className="ld-btn" data-size="sm">
+                      Ir a Planes de placer
+                    </Link>
+                  </p>
+                )}
               </Fold>
             )}
 

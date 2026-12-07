@@ -1,0 +1,18 @@
+{"id":"reparto-60","kind":"split","base":6000,"fee":1200,"net":4800,"vat":1260,"total":7260}
+{"id":"reparto-120","kind":"split","base":12000,"fee":2400,"net":9600,"vat":2520,"total":14520}
+{"id":"reparto-centimo-para-ella","kind":"split","base":999,"fee":199,"net":800,"vat":210,"total":1209}
+{"id":"reparto-minimo","kind":"split","base":500,"fee":100,"net":400,"vat":105,"total":605}
+{"id":"reparto-nunca-pasa-del-20","kind":"split","base":10000,"bps":5000,"fee":2000,"net":8000,"vat":2100,"total":12100}
+{"id":"rechaza-cita","kind":"inperson","text":"Carta y después una cita contigo","blocked":true}
+{"id":"rechaza-hotel","kind":"inperson","text":"Te espero en el hotel","blocked":true}
+{"id":"rechaza-a-domicilio","kind":"inperson","text":"Servicio a domicilio","blocked":true}
+{"id":"rechaza-quedar","kind":"inperson","text":"Si te gusta, quedamos","blocked":true}
+{"id":"rechaza-tildes-y-mayusculas","kind":"inperson","text":"CÍTA privada","blocked":true}
+{"id":"rechaza-letras-sueltas","kind":"inperson","text":"una c i t a","blocked":true}
+{"id":"rechaza-en-persona","kind":"inperson","text":"Lo mismo pero en persona","blocked":true}
+{"id":"rechaza-masaje","kind":"inperson","text":"Masaje con final","blocked":true}
+{"id":"admite-reencuentro","kind":"inperson","text":"El reencuentro de dos amantes, contado en una carta","blocked":false}
+{"id":"admite-escena","kind":"inperson","text":"Una escena explícita por escrito","blocked":false}
+{"id":"admite-carta","kind":"inperson","text":"Una carta larga, con tu nombre y con lo que me cuentes que te enciende","blocked":false}
+{"id":"admite-rol-por-chat","kind":"inperson","text":"Una hora de rol por el chat: yo mando, tú respondes","blocked":false}
+{"id":"admite-audio","kind":"inperson","text":"Cinco minutos de voz, despacio, solo para ti","blocked":false}

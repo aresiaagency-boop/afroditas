@@ -10,6 +10,7 @@ const TABS = [
   ["/studio/contenido", "Contenido"],
   ["/studio/reservado", "Reservado"],
   ["/studio/comisiones", "Comisiones"],
+  ["/studio/finanzas", "Tus Finanzas"],
   ["/studio/templos", "Templos"],
   ["/studio/conexiones", "Redes conectadas"],
 ] as const;
@@ -27,10 +28,13 @@ export function StudioTabs() {
     nav.scrollLeft += delta;
   }, [pathname]);
 
+  // Una pestaña sigue marcada en sus páginas de dentro (la puerta de Tus Finanzas, por ejemplo).
+  const here = (href: string) => pathname === href || (href !== "/studio" && pathname.startsWith(`${href}/`));
+
   return (
     <nav ref={strip} aria-label="Secciones del Panel de control de Diosas" className="ld-strip" data-scroll-strip>
       {TABS.map(([href, label]) => (
-        <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined} className="ld-chip" data-tone={pathname === href ? "live" : undefined}>
+        <Link key={href} href={href} aria-current={here(href) ? "page" : undefined} className="ld-chip" data-tone={here(href) ? "live" : undefined}>
           {label}
         </Link>
       ))}

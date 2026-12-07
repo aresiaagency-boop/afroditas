@@ -29,6 +29,11 @@ export const PERMISSIONS = {
   "redvault.record": ["member", "professional"],
   "redvault.request": ["member"],
   "redvault.moderate": ["admin"],
+  // Planes de placer (solo contenido y servicios a distancia) y «Tus Finanzas».
+  "plan.offer": ["professional"],
+  "plan.order": ["member"],
+  "finance.own": ["professional"],
+  "finance.manage": ["admin"],
   "membership.request": ["member", "professional"],
   "membership.manage": ["admin"],
   "referral.create": ["professional"],

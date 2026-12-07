@@ -11,11 +11,11 @@ const filter = process.argv[2];
 
 const ROUTES = {
   anon: ["/", "/entrar"],
-  member: ["/", "/feed", "/explorar", "/afinidades", "/llamas", "/perfil/valeria.noir", "/perfil/isis.dorada", "/mensajes", "/mensajes/00000000-0000-4000-8000-000000004050", "/colecciones", "/notificaciones", "/diosas", "/ajustes", "/cupido", "/portal-rojo/entrada", "/portal-rojo", "/portal-rojo/acuerdo/00000000-0000-4000-8000-000000007101", "/membresias", "/templos", "/templos/templo-de-venus-madrid"],
+  member: ["/", "/feed", "/explorar", "/afinidades", "/llamas", "/perfil/valeria.noir", "/perfil/isis.dorada", "/mensajes", "/mensajes/00000000-0000-4000-8000-000000004050", "/colecciones", "/notificaciones", "/diosas", "/ajustes", "/cupido", "/portal-rojo/entrada", "/portal-rojo", "/portal-rojo/acuerdo/00000000-0000-4000-8000-000000007101", "/membresias", "/templos", "/templos/templo-de-venus-madrid", "/planes"],
   // Amado con paquete Oro (Mateo): la red de Templos, cerrada.
-  "member-oro": ["/templos", "/membresias", "/portal-rojo/entrada"],
-  professional: ["/studio", "/afinidades", "/llamas", "/studio/reservado", "/studio/agentes", "/studio/contenido", "/studio/conexiones", "/mensajes", "/portal-rojo/entrada", "/portal-rojo", "/membresias", "/studio/comisiones", "/studio/templos", "/templos", "/templos/casa-hathor-barcelona"],
-  admin: ["/admin", "/admin/templos", "/admin/direccion", "/templos"],
+  "member-oro": ["/templos", "/membresias", "/portal-rojo/entrada", "/planes"],
+  professional: ["/studio", "/afinidades", "/llamas", "/studio/reservado", "/studio/agentes", "/studio/contenido", "/studio/conexiones", "/mensajes", "/portal-rojo/entrada", "/portal-rojo", "/membresias", "/studio/comisiones", "/studio/finanzas/entrada", "/studio/finanzas", "/studio/templos", "/templos", "/templos/casa-hathor-barcelona"],
+  admin: ["/admin", "/admin/templos", "/admin/direccion", "/admin/finanzas", "/templos"],
 };
 const VIEWPORTS = { mobile: { width: 390, height: 844 }, desktop: { width: 1440, height: 900 } };
 
@@ -24,9 +24,12 @@ const VIEWPORTS = { mobile: { width: 390, height: 844 }, desktop: { width: 1440,
  * el resto de sus páginas, con pase.
  */
 async function palacePass(ctx, route) {
-  if (!route.startsWith("/portal-rojo")) return;
-  if (route === "/portal-rojo/entrada") await ctx.clearCookies({ name: "afr_portal" });
-  else if (!(await ctx.cookies(BASE)).some((c) => c.name === "afr_portal")) await ctx.request.post(`${BASE}/api/auth/portal`, { headers: { origin: BASE } });
+  // Lo mismo para «Tus Finanzas», la otra sección con puerta propia.
+  for (const [home, cookie, api] of [["/portal-rojo", "afr_portal", "/api/auth/portal"], ["/studio/finanzas", "afr_finanzas", "/api/auth/finanzas"]]) {
+    if (!route.startsWith(home)) continue;
+    if (route === `${home}/entrada`) await ctx.clearCookies({ name: cookie });
+    else if (!(await ctx.cookies(BASE)).some((c) => c.name === cookie)) await ctx.request.post(`${BASE}${api}`, { headers: { origin: BASE } });
+  }
 }
 
 await mkdir(OUT, { recursive: true });

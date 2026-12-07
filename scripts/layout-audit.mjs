@@ -648,9 +648,12 @@ async function visit(page, url) {
  * el resto de sus páginas, con pase.
  */
 async function palacePass(ctx, route) {
-  if (!route.startsWith("/portal-rojo")) return;
-  if (route === "/portal-rojo/entrada") await ctx.clearCookies({ name: "afr_portal" });
-  else if (!(await ctx.cookies(BASE)).some((c) => c.name === "afr_portal")) await ctx.request.post(`${BASE}/api/auth/portal`, { headers: { origin: BASE } });
+  // Lo mismo para «Tus Finanzas», la otra sección con puerta propia.
+  for (const [home, cookie, api] of [["/portal-rojo", "afr_portal", "/api/auth/portal"], ["/studio/finanzas", "afr_finanzas", "/api/auth/finanzas"]]) {
+    if (!route.startsWith(home)) continue;
+    if (route === `${home}/entrada`) await ctx.clearCookies({ name: cookie });
+    else if (!(await ctx.cookies(BASE)).some((c) => c.name === cookie)) await ctx.request.post(`${BASE}${api}`, { headers: { origin: BASE } });
+  }
 }
 
 async function auditRole(role) {

@@ -152,6 +152,11 @@ export default async function MembershipsPage() {
           Templos
         </Link>
         {!isAmante && (
+          <Link href="/planes" className="ld-btn" data-variant="ghost" data-size="sm">
+            Planes de placer
+          </Link>
+        )}
+        {!isAmante && (
           <Link href="/portal-rojo" className="ld-btn" data-variant="ghost" data-size="sm">
             <span className="shine shine-fuego">El Portal Rojo</span>
           </Link>
