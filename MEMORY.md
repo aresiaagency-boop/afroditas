@@ -198,6 +198,9 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 - Cobro por transferencia con referencia única y conciliación con extracto Cuaderno 43. TPV virtual de Redsys (tarjeta y Bizum) y mandato SEPA construidos, apagados hasta que el banco dé claves e identificador.
 - Contrato de uso (Amado y Amante) y orden de domiciliación: en la app con aceptación sellada, y en PDF con el membrete de la sociedad (fuera del repositorio).
 - Comando nuevo `npm run tpv:check`.
+- Publicado en producción (`326753d`) con confirmación expresa en la conversación. Comprobado desde fuera, solo lectura: 11 de 11 (`/pagos`, `/contrato`, `/admin/facturacion`, factura, 404/403 de quien no debe, aviso del TPV inexistente sin claves). Sigue en demostración: sociedad y cuenta inventadas.
+- Variables `BILLING_ISSUER_NAME`, `_NIF`, `_ADDRESS`, `_REGISTRY`, `_REPRESENTATIVE` e `_IBAN` guardadas en Vercel (producción), con confirmación expresa. No se usan hasta que haya `DATABASE_URL`.
+- `AGENTS.md` lo genera `next dev` (Next.js 16) y lo vuelve a crear si se borra: está en el repositorio a propósito.
 
 ## Sesión del 2026-12-07 (primera parte)
 
@@ -247,7 +250,7 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 0. **Gestoría:** objeto social y epígrafe para esta actividad; quién factura los planes de placer y con qué IVA; IVA de clientes de otros países de la UE; fecha de VERI\*FACTU.
 0. **Abogado:** revisar el contrato de uso y la orden de domiciliación antes de usarlos con clientes.
 0. Probar el lector de Cuaderno 43 con el primer extracto real y ajustar posiciones si CaixaBank se aparta de la norma.
-0. Al pasar a modo real: `BILLING_ISSUER_*` en Vercel (sin ellas no se emite ni se enseña la cuenta).
+0. Al pasar a modo real: comprobar en `/admin/facturacion` → «Estado» que los datos de la sociedad y la cuenta salen bien (las variables ya están en Vercel) y añadir `BILLING_ISSUER_EMAIL` si se quiere un contacto en el contrato.
 
 0. **Antes de guardar vídeo real en La Bóveda Roja** (hoy solo fichas): almacén privado aprobado por la dueña, verificación de edad de todas las personas que aparecen, revisión de cada pieza por dirección antes de abrirla y revisión jurídica del convenio. Lista en `docs/PORTAL_ROJO.md`.
 0. **Lo único que falta para entrar con Google de verdad:** `DATABASE_URL` y `ADMIN_EMAILS` en Vercel, y comprobar en Google Cloud la URI de redirección y el estado de la pantalla de consentimiento. Después: publicar y hacer la primera entrada en el orden de `docs/PUESTA_EN_MARCHA_GOOGLE.md` (paso 6). Ahí se prueba el intercambio final con Google y las dos puertas.
