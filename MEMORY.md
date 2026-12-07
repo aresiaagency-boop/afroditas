@@ -216,6 +216,8 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 
 - Templos reestructurados: cuenta propia del club (`/templo`), logotipo, datos de contacto, compromiso de la casa, invitaciones y casa; la Amante acepta, enseña o no la casa en su perfil y se va (`/studio/templos`); ficha pública con «La casa».
 - Estudio de contenido: «Parte de un archivo tuyo» con el botón «i» verde y su cuadro de diálogo; recortes y portadas locales; ficha guardada con la pieza.
+- Publicado en producción con confirmación expresa cada vez: `b887279` (club, casa y adjunto; 9 de 9 desde fuera) y `bd3cc24` (comisión de Templo pagada por la casa; 5 de 5 desde fuera).
+- Almacén privado de medios: aprobado «Vercel Blob privado». **No construido todavía.** Se añadieron `vercel.com` y `docs.higgsfield.ai` a la red del entorno con aprobación, pero el control de permisos de la sesión bloqueó la lectura de esa documentación (por Bash y por el agente de lectura web): no se forzó. Falta que quien dirige el producto lo autorice de forma expresa o pegue las páginas.
 
 ## Sesión del 2026-12-07 (segunda parte)
 
@@ -273,7 +275,7 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 
 0. **Comisión de Templo, con la gestoría:** el club tiene que facturar su comisión a la sociedad; confirmar IVA y retenciones. Y con el abogado: que pagar a un club por la actividad digital de las Amantes de su casa no choca con el art. 187 CP.
 0. La comisión por cuota se apunta al abrir las listas (no hay tarea programada): si nadie abre `/templo` ni `/admin/finanzas` durante más de un periodo, ese mes no se apunta. Si se quiere exacto, moverlo al worker.
-0. **Aprobar un almacén privado de medios** (pendiente desde el principio) y verificar en la documentación de Higgsfield cómo recibe una imagen o un vídeo de entrada. Sin las dos cosas el generador no trabaja sobre el archivo adjunto.
+0. **Almacén privado (aprobado: Vercel Blob privado).** Pasos: (a) crear el almacén Blob **privado** en el proyecto de Vercel (Storage → Create → Blob) para que exista `BLOB_READ_WRITE_TOKEN`; (b) leer en `docs.higgsfield.ai` el campo de imagen o vídeo de entrada del modelo que se vaya a usar; (c) construir: subida directa desde el navegador (`upload` + ruta `handleUpload` con sesión, tipo y tamaño), lectura solo por su dueña (`get` con `access: 'private'`), borrado, consentimiento expreso para enviar el archivo al generador y dirección temporal firmada (`presignUrl`) o subida propia de Higgsfield (`POST /files/generate-upload-url`).
 0. **Abogado, antes de admitir clubes de verdad:** revisar el compromiso de la casa y el código de afiliación (art. 187 CP y tercería locativa).
 
 0. **Banco:** pedir a CaixaBank, por escrito, el extracto Q43, la emisión de adeudos SEPA (identificador de acreedor) y el TPV virtual con Bizum, con aceptación expresa de la actividad. Texto en `docs/FACTURACION_Y_COBROS.md`. Con la respuesta: `SEPA_CREDITOR_ID` y `REDSYS_*` en Vercel.
