@@ -15,7 +15,7 @@ export type Sala = (typeof SALAS)[number];
 
 export const SALA_NAME: Record<Sala, string> = {
   vestibulo: "El Vestíbulo",
-  galeria: "La Galería de las 33",
+  galeria: "La Galería de las 33 Redside",
   pactos: "El Gabinete de los Pactos",
   camara: "La Cámara",
   boveda: "La Bóveda Roja",
