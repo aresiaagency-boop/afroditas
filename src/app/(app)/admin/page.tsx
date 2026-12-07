@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { DiamondCard, DiamondDashboard, DiamondStat } from "@/components/diamond";
 import { PlanRequestButtons, ReportButtons, UserButtons } from "@/components/studio/admin-actions";
 import { formatEuros, getPlan, withVat } from "@/lib/billing/plans";
@@ -40,6 +41,14 @@ export default async function AdminPage() {
       <h1 className="display mt-2 text-5xl sm:text-6xl">
         Sala de <span className="display-italic plasma-text">control</span>
       </h1>
+      <p className="ld-actions mt-5">
+        <Link href="/admin/direccion" className="ld-btn" data-size="sm">
+          Dirección · cómo va la plataforma
+        </Link>
+        <Link href="/admin/templos" className="ld-btn" data-size="sm">
+          Templos · alta, afiliación y ayuda
+        </Link>
+      </p>
 
       <DiamondDashboard className="mt-6">
         <DiamondStat className="md:col-span-3" label="Denuncias abiertas" value={counts?.open_reports ?? 0} detail="Las graves van primero" live={(counts?.open_reports ?? 0) > 0} />

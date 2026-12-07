@@ -29,6 +29,14 @@ export const PERMISSIONS = {
   "referral.create": ["professional"],
   "referral.answer": ["member"],
   "commission.pay": ["admin"],
+  "temple.view": ["member", "professional", "admin"],
+  "temple.stamp": ["member"],
+  // La presencia en un Templo solo la anuncia y la quita la propia Amante. Ningún otro rol tiene este permiso.
+  "temple.presence": ["professional"],
+  "temple.review": ["member", "professional"],
+  "conformity.give": ["member", "professional"],
+  "help.request": ["professional"],
+  "temple.manage": ["admin"],
 } as const satisfies Record<string, readonly Role[]>;
 
 export type Permission = keyof typeof PERMISSIONS;

@@ -10,6 +10,7 @@ import { EXPERIENCES, getExperience } from "@/lib/experiences/catalog";
 import { requestNow } from "@/lib/now";
 import { listEncounters, sharedInConversation } from "@/lib/repos/experiences";
 import { getConversation } from "@/lib/repos/messaging";
+import { conformitiesGiven } from "@/lib/repos/trust";
 
 export const metadata: Metadata = { title: "Conversación" };
 
@@ -17,9 +18,10 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
   const viewer = await requireViewer();
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-  // Las tres lecturas comprueban por su cuenta que quien mira participa en la conversación: van a la vez.
-  const [conv, ctx, encounters] = await Promise.all([getConversation(id, viewer.id), sharedInConversation(id, viewer.id), listEncounters(id, viewer.id)]);
+  // Las cuatro lecturas comprueban por su cuenta que quien mira participa en la conversación: van a la vez.
+  const [conv, ctx, encounters, given] = await Promise.all([getConversation(id, viewer.id), sharedInConversation(id, viewer.id), listEncounters(id, viewer.id), conformitiesGiven(id, viewer.id)]);
   if (!conv) notFound();
+  const confirmed = new Set(given);
   const shared = ctx?.shared ?? [];
   const isAmante = conv.proId === viewer.id;
   const tone = toneForRole(viewer.role);
@@ -77,14 +79,15 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
         >
           <p className="pb-4 text-sm text-[var(--ink-soft)]">
             Memoria de encuentros: un apunte por cada vez que os veis. {isAmante ? "Lo guardas tú después de la cita." : "Lo guarda ella después de la cita."}{" "}
-            Cada uno escribe su propia nota y la otra persona no la ve.
+            Cada uno escribe su propia nota y la otra persona no la ve. Después, cada uno confirma en privado cómo fue: eso cuenta en la puntuación de
+            confianza del otro, y no cuenta cuántas veces os habéis visto.
           </p>
           <Memory
             conversationId={conv.id}
             canCreate={isAmante}
             today={new Date(requestNow()).toISOString().slice(0, 10)}
             options={EXPERIENCES.map((x) => ({ id: x.id, name: x.name }))}
-            entries={encounters.map((e) => ({ id: e.id, title: e.title, happenedOn: e.happenedOn, myNote: e.myNote, experienceName: e.experienceId ? (getExperience(e.experienceId)?.name ?? null) : null }))}
+            entries={encounters.map((e) => ({ id: e.id, title: e.title, happenedOn: e.happenedOn, myNote: e.myNote, confirmed: confirmed.has(e.id), experienceName: e.experienceId ? (getExperience(e.experienceId)?.name ?? null) : null }))}
           />
         </Fold>
       </div>

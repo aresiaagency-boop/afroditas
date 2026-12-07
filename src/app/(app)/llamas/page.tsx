@@ -5,10 +5,13 @@ import { redirect } from "next/navigation";
 import { DiamondAvatar, Fold, ShineTitle } from "@/components/diamond";
 import { Constellation } from "@/components/experiences/constellation";
 import { AnswerFlameButton, FlameButton } from "@/components/experiences/flame-button";
+import { TrustChip, TrustExplain } from "@/components/temples/trust";
 import { requireViewer } from "@/lib/auth/session";
 import { EXPERIENCE_COUNT, getExperience } from "@/lib/experiences/catalog";
 import { flameAllowance } from "@/lib/repos/billing";
 import { amantesForAmado, flamesForAmante, getChoices, type AmadoFlame, type AmanteAffinity } from "@/lib/repos/experiences";
+import { amadoTrustForAmante } from "@/lib/repos/trust";
+import type { Trust } from "@/lib/temples/trust";
 
 export const metadata: Metadata = { title: "Llamas" };
 
@@ -75,7 +78,7 @@ function AmanteRow({ a, mine }: { a: AmanteAffinity; mine: string[] }) {
   );
 }
 
-function AmadoRow({ f }: { f: AmadoFlame }) {
+function AmadoRow({ f, trust }: { f: AmadoFlame; /** Su puntuación de confianza: solo llega la de quien le encendió una llama. */ trust?: Trust }) {
   return (
     <li className="ld-xp p-3 sm:p-4">
       {/* En móvil el botón baja a su propia línea: el nombre y la frase no se quedan sin sitio. */}
@@ -86,6 +89,11 @@ function AmadoRow({ f }: { f: AmadoFlame }) {
           <p className="text-sm text-[var(--ink-soft)]">
             Coincidís en <span className="data">{f.shared.length}</span> de las que ofreces
           </p>
+          {trust && (
+            <p className="mt-1.5">
+              <TrustChip trust={trust} />
+            </p>
+          )}
         </div>
         {f.flame === "match" ? (
           <Link href={f.conversationId ? `/mensajes/${f.conversationId}` : "/mensajes"} className="ld-btn ld-ember" data-size="sm">
@@ -108,7 +116,7 @@ export default async function FlamesPage() {
   if (viewer.role === "admin") redirect("/admin");
 
   if (viewer.role === "professional") {
-    const [mine, flames] = await Promise.all([getChoices(viewer.id), flamesForAmante(viewer.id)]);
+    const [mine, flames, trust] = await Promise.all([getChoices(viewer.id), flamesForAmante(viewer.id), amadoTrustForAmante(viewer.id)]);
     const pending = flames.filter((f) => f.flame === "lit");
     const matches = flames.filter((f) => f.flame === "match");
     return (
@@ -125,6 +133,9 @@ export default async function FlamesPage() {
           <Link href="/afinidades" className="ld-btn" data-size="sm">
             Mis 33 experiencias · {mine.length} {mine.length === 1 ? "elegida" : "elegidas"}
           </Link>
+          <Link href="/templos" className="ld-btn" data-variant="ghost" data-size="sm">
+            Templos
+          </Link>
           <Link href="/portal-rojo" className="ld-btn" data-variant="ghost" data-size="sm">
             <span className="shine shine-fuego">El Portal Rojo</span>
           </Link>
@@ -134,15 +145,18 @@ export default async function FlamesPage() {
             {pending.length === 0 ? (
               <p className="py-3 text-[var(--ink-soft)]">Ahora mismo nadie espera tu respuesta.</p>
             ) : (
-              <ul className="ld-stack">{pending.map((f) => <AmadoRow key={f.userId} f={f} />)}</ul>
+              <ul className="ld-stack">{pending.map((f) => <AmadoRow key={f.userId} f={f} trust={trust.get(f.userId)} />)}</ul>
             )}
           </Fold>
           <Fold tone="pink" title="Match" hint="Le correspondiste: ya podéis escribiros" value={matches.length} open={pending.length === 0}>
             {matches.length === 0 ? (
               <p className="py-3 text-[var(--ink-soft)]">Cuando correspondas a una llama, esa persona aparecerá aquí y se abrirá vuestro chat.</p>
             ) : (
-              <ul className="ld-stack">{matches.map((f) => <AmadoRow key={f.userId} f={f} />)}</ul>
+              <ul className="ld-stack">{matches.map((f) => <AmadoRow key={f.userId} f={f} trust={trust.get(f.userId)} />)}</ul>
             )}
+          </Fold>
+          <Fold tone="lilac" title="Qué es la confianza de un Amado" hint="La cifra que ves junto a cada uno, y cómo se calcula">
+            <TrustExplain kind="amado" />
           </Fold>
         </div>
       </div>
@@ -172,6 +186,9 @@ export default async function FlamesPage() {
         </Link>
         <Link href="/cupido" className="ld-btn" data-variant="ghost" data-size="sm">
           Cupido
+        </Link>
+        <Link href="/templos" className="ld-btn" data-variant="ghost" data-size="sm">
+          Templos
         </Link>
         <Link href="/portal-rojo" className="ld-btn" data-variant="ghost" data-size="sm">
           <span className="shine shine-fuego">El Portal Rojo</span>

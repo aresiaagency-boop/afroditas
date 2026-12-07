@@ -3,6 +3,7 @@ import { EXPERIENCES } from "../experiences/catalog.ts";
 import { getRedside } from "../redside/catalog.ts";
 import { buildAgreement, sha256Hex, signatureFor } from "../security/agreement.ts";
 import { commissionProof, commissionSeal } from "../billing/commissions.ts";
+import { AFFILIATION_VERSION, affiliationHash, madridLocalToIso, madridToday } from "../temples/network.ts";
 import { sessionSecret } from "../env.ts";
 import type { Db } from "./index";
 
@@ -33,6 +34,17 @@ export const DEMO_COMMISSIONS = {
   payable: uid(7301), // la comisión de esa conversión, ya pagable
 } as const;
 
+/** Identificadores fijos de la demostración de Templos. Los nombres, zonas y códigos son inventados. */
+export const DEMO_TEMPLES = {
+  madrid: { id: uid(8001), slug: "templo-de-venus-madrid", reception: "VENUS2026" },
+  barcelona: { id: uid(8002), slug: "casa-hathor-barcelona", reception: "HATHOR2026" },
+  valencia: { id: uid(8003), slug: "jardin-de-ishtar-valencia", reception: "ISHTAR2026" },
+  bilbao: { id: uid(8004), slug: "templo-de-afrodita-bilbao", reception: "AFRODITA2026" },
+  pending: { id: uid(8005), slug: "villa-lupercal-sevilla", reception: "LUPERCAL2026" },
+  dario: uid(57), // Amado nuevo (Ultra): match con Ishtar Rouge y con Cleo Ámbar
+  help: uid(8901), // petición de ayuda de ejemplo, sin atender
+} as const;
+
 const ago = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
 const ahead = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
 
@@ -55,6 +67,7 @@ const MEMBERS = [
   { n: 54, alias: "h.dumont", name: "Hugo" },
   { n: 55, alias: "nico.v", name: "Nico" },
   { n: 56, alias: "bruno.s", name: "Bruno" },
+  { n: 57, alias: "dario.k", name: "Darío" },
 ] as const;
 
 const CAPTIONS = [
@@ -394,4 +407,156 @@ export async function seedSimulation(db: Db): Promise<void> {
   await ins(`INSERT INTO vault_grants (item_id, viewer_id, starts_at, expires_at) VALUES ($1,$2,$3,$4)`, [uid(7001), uid(51), ago(2), ahead(46)]);
   await ins(`INSERT INTO vault_grants (item_id, viewer_id, starts_at, expires_at) VALUES ($1,$2,$3,$4)`, [uid(7003), uid(51), ago(96), ago(24)]);
   await ins(`INSERT INTO vault_grants (item_id, viewer_id, starts_at, expires_at) VALUES ($1,$2,$3,$4)`, [uid(7011), DEMO.member, ago(5), null]);
+
+  /* ── Templos de Placer: espacios afiliados, presencia, pasaporte, eventos, conformidad y ayuda ── */
+  // Antigüedad: las cuentas de la demostración no nacieron todas hoy.
+  const born: Array<[number, number]> = [
+    [1, 420], [10, 400], [11, 380], [12, 330], [13, 300], [14, 260], [15, 220], [16, 150], [17, 95],
+    [50, 210], [51, 160], [52, 45], [53, 38], [54, 24], [55, 2], [56, 11], [57, 75],
+  ];
+  for (const [n, days] of born) await ins(`UPDATE users SET created_at = $2, onboarded_at = $2 WHERE id = $1`, [uid(n), ago(24 * days)]);
+
+  const today = madridToday();
+  const dayAt = (offset: number) => new Date(Date.parse(`${today}T00:00:00Z`) + offset * 86_400_000).toISOString().slice(0, 10);
+  const T = DEMO_TEMPLES;
+  const temples: Array<{ t: { id: string; slug: string; reception: string }; name: string; city: string; zone: string; description: string; hours: string; spaces: string[]; rules: string; contact: string; affiliatedDays: number | null }> = [
+    {
+      t: T.madrid, name: "Templo de Venus", city: "Madrid", zone: "Chamberí", hours: "De martes a domingo, de 18:00 a 03:00",
+      description: "Un palacete con barra de mármol, spa en el sótano y tres salas privadas. La casa pone el sitio, la hostelería y la seguridad; lo demás lo decide cada cual.",
+      spaces: ["Barra de mármol", "Spa", "Tres salas privadas", "Guardarropa", "Aparcamiento"],
+      rules: "Solo personas adultas. Móviles guardados en las salas. El no de cualquiera se respeta a la primera. Seguridad en la puerta toda la noche.",
+      contact: "Responsable (ficticia): M. Arrieta · direccion@templo-venus.invalid", affiliatedDays: 200,
+    },
+    {
+      t: T.barcelona, name: "Casa Hathor", city: "Barcelona", zone: "Eixample", hours: "De miércoles a domingo, de 17:00 a 02:00",
+      description: "Un principal modernista con terraza interior, baño de vapor y coctelería. Entrada discreta por el patio.",
+      spaces: ["Terraza interior", "Baño de vapor", "Coctelería", "Dos salas privadas", "Guardarropa"],
+      rules: "Solo personas adultas. Sin fotos en ninguna zona. Quien no respeta un no, sale. Taquillas con llave para todo el mundo.",
+      contact: "Responsable (ficticio): J. Ferrer · casa@casa-hathor.invalid", affiliatedDays: 120,
+    },
+    {
+      t: T.valencia, name: "Jardín de Ishtar", city: "Valencia", zone: "Ruzafa", hours: "De jueves a domingo, de 19:00 a 03:00",
+      description: "Un patio con naranjos, sala de música y una barra larga. Las noches de verano se alargan en el jardín.",
+      spaces: ["Patio con naranjos", "Sala de música", "Barra", "Sala privada"],
+      rules: "Solo personas adultas. El jardín es zona de silencio a partir de la una. Seguridad en la entrada.",
+      contact: "Responsable (ficticia): A. Soler · hola@jardin-ishtar.invalid", affiliatedDays: 60,
+    },
+    {
+      // Sin horario publicado y sin eventos: es el ejemplo de palanca de Dirección.
+      t: T.bilbao, name: "Templo de Afrodita", city: "Bilbao", zone: "Abando", hours: "",
+      description: "Un piso señorial junto a la ría, con salón de chimenea y bodega.",
+      spaces: ["Salón de chimenea", "Bodega", "Guardarropa"],
+      rules: "Solo personas adultas. Discreción en el portal. Móviles en silencio.",
+      contact: "Responsable (ficticio): I. Zabala · contacto@templo-afrodita.invalid", affiliatedDays: 20,
+    },
+    {
+      t: T.pending, name: "Villa Lupercal", city: "Sevilla", zone: "Triana", hours: "Por definir",
+      description: "Una casa con patio andaluz. Pendiente de comprobar titular y licencia.", spaces: ["Patio"], rules: "",
+      contact: "Responsable (ficticio): R. Montes · villa@villa-lupercal.invalid", affiliatedDays: null,
+    },
+  ];
+  for (const x of temples) {
+    const acceptedAt = x.affiliatedDays === null ? null : ago(24 * x.affiliatedDays);
+    await ins(
+      `INSERT INTO temples (id, slug, name, city, zone, description, hours, spaces, house_rules, status, contact, reception_code, code_version, code_signer, code_sha256, code_accepted_at, created_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8::text[],$9,$10,$11,$12,$13,$14,$15,$16,$17)`,
+      [
+        x.t.id, x.t.slug, x.name, x.city, x.zone, x.description, x.hours, x.spaces, x.rules, acceptedAt ? "affiliated" : "pending", x.contact, x.t.reception,
+        acceptedAt ? AFFILIATION_VERSION : null, acceptedAt ? x.contact : null, acceptedAt ? affiliationHash({ slug: x.t.slug, signer: x.contact, acceptedAt }) : null, acceptedAt,
+        ago(24 * ((x.affiliatedDays ?? 3) + 6)),
+      ],
+    );
+  }
+
+  // «Estoy en…»: cada Amante anuncia la suya. Días relativos a hoy.
+  const presence: Array<[string, number, number, number]> = [
+    [T.madrid.id, 10, -2, 12], // Valeria, en su ciudad
+    [T.madrid.id, 14, 5, 9], // Dita, de paso por Madrid
+    [T.madrid.id, 11, -40, -35], // Isis estuvo el mes pasado: por eso puede reseñarlo
+    [T.madrid.id, 12, -30, -22], // Lucrezia también
+    [T.barcelona.id, 11, -5, 20], // Isis
+    [T.barcelona.id, 16, 3, 6], // Nyx, unos días
+    [T.valencia.id, 13, -1, 10], // Ishtar
+    [T.bilbao.id, 15, -3, 7], // Cleo
+  ];
+  for (const [templeId, proN, from, to] of presence) {
+    await ins(`INSERT INTO temple_presence (temple_id, pro_id, starts_on, ends_on) VALUES ($1,$2,$3,$4)`, [templeId, uid(proN), dayAt(from), dayAt(to)]);
+  }
+
+  // Pasaporte de Adrián: tres sellos en dos Templos distintos.
+  for (const [templeId, offset] of [[T.madrid.id, -12], [T.madrid.id, -3], [T.valencia.id, -25]] as const) {
+    await ins(`INSERT INTO temple_stamps (temple_id, member_id, stamped_on) VALUES ($1,$2,$3)`, [templeId, DEMO.member, dayAt(offset)]);
+  }
+  // Reseñas: con tres, la media del Templo de Venus ya se enseña; la de Casa Hathor, todavía no.
+  for (const [templeId, authorId, h, d, t] of [
+    [T.madrid.id, DEMO.member, 5, 5, 4], [T.madrid.id, DEMO.pro, 5, 4, 5], [T.madrid.id, uid(11), 4, 5, 5], [T.barcelona.id, uid(11), 5, 5, 5],
+  ] as const) {
+    await ins(`INSERT INTO temple_reviews (temple_id, author_id, hygiene, discretion, treatment) VALUES ($1,$2,$3,$4,$5)`, [templeId, authorId, h, d, t]);
+  }
+
+  // Eventos de distintos rangos: 2 abierto desde Ultra, 3 privado desde Macho Alfa, 4 velada de El Portal Rojo.
+  const events: Array<[string, string, string, number, string, number]> = [
+    [T.madrid.id, "Noche de jazz y cava", "Trío en directo junto a la barra. Guardarropa abierto desde las 20:00.", 3, "21:30", 2],
+    [T.madrid.id, "Cata a puerta cerrada", "Seis vinos y un sumiller en la bodega. Aforo corto.", 8, "20:00", 3],
+    [T.madrid.id, "Velada de máscaras", "La casa entera a media luz, con máscara en la puerta y cena fría.", 14, "22:00", 4],
+    [T.barcelona.id, "Vermut de domingo en la terraza", "Vermut, música tranquila y la terraza abierta hasta que caiga el sol.", 5, "13:00", 2],
+    [T.barcelona.id, "Circuito de vapor a medianoche", "El baño de vapor y la coctelería, solo para la lista de la noche.", 10, "23:30", 3],
+    [T.valencia.id, "Noche de arroces y música", "Cena en el patio y sesión de vinilos después.", 6, "21:00", 2],
+  ];
+  for (const [templeId, title, description, inDays, hour, minRank] of events) {
+    // La hora es la de España, esté donde esté el servidor.
+    await ins(`INSERT INTO temple_events (temple_id, title, description, starts_at, min_rank) VALUES ($1,$2,$3,$4,$5)`, [templeId, title, description, madridLocalToIso(`${dayAt(inDays)}T${hour}`), minRank]);
+  }
+
+  // Darío (Ultra): match con Ishtar Rouge (Valencia) y con Cleo Ámbar (Bilbao), con sus conversaciones y recuerdos.
+  await member(T.dario, "ultra");
+  await choose(T.dario, EXPERIENCES.filter((_, i) => (i * 3 + 1) % 4 < 2).map((x) => x.id));
+  const dario: Array<[number, string, number, Array<[boolean, string, number]>, Array<[string, string | null, number]>]> = [
+    [13, uid(4060), 40, [
+      [false, "Hola, Ishtar. Leí tu perfil dos veces. ¿Hablamos antes de nada?", 24 * 38], [true, "Hola, Darío. Siempre hablo antes. Cuéntame qué te ronda.", 24 * 38 - 0.7],
+      [false, "Gracias por la tarde del jueves.", 24 * 24], [true, "Gracias a ti. La próxima, sin mirar el reloj.", 24 * 24 - 1.5],
+      [false, "¿Sigues en Valencia la semana que viene?", 24 * 9], [true, "Sí, hasta el domingo.", 24 * 9 - 0.5],
+    ], [["La tablilla de reglas", "tablilla", 26], ["Segunda ronda", null, 12]]],
+    [15, uid(4061), 30, [
+      [false, "Kaixo, Cleo. Paso por Bilbao dos noches.", 24 * 29], [true, "Kaixo. Dime cuáles y lo vemos.", 24 * 29 - 3],
+      [false, "Viernes y sábado.", 24 * 17], [true, "Hecho. Te escribo el jueves.", 24 * 17 - 2],
+    ], [["Masaje junto a la ría", "uncion", 16], ["Cena y bodega", null, 15]]],
+  ];
+  const conform = (proId: string, memberId: string, title: string, author: string, asAgreed: boolean, respectful: boolean, punctual: boolean, h: number) =>
+    ins(
+      `INSERT INTO conformities (encounter_id, author_id, subject_id, as_agreed, respectful, punctual, created_at)
+       SELECT e.id, $4::uuid, CASE WHEN e.pro_id = $4::uuid THEN e.member_id ELSE e.pro_id END, $5::boolean, $6::boolean, $7::boolean, $8::timestamptz
+         FROM encounters e WHERE e.pro_id = $1::uuid AND e.member_id = $2::uuid AND e.title = $3`,
+      [proId, memberId, title, author, asAgreed, respectful, punctual, ago(h)],
+    );
+  for (const [proN, convId, flameDays, msgs, memories] of dario) {
+    const proId = uid(proN);
+    await ins(`INSERT INTO flames (member_id, pro_id, created_at, matched_at) VALUES ($1,$2,$3,$4)`, [T.dario, proId, ago(24 * flameDays), ago(24 * flameDays - 5)]);
+    await ins(`INSERT INTO conversations (id, pro_id, member_id, last_message_at) VALUES ($1,$2,$3,$4)`, [convId, proId, T.dario, ago(msgs[msgs.length - 1]![2])]);
+    for (const [fromPro, body, h] of msgs) {
+      await ins(`INSERT INTO messages (conversation_id, sender_id, body, created_at, read_at) VALUES ($1,$2,$3,$4,$4)`, [convId, fromPro ? proId : T.dario, body, ago(h)]);
+    }
+    for (const [title, experienceId, daysAgo] of memories) {
+      await ins(`INSERT INTO encounters (pro_id, member_id, experience_id, title, happened_on) VALUES ($1,$2,$3,$4,$5)`, [proId, T.dario, experienceId, title, day(daysAgo)]);
+    }
+  }
+  // Conformidad: cada parte confirma la suya. Quedan dos sin dar, para probarlo: la de Valeria en «La baraja de preguntas» y la de Adrián con Isis.
+  await conform(DEMO.pro, uid(51), "Cena en la azotea", uid(51), true, true, true, 24 * 10);
+  await conform(DEMO.pro, uid(51), "Cena en la azotea", DEMO.pro, true, true, true, 24 * 10);
+  await conform(DEMO.pro, uid(51), "La baraja de preguntas", uid(51), true, true, true, 24 * 2);
+  await conform(uid(11), DEMO.member, "Tarde de manos de seda", uid(11), true, true, true, 24 * 18);
+  await conform(uid(13), T.dario, "La tablilla de reglas", T.dario, true, true, true, 24 * 25);
+  await conform(uid(13), T.dario, "La tablilla de reglas", uid(13), true, true, true, 24 * 25);
+  // En Valencia la segunda cita no fue redonda: él dice que no fue lo hablado ni puntual; ella, que él llegó tarde.
+  await conform(uid(13), T.dario, "Segunda ronda", T.dario, false, true, false, 24 * 11);
+  await conform(uid(13), T.dario, "Segunda ronda", uid(13), true, true, false, 24 * 11);
+  for (const title of ["Masaje junto a la ría", "Cena y bodega"]) {
+    await conform(uid(15), T.dario, title, T.dario, true, true, true, 24 * 14);
+    await conform(uid(15), T.dario, title, uid(15), true, true, true, 24 * 14);
+  }
+
+  // Canal de ayuda confidencial: una petición de ejemplo, sin atender, ligada a un Templo.
+  await ins(`INSERT INTO help_requests (id, pro_id, temple_id, message, created_at) VALUES ($1,$2,$3,$4,$5)`, [
+    T.help, uid(15), T.bilbao.id, "Aquí me han dicho que tengo que pagar una cuota por cada noche que venga. No es lo que dice el código de afiliación. ¿Podéis mirarlo sin decir que he sido yo?", ago(5),
+  ]);
 }

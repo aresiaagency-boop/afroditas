@@ -99,6 +99,18 @@ guía, cuidados, chispa). La base guarda solo el id elegido.
 7. La Amante guarda recuerdos en la memoria de encuentros; cada parte añade su nota privada.
 8. La Amante abre piezas de su reservado a un match concreto por 24 h, 7 días, 30 días o sin fecha de fin, y puede retirarlo.
 
+## Templos de Placer
+
+Espacios afiliados: el local pone el sitio, la hostelería y la seguridad; cada Amante es independiente.
+
+- `src/lib/temples/network.ts` reglas puras: quién ve la red, rangos de evento, cortesías, niveles del pasaporte, fechas de presencia y el código de afiliación con su huella.
+- `src/lib/temples/trust.ts` puntuación de confianza (Amante, Amado, Templo), pura y con casos en `eval/templos.jsonl`. `levers.ts`, las palancas de Dirección.
+- `src/lib/repos/temples.ts` red, presencia, pasaporte, reseñas, ayuda y gestión; `repos/trust.ts` conformidad y entradas de la puntuación; `repos/direction.ts` los agregados del panel.
+- `src/app/temple-actions.ts` acciones; `/templos`, `/templos/[slug]`, `/studio/templos`, `/admin/templos`, `/admin/direccion`.
+- Tablas (migración 0009): `temples`, `temple_presence`, `temple_stamps`, `temple_events`, `conformities`, `temple_reviews`, `help_requests`.
+
+Fase 1: los Templos los da de alta administración. No hay cuentas ni rol de Templo.
+
 ## Eventos
 
 Toda acción relevante escribe en `events_outbox` dentro de la misma operación y se intenta entregar

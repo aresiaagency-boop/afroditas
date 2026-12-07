@@ -144,16 +144,19 @@ export default async function MembershipsPage() {
         </Fold>
       </div>
 
-      {!isAmante && (
-        <p className="ld-actions mt-8">
-          <Link href="/llamas" className="ld-btn" data-variant="ghost" data-size="sm">
-            Ir a Llamas
-          </Link>
+      <p className="ld-actions mt-8">
+        <Link href="/llamas" className="ld-btn" data-variant="ghost" data-size="sm">
+          Ir a Llamas
+        </Link>
+        <Link href="/templos" className="ld-btn" data-variant="ghost" data-size="sm">
+          Templos
+        </Link>
+        {!isAmante && (
           <Link href="/portal-rojo" className="ld-btn" data-variant="ghost" data-size="sm">
             <span className="shine shine-fuego">El Portal Rojo</span>
           </Link>
-        </p>
-      )}
+        )}
+      </p>
     </div>
   );
 }

@@ -10,6 +10,7 @@ const TABS = [
   ["/studio/contenido", "Contenido"],
   ["/studio/reservado", "Reservado"],
   ["/studio/comisiones", "Comisiones"],
+  ["/studio/templos", "Templos"],
   ["/studio/conexiones", "Redes conectadas"],
 ] as const;
 

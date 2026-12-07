@@ -56,7 +56,7 @@ export const PLANS: Record<PlanId, Plan> = {
     flamesPerMonth: 15,
     portalRojo: false,
     tagline: "Para quien ya sabe lo que busca.",
-    includes: ["Todo lo de Oro", "Hasta 15 llamas al mes", "Memoria privada de encuentros", "Chispas para empezar a hablar", "Reservado, si ella te lo abre"],
+    includes: ["Todo lo de Oro", "Hasta 15 llamas al mes", "Memoria privada de encuentros", "Chispas para empezar a hablar", "Reservado, si ella te lo abre", "Red de Templos: fichas, horarios, quién ha anunciado que está y eventos abiertos"],
   },
   "macho-alfa": {
     id: "macho-alfa",
@@ -67,7 +67,7 @@ export const PLANS: Record<PlanId, Plan> = {
     flamesPerMonth: null,
     portalRojo: false,
     tagline: "Sin límites y el primero de la fila.",
-    includes: ["Todo lo de Ultra", "Llamas sin límite", "Tu llama aparece la primera", "Perfiles nuevos antes que nadie", "Atención directa de la casa"],
+    includes: ["Todo lo de Ultra", "Llamas sin límite", "Tu llama aparece la primera", "Perfiles nuevos antes que nadie", "Atención directa de la casa", "Eventos privados de la red de Templos y zona reservada donde la haya"],
   },
   "portal-rojo": {
     id: "portal-rojo",
@@ -78,7 +78,7 @@ export const PLANS: Record<PlanId, Plan> = {
     flamesPerMonth: null,
     portalRojo: true,
     tagline: "Exclusivo. El único que abre Las 33 Redside.",
-    includes: ["Todo lo de Macho Alfa", "Entrada a El Portal Rojo: Las 33 Redside", "Tú propones y ella dispone", "Acuerdo firmado por los dos, con huella SHA-256", "Cupido sin tope de intensidad"],
+    includes: ["Todo lo de Macho Alfa", "Entrada a El Portal Rojo: Las 33 Redside", "Tú propones y ella dispone", "Acuerdo firmado por los dos, con huella SHA-256", "Cupido sin tope de intensidad", "Conserjería de la casa y veladas de El Portal Rojo en los Templos"],
   },
   "diosa-gestion": {
     id: "diosa-gestion",

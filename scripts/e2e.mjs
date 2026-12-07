@@ -368,6 +368,184 @@ const AGREEMENT = "00000000-0000-4000-8000-000000007101"; // Adrián e Isis: fir
   await ctx.close();
 }
 
+// ── Templos de Placer: red, pasaporte, presencia, conformidad, ayuda y Dirección ──
+const TEMPLE = { madrid: "templo-de-venus-madrid", barcelona: "casa-hathor-barcelona", valencia: "jardin-de-ishtar-valencia" };
+const madridDay = (offset) => {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  return new Date(Date.parse(`${today}T00:00:00Z`) + offset * 86400000).toISOString().slice(0, 10);
+};
+/** Lo que el servidor pone en el formulario «Estoy en…» para que funcione sin JavaScript: con eso se puede repetir el envío a mano. */
+let presenceReplay = null;
+{
+  // Amado con Oro (Mateo): la red está cerrada.
+  const { ctx, page } = await session("member-oro");
+  await page.goto(`${BASE}/templos`);
+  await page.locator('[data-temples="closed"]').waitFor();
+  const text = await page.locator("main").innerText();
+  check("un Amado con Oro no ve la red de Templos: ni un Templo, ni quién está, ni eventos", !/Templo de Venus|Casa Hathor|Jardín de Ishtar|Valeria|Noche de jazz/.test(text) && (await page.locator("[data-temple], [data-presence]").count()) === 0);
+  check("la puerta cerrada explica qué es y lleva a Membresías", text.includes("Se abre con el paquete Ultra o superior") && (await page.locator('main a[href="/membresias"]').count()) > 0);
+  await page.goto(`${BASE}/templos/${TEMPLE.madrid}`);
+  await page.waitForURL(/\/templos$/, { timeout: 10000 }).catch(() => {});
+  check("con Oro tampoco se entra a la ficha de un Templo por su dirección", page.url().endsWith("/templos") && (await page.locator('[data-temples="closed"]').count()) === 1, page.url());
+  await ctx.close();
+}
+{
+  const { ctx, page } = await session("member");
+  await page.goto(`${BASE}/templos`);
+  await page.locator('[data-temples="open"]').waitFor();
+  const scores = (await page.locator("section[data-city] > div > details > summary .ld-fold-value").allInnerTexts()).map(Number);
+  check("el Amado con paquete alto ve los cuatro Templos afiliados, ordenados por puntuación", scores.length === 4 && scores.every((n, i) => i === 0 || scores[i - 1] >= n) && (await page.getByText("Villa Lupercal").count()) === 0, scores.join(" ≥ "));
+  check("ve los eventos de su rango, también la velada de El Portal Rojo", (await page.locator(`[data-temple="${TEMPLE.madrid}"] [data-event-rank]`).count()) === 3);
+  check("su pasaporte empieza con tres sellos", (await page.locator('[data-passport-value="Sellos"]').textContent()).trim() === "3");
+  check("las cortesías de su paquete son de hostelería", (await page.locator("[data-perks] li").allTextContents()).join(" | ") === "Copa de bienvenida | Guardarropa | Zona reservada, donde la haya | Spa de la casa, donde lo haya | Conserjería de la casa");
+
+  await page.goto(`${BASE}/templos/${TEMPLE.barcelona}`);
+  await page.locator("summary", { hasText: "Sellar mi pasaporte" }).click();
+  await page.getByLabel("Código de recepción").fill("NO-ES-ESTE");
+  await page.getByRole("button", { name: "Sellar mi pasaporte" }).click();
+  await page.getByText("Ese código no es el de la recepción").waitFor();
+  check("un código de recepción equivocado no sella", true);
+  await page.getByLabel("Código de recepción").fill("hathor2026");
+  await page.getByRole("button", { name: "Sellar mi pasaporte" }).click();
+  await page.locator("[data-stamped-today]").waitFor();
+  check("con el código de la recepción el Amado sella su pasaporte, una vez al día", true);
+  await page.locator("summary", { hasText: "Higiene, discreción y trato" }).click();
+  await page.locator(`[data-review-form="${TEMPLE.barcelona}"]`).getByLabel("Trato").selectOption("4");
+  await page.getByRole("button", { name: "Guardar mi reseña" }).click();
+  await page.getByText("Reseña guardada").waitFor();
+  check("con un sello puede reseñar higiene, discreción y trato", true);
+  check("la huella del código de afiliación tiene 64 caracteres y está comprobada", /^[0-9a-f]{64}$/.test((await page.locator("[data-affiliation-hash]").textContent()).trim()) && (await page.locator("[data-affiliation-check]").textContent()).includes("Huella comprobada"));
+  await page.goto(`${BASE}/templos`);
+  check("el pasaporte sube de nivel con un Templo distinto", (await page.locator('[data-passport-value="Sellos"]').textContent()).trim() === "4" && (await page.locator('[data-passport-value="Nivel"]').textContent()).trim() === "Conocedor");
+
+  // Conformidad: en el chat, dentro de «Memoria de encuentros», cada parte confirma una vez.
+  await page.goto(`${BASE}/mensajes/00000000-0000-4000-8000-000000004050`);
+  await page.locator("summary", { hasText: "Memoria de encuentros" }).click();
+  const pending = page.locator('[data-conformity="pending"]');
+  await pending.waitFor();
+  for (const group of await pending.locator("fieldset").all()) await group.getByLabel("Sí").check();
+  await pending.getByRole("button", { name: "Confirmar el encuentro" }).click();
+  await page.getByText("Conformidad guardada").waitFor();
+  await page.locator('[data-conformity="given"]').waitFor();
+  check("el Amado confirma su encuentro una vez y ya no puede cambiarlo", (await page.locator('[data-conformity="pending"]').count()) === 0);
+  const studio = await page.goto(`${BASE}/studio/templos`);
+  check("un Amado no llega al formulario «Estoy en…»", studio.url().includes("/feed"), studio.url());
+  await ctx.close();
+}
+{
+  const { ctx, page } = await session("professional");
+  await page.goto(`${BASE}/studio/templos`);
+  await page.getByRole("heading", { name: "Templos", exact: true }).waitFor();
+  const form = page.locator("form:has(#pf-temple)");
+  const named = await form.evaluate((f) => [...f.elements].map((el) => el.getAttribute("name")).filter((n) => n && !n.startsWith("$")));
+  check("«Estoy en…» solo pide Templo y fechas: no hay campo para anunciar a otra persona", named.join(",") === "temple,startsOn,endsOn", named.join(","));
+  await form.getByLabel("En qué Templo").selectOption(TEMPLE.valencia);
+  await form.getByLabel("Desde").fill(madridDay(20));
+  await form.getByLabel("Hasta").fill(madridDay(25));
+  await form.getByRole("button", { name: "Anunciar que estoy" }).click();
+  await page.locator(`[data-my-presence="${TEMPLE.valencia}"]`).waitFor();
+  check("la Amante anuncia «Estoy en…» con fechas", true);
+  await form.getByLabel("En qué Templo").selectOption(TEMPLE.barcelona);
+  await form.getByLabel("Desde").fill(madridDay(22));
+  await form.getByLabel("Hasta").fill(madridDay(23));
+  await form.getByRole("button", { name: "Anunciar que estoy" }).click();
+  await page.getByText("Ya has anunciado que estás en otro sitio esos días").waitFor();
+  check("no puede anunciar que está en dos sitios los mismos días", true);
+  await form.getByLabel("Desde").fill(madridDay(1));
+  await form.getByLabel("Hasta").fill(madridDay(90));
+  await form.getByRole("button", { name: "Anunciar que estoy" }).click();
+  await page.getByText("Una presencia dura como mucho 60 días").waitFor();
+  check("una presencia no pasa de 60 días", true);
+
+  await page.goto(`${BASE}/templos/${TEMPLE.valencia}`);
+  check("su presencia sale en la ficha del Templo", (await page.locator('[data-presence="valeria.noir"]').count()) === 1);
+  check("la Amante no tiene dónde sellar: el pasaporte es del Amado", (await page.getByText("Sellar mi pasaporte").count()) === 0);
+
+  // El mismo envío, repetido a mano con la sesión de otra cuenta, no crea nada (ver más abajo).
+  const html = await (await ctx.request.get(`${BASE}/studio/templos`)).text();
+  const at = html.indexOf('id="pf-temple"');
+  const formHtml = html.slice(html.lastIndexOf("<form", at), at);
+  presenceReplay = [...formHtml.matchAll(/<input type="hidden" name="([^"]+)"(?: value="([^"]*)")?/g)].map((m) => [m[1], (m[2] ?? "").replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&amp;/g, "&")]);
+
+  await page.goto(`${BASE}/studio/templos`);
+  await page.locator(`[data-my-presence="${TEMPLE.valencia}"]`).getByRole("button", { name: /Quitar mi presencia/ }).click();
+  await page.locator(`[data-my-presence="${TEMPLE.valencia}"]`).waitFor({ state: "detached" });
+  check("y la quita ella cuando quiere", true);
+
+  // Ayuda confidencial: llega a moderación y en su pantalla no queda rastro.
+  await page.locator("summary", { hasText: "Ayuda confidencial" }).click();
+  const police = await page.locator("[data-police-line]").innerText();
+  check("el botón de ayuda enseña el canal de la Policía contra la trata", police.includes("900 10 50 90") && police.includes("trata@policia.es"), police.slice(0, 70));
+  const plea = `Me tienen retenida y me han quitado el pasaporte. ${RUN}`;
+  await page.getByLabel("Qué pasa").fill(plea);
+  await page.getByRole("button", { name: "Pedir ayuda a moderación" }).click();
+  await page.locator("[data-help-sent]").waitFor();
+  check("una petición de ayuda con palabras que el filtro corta se envía igual", true);
+  await page.reload();
+  check("en la pantalla de la Amante no queda copia de lo que escribió", !(await page.content()).includes(RUN) && (await page.locator("[data-help-sent]").count()) === 0);
+  await page.goto(`${BASE}/notificaciones`);
+  check("ni un aviso que la delate", !/ayuda/i.test(await page.locator("main").innerText()));
+
+  await page.goto(`${BASE}/llamas`);
+  const trust = await page.locator("li.ld-xp [data-trust]").evaluateAll((els) => els.map((el) => Number(el.dataset.trust)));
+  check("la Amante ve la puntuación de confianza de quien le encendió una llama", trust.length >= 3 && trust.every((n) => n >= 0 && n <= 100), trust.join(", "));
+  await ctx.close();
+}
+// Nadie crea una presencia para otra persona: el envío de «Estoy en…» repetido con otra sesión no hace nada.
+for (const role of ["member", "admin", "professional"]) {
+  const { ctx, page } = await session(role);
+  const multipart = Object.fromEntries([...presenceReplay, ["temple", TEMPLE.valencia], ["startsOn", madridDay(30)], ["endsOn", madridDay(33)]]);
+  const res = await ctx.request.post(`${BASE}/studio/templos`, { multipart, headers: { origin: BASE }, maxRedirects: 0 }).catch((e) => ({ status: () => `sin respuesta: ${e.message.slice(0, 60)}` }));
+  await page.goto(`${BASE}/templos/${TEMPLE.valencia}`);
+  const present = await page.locator("[data-presence]").evaluateAll((els) => els.map((el) => el.dataset.presence));
+  if (role === "professional") {
+    // Control: con la sesión de la propia Amante, ese mismo envío sí anuncia SU presencia. Así se sabe que la repetición es válida.
+    check("control: el envío repetido con la sesión de la propia Amante crea su presencia", present.includes("valeria.noir"), `HTTP ${res.status()} · ${present.join(", ")}`);
+  } else {
+    check(`${role === "member" ? "un Amado" : "administración"} no puede crear una presencia, ni para sí ni para otra persona`, present.join(",") === "ishtar.rouge", `HTTP ${res.status()} · ${present.join(", ")}`);
+  }
+  await ctx.close();
+}
+{
+  const { ctx, page } = await session("admin");
+  await page.goto(`${BASE}/admin/templos`);
+  await page.getByRole("heading", { name: "Templos", exact: true }).waitFor();
+  const plea = page.locator('li[data-help="open"]', { hasText: RUN });
+  await plea.waitFor();
+  check("la petición llega a moderación, marcada como urgente", (await plea.getByText("Urgente").count()) === 1 && (await plea.innerText()).includes("valeria.noir"));
+  await plea.getByRole("button", { name: "Atendida" }).click();
+  await page.getByText("Petición atendida").waitFor();
+  check("moderación atiende la petición de ayuda", true);
+  check("en la gestión de Templos no hay forma de anunciar ni mover la presencia de una Amante", (await page.locator('input[name="startsOn"], input[name="endsOn"], select[name="temple"]').count()) === 0);
+
+  const pendingTemple = page.locator("details.ld-fold", { hasText: "Villa Lupercal" });
+  await pendingTemple.locator("summary").click();
+  await pendingTemple.getByLabel(/El responsable ha leído el código/).check();
+  await pendingTemple.getByLabel(/He comprobado, fuera de esta pantalla/).check();
+  await pendingTemple.getByRole("button", { name: "Afiliar", exact: true }).click();
+  await page.locator('[data-admin-temple="villa-lupercal-sevilla"][data-status="affiliated"]').waitFor();
+  check("Dirección afilia un Templo pendiente y queda la huella SHA-256 de su código", /^[0-9a-f]{64}$/.test((await page.locator('[data-admin-temple="villa-lupercal-sevilla"] [data-admin-hash]').textContent()).trim()));
+  await page.goto(`${BASE}/templos`);
+  check("un Templo recién afiliado entra en la red", (await page.getByText("Villa Lupercal").count()) > 0 && (await page.locator("section[data-city]").count()) === 5);
+
+  await page.goto(`${BASE}/admin/direccion`);
+  await page.getByRole("heading", { name: "Panel de dirección" }).waitFor();
+  check("el panel de Dirección dibuja las cinco series semanales con su tabla alternativa", (await page.locator("figure[data-chart] svg[role='img']").count()) === 5 && (await page.locator("table.dv-table").count()) >= 1);
+  await page.locator("summary", { hasText: "Palancas" }).click();
+  const levers = await page.locator("[data-levers] li").allInnerTexts();
+  check("las palancas son frases completas sobre la plataforma", levers.some((l) => l.includes("En Bilbao hay un Templo sin horario publicado.")) && levers.every((l) => !/encuentro|servicio/i.test(l)), `${levers.length} palancas`);
+  const panel = await page.locator("main").evaluate((el) => {
+    for (const d of el.querySelectorAll("details")) d.open = true;
+    return el.innerText;
+  });
+  check("en el panel de Dirección no sale ninguna persona", !/@[a-z]|valeria|isis|adri[aá]n|\bleo\b|dar[ií]o|cleo/i.test(panel));
+  const svg = page.locator('figure[data-chart="messages"] svg');
+  await svg.focus();
+  await page.keyboard.press("ArrowLeft");
+  check("una gráfica se recorre con el teclado y dice la cifra de cada semana", /mensajes · semana del/.test(await page.locator('figure[data-chart="messages"] .dv-tip').innerText()));
+  await ctx.close();
+}
+
 // ── Administración ───────────────────────────────────────────
 {
   const { ctx, page } = await session("admin");

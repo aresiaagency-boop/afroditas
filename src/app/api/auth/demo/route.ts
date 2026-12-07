@@ -1,10 +1,16 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createSession } from "@/lib/auth/session";
 import { q1 } from "@/lib/db";
-import { DEMO } from "@/lib/db/seed";
+import { DEMO, uid } from "@/lib/db/seed";
 import { demoLoginEnabled } from "@/lib/env";
 
-const TARGETS = { admin: { id: DEMO.admin, to: "/admin" }, professional: { id: DEMO.pro, to: "/studio" }, member: { id: DEMO.member, to: "/feed" } } as const;
+const TARGETS = {
+  admin: { id: DEMO.admin, to: "/admin" },
+  professional: { id: DEMO.pro, to: "/studio" },
+  member: { id: DEMO.member, to: "/feed" },
+  // Mateo, Amado con paquete Oro: para ver lo que ese paquete NO abre (la red de Templos, cerrada).
+  "member-oro": { id: uid(52), to: "/feed" },
+} as const;
 
 /** Acceso de DEMOSTRACIÓN: solo existe en simulación o con ALLOW_DEMO_LOGIN=true. */
 export async function POST(req: NextRequest) {
