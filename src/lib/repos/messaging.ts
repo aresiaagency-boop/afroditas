@@ -33,11 +33,14 @@ export async function getConversation(conversationId: string, userId: string) {
     [conversationId, userId],
   );
   if (!conv) return null;
-  const messages = await q<{ id: string; sender_id: string; body: string; ai_drafted: boolean; created_at: Date }>(
-    `SELECT id, sender_id, body, ai_drafted, created_at FROM messages WHERE conversation_id = $1::uuid ORDER BY created_at ASC LIMIT 200`,
-    [conversationId],
-  );
-  await q(`UPDATE messages SET read_at = now() WHERE conversation_id = $1::uuid AND sender_id <> $2::uuid AND read_at IS NULL`, [conversationId, userId]);
+  // Leer los mensajes y marcarlos como leídos no dependen uno de otro (la lectura no trae `read_at`): van a la vez.
+  const [messages] = await Promise.all([
+    q<{ id: string; sender_id: string; body: string; ai_drafted: boolean; created_at: Date }>(
+      `SELECT id, sender_id, body, ai_drafted, created_at FROM messages WHERE conversation_id = $1::uuid ORDER BY created_at ASC LIMIT 200`,
+      [conversationId],
+    ),
+    q(`UPDATE messages SET read_at = now() WHERE conversation_id = $1::uuid AND sender_id <> $2::uuid AND read_at IS NULL`, [conversationId, userId]),
+  ]);
   return {
     id: conv.id,
     proId: conv.pro_id,

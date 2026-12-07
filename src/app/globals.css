@@ -20,9 +20,10 @@
   --color-amethyst: #24102f;
   --color-safe: #2bff9e;
 
-  --font-display: "Bodoni Moda Variable", "Didot", "Bodoni MT", serif;
-  --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-mono: "Geist Mono Variable", ui-monospace, "SF Mono", monospace;
+  /* Delante va el mismo archivo latino, precargado con `next/font` (src/app/fonts.ts). */
+  --font-display: var(--font-display-latin), "Bodoni Moda Variable", "Didot", "Bodoni MT", serif;
+  --font-sans: var(--font-sans-latin), "Instrument Sans Variable", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-mono-latin), "Geist Mono Variable", ui-monospace, "SF Mono", monospace;
 
   --radius-gem: 1.75rem;
   --radius-pill: 999px;
@@ -31,12 +32,6 @@
 }
 
 @property --plasma-angle {
-  syntax: "<angle>";
-  initial-value: 0deg;
-  inherits: false;
-}
-/* Ángulo del plasma rosa que gira dentro de una gema elegida. */
-@property --gem-a {
   syntax: "<angle>";
   initial-value: 0deg;
   inherits: false;
@@ -86,6 +81,17 @@
   }
 }
 
+/* Escaleras con la forma de `ease-in-out` (cada peldaño vale la curva en su punto medio): el efecto
+   recorre la misma curva, pero solo cambia N veces por ciclo en vez de 60 por segundo, y el navegador
+   solo repinta cuando cambia. Las usan el pavé (10 cambios/s), la brasa (15/s) y el parpadeo de la
+   llama (30/s) de la estrella. Lo que se mueve en línea recta usa `steps()` directamente. */
+:root {
+  --stair-70: linear(0 0% 1.43%, .001 1.43% 2.86%, .002 2.86% 4.29%, .005 4.29% 5.71%, .008 5.71% 7.14%, .012 7.14% 8.57%, .017 8.57% 10%, .023 10% 11.43%, .029 11.43% 12.86%, .037 12.86% 14.29%, .045 14.29% 15.71%, .054 15.71% 17.14%, .065 17.14% 18.57%, .076 18.57% 20%, .088 20% 21.43%, .101 21.43% 22.86%, .114 22.86% 24.29%, .129 24.29% 25.71%, .145 25.71% 27.14%, .161 27.14% 28.57%, .178 28.57% 30%, .197 30% 31.43%, .215 31.43% 32.86%, .235 32.86% 34.29%, .255 34.29% 35.71%, .277 35.71% 37.14%, .298 37.14% 38.57%, .321 38.57% 40%, .343 40% 41.43%, .367 41.43% 42.86%, .39 42.86% 44.29%, .414 44.29% 45.71%, .439 45.71% 47.14%, .463 47.14% 48.57%, .488 48.57% 50%, .512 50% 51.43%, .537 51.43% 52.86%, .561 52.86% 54.29%, .586 54.29% 55.71%, .61 55.71% 57.14%, .633 57.14% 58.57%, .657 58.57% 60%, .679 60% 61.43%, .702 61.43% 62.86%, .723 62.86% 64.29%, .745 64.29% 65.71%, .765 65.71% 67.14%, .785 67.14% 68.57%, .803 68.57% 70%, .822 70% 71.43%, .839 71.43% 72.86%, .855 72.86% 74.29%, .871 74.29% 75.71%, .886 75.71% 77.14%, .899 77.14% 78.57%, .912 78.57% 80%, .924 80% 81.43%, .935 81.43% 82.86%, .946 82.86% 84.29%, .955 84.29% 85.71%, .963 85.71% 87.14%, .971 87.14% 88.57%, .977 88.57% 90%, .983 90% 91.43%, .988 91.43% 92.86%, .992 92.86% 94.29%, .995 94.29% 95.71%, .998 95.71% 97.14%, .999 97.14% 98.57%, 1 98.57% 100%);
+  --stair-43: linear(0 0% 2.33%, .002 2.33% 4.65%, .007 4.65% 6.98%, .013 6.98% 9.3%, .022 9.3% 11.63%, .033 11.63% 13.95%, .046 13.95% 16.28%, .062 16.28% 18.6%, .08 18.6% 20.93%, .1 20.93% 23.26%, .123 23.26% 25.58%, .148 25.58% 27.91%, .176 27.91% 30.23%, .205 30.23% 32.56%, .237 32.56% 34.88%, .271 34.88% 37.21%, .306 37.21% 39.53%, .343 39.53% 41.86%, .381 41.86% 44.19%, .42 44.19% 46.51%, .46 46.51% 48.84%, .5 48.84% 51.16%, .54 51.16% 53.49%, .58 53.49% 55.81%, .619 55.81% 58.14%, .657 58.14% 60.47%, .694 60.47% 62.79%, .729 62.79% 65.12%, .763 65.12% 67.44%, .795 67.44% 69.77%, .824 69.77% 72.09%, .852 72.09% 74.42%, .877 74.42% 76.74%, .9 76.74% 79.07%, .92 79.07% 81.4%, .938 81.4% 83.72%, .954 83.72% 86.05%, .967 86.05% 88.37%, .978 88.37% 90.7%, .987 90.7% 93.02%, .993 93.02% 95.35%, .998 95.35% 97.67%, 1 97.67% 100%);
+  --stair-27: linear(.001 0% 3.7%, .006 3.7% 7.41%, .017 7.41% 11.11%, .034 11.11% 14.81%, .056 14.81% 18.52%, .085 18.52% 22.22%, .12 22.22% 25.93%, .16 25.93% 29.63%, .207 29.63% 33.33%, .258 33.33% 37.04%, .314 37.04% 40.74%, .374 40.74% 44.44%, .436 44.44% 48.15%, .5 48.15% 51.85%, .564 51.85% 55.56%, .626 55.56% 59.26%, .686 59.26% 62.96%, .742 62.96% 66.67%, .793 66.67% 70.37%, .84 70.37% 74.07%, .88 74.07% 77.78%, .915 77.78% 81.48%, .944 81.48% 85.19%, .966 85.19% 88.89%, .983 88.89% 92.59%, .994 92.59% 96.3%, .999 96.3% 100%);
+  --stair-48: linear(0 0% 2.08%, .002 2.08% 4.17%, .005 4.17% 6.25%, .01 6.25% 8.33%, .017 8.33% 10.42%, .026 10.42% 12.5%, .037 12.5% 14.58%, .049 14.58% 16.67%, .064 16.67% 18.75%, .08 18.75% 20.83%, .098 20.83% 22.92%, .118 22.92% 25%, .14 25% 27.08%, .164 27.08% 29.17%, .19 29.17% 31.25%, .217 31.25% 33.33%, .246 33.33% 35.42%, .277 35.42% 37.5%, .309 37.5% 39.58%, .342 39.58% 41.67%, .376 41.67% 43.75%, .411 43.75% 45.83%, .446 45.83% 47.92%, .482 47.92% 50%, .518 50% 52.08%, .554 52.08% 54.17%, .589 54.17% 56.25%, .624 56.25% 58.33%, .658 58.33% 60.42%, .691 60.42% 62.5%, .723 62.5% 64.58%, .754 64.58% 66.67%, .783 66.67% 68.75%, .81 68.75% 70.83%, .836 70.83% 72.92%, .86 72.92% 75%, .882 75% 77.08%, .902 77.08% 79.17%, .92 79.17% 81.25%, .936 81.25% 83.33%, .951 83.33% 85.42%, .963 85.42% 87.5%, .974 87.5% 89.58%, .983 89.58% 91.67%, .99 91.67% 93.75%, .995 93.75% 95.83%, .998 95.83% 97.92%, 1 97.92% 100%);
+}
+
 /* Letra un 12,5 % mayor en toda la app: Tailwind mide en rem, así que todo sube a la vez. */
 html {
   background: #100710;
@@ -109,14 +115,22 @@ body {
   min-height: 100dvh;
   font-family: var(--font-sans);
   color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+/* El fondo no se desplaza con la página. Va en una capa fija propia y no en `background-attachment: fixed`:
+   así el navegador no lo repinta en cada fotograma de scroll. Se ve igual. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background:
     radial-gradient(60rem 40rem at 85% -10%, rgb(217 0 168 / 0.22), transparent 60%),
     radial-gradient(50rem 36rem at -10% 20%, rgb(255 40 0 / 0.13), transparent 60%),
     radial-gradient(70rem 50rem at 50% 115%, rgb(200 162 255 / 0.16), transparent 60%),
     linear-gradient(180deg, #100710 0%, #1a0b22 55%, #100710 100%);
-  background-attachment: fixed;
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
 }
 
 /* Pavé: engaste de puntos de luz sobre obsidiana (Swarovski shine). */
@@ -238,7 +252,8 @@ body {
   background-clip: text;
   color: transparent;
   padding-bottom: 0.08em;
-  animation: shine-sheen 6s linear infinite;
+  /* 180 pasos en 6 s (30 por segundo): cada paso repinta el texto y su resplandor, que es lo caro. */
+  animation: shine-sheen 6s steps(180) infinite;
 }
 .shine-diosa {
   background-image: linear-gradient(100deg, #ff5fb4 0%, #fff0f8 22%, #ff1493 46%, #ff8fd0 68%, #fff0f8 84%, #ff1493 100%);
@@ -329,7 +344,10 @@ body {
   mask:
     linear-gradient(#000 0 0) content-box exclude,
     linear-gradient(#000 0 0);
-  animation: plasma-spin var(--plasma-speed, 7s) linear infinite;
+  /* Sin animación. `--plasma` se resuelve en `:root`, con `--plasma-angle` a 0deg, así que animar el
+     ángulo aquí nunca movió el degradado: solo obligaba a recalcular estilos 60 veces por segundo en
+     cada borde. Para que gire de verdad hay que declarar aquí el `conic-gradient(from var(--plasma-angle), …)`
+     y animarlo con `plasma-spin`; cuesta un repintado por borde y fotograma. */
   pointer-events: none;
 }
 .ld-plasma::after {
@@ -486,23 +504,43 @@ body {
     inset 0 -1px 0 rgb(92 0 58 / 0.4),
     0 0 1.3rem -0.2rem rgb(255 20 147 / 0.75),
     0 14px 28px -14px rgb(0 0 0 / 0.9);
-  animation: rose-breathe 3.2s ease-in-out infinite;
 }
-@keyframes rose-breathe {
-  0%,
-  100% {
+/* El resplandor respira entre dos sombras. Cada una vive en un pseudo-elemento y solo se anima su
+   opacidad: lo mueve el compositor y la página no se repinta. Con movimiento reducido queda la sombra fija de arriba. */
+@media (prefers-reduced-motion: no-preference) {
+  .ld-btn[data-variant="rose"] {
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 0.6),
       inset 0 -1px 0 rgb(92 0 58 / 0.4),
-      0 0 1.1rem -0.3rem rgb(255 20 147 / 0.6),
       0 14px 28px -14px rgb(0 0 0 / 0.9);
   }
+  .ld-btn[data-variant="rose"]::before,
+  .ld-btn[data-variant="rose"]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  .ld-btn[data-variant="rose"]::before {
+    box-shadow: 0 0 1.1rem -0.3rem rgb(255 20 147 / 0.6);
+    animation: ld-glow-out 3.2s ease-in-out infinite;
+  }
+  .ld-btn[data-variant="rose"]::after {
+    opacity: 0;
+    box-shadow: 0 0 2.3rem 0 rgb(255 20 147 / 0.95);
+    animation: ld-glow-in 3.2s ease-in-out infinite;
+  }
+}
+/* Fundido entre el resplandor de reposo (sale) y el de máximo (entra). */
+@keyframes ld-glow-out {
   50% {
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.6),
-      inset 0 -1px 0 rgb(92 0 58 / 0.4),
-      0 0 2.3rem 0 rgb(255 20 147 / 0.95),
-      0 14px 28px -14px rgb(0 0 0 / 0.9);
+    opacity: 0;
+  }
+}
+@keyframes ld-glow-in {
+  50% {
+    opacity: 1;
   }
 }
 /* El destello cruza solo, cada pocos segundos, sin esperar al cursor. */
@@ -832,12 +870,26 @@ button.ld-chip {
   height: 0.5rem;
   border-radius: 50%;
   background: #ff2800;
-  box-shadow: 0 0 0 0 rgb(255 40 0 / 0.7);
-  animation: ld-pulse-ring 1.8s ease-out infinite;
+}
+/* El anillo que se abre es un disco del mismo rojo que crece y se apaga (transform + opacity). */
+@media (prefers-reduced-motion: no-preference) {
+  .ld-pulse {
+    position: relative;
+  }
+  .ld-pulse::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: #ff2800;
+    opacity: 0.7;
+    animation: ld-pulse-ring 1.8s ease-out infinite;
+  }
 }
 @keyframes ld-pulse-ring {
   to {
-    box-shadow: 0 0 0 0.6rem rgb(255 40 0 / 0);
+    transform: scale(3.4);
+    opacity: 0;
   }
 }
 
@@ -1074,10 +1126,12 @@ dialog.ld-modal::backdrop {
 }
 
 /* ── Estrella de Ishtar: la llama que la recorre ────────────── */
+/* La llama avanza 30 veces por segundo (165 pasos en 5,5 s): menos de 2 px por paso en el logotipo
+   más grande. Dibujar un trazo de SVG no lo puede hacer el compositor, así que cada cambio es un repintado. */
 .ishtar-flame {
   stroke-dasharray: 13 87;
   animation:
-    ishtar-burn 5.5s linear infinite,
+    ishtar-burn 5.5s steps(165) infinite,
     ishtar-flicker 0.9s ease-in-out infinite alternate;
 }
 .ishtar-flame-core {
@@ -1087,7 +1141,8 @@ dialog.ld-modal::backdrop {
 }
 .ishtar-flame-b {
   stroke-dasharray: 8 92;
-  animation-delay: -2.75s, -0.4s;
+  /* Media vuelta de desfase, ajustada al paso de 1/30 s para que las dos llamas cambien en el mismo fotograma. */
+  animation-delay: -2.7667s, -0.4s;
   opacity: 0.85;
 }
 .ishtar-ember {
@@ -1121,6 +1176,23 @@ dialog.ld-modal::backdrop {
   }
   to {
     opacity: 0.6;
+  }
+}
+/* Donde el navegador entiende `linear()`, los efectos lentos cambian a saltos pequeños en vez de en cada
+   fotograma: el pavé 10 veces por segundo (70 y 43 peldaños), la brasa 15 y el parpadeo de la llama 30.
+   Sin `linear()` siguen con su curva continua de siempre. */
+@supports (animation-timing-function: linear(0, 1)) {
+  .pave {
+    animation-timing-function: var(--stair-70);
+  }
+  .pave::after {
+    animation-timing-function: var(--stair-43);
+  }
+  .ishtar-flame {
+    animation-timing-function: steps(165), var(--stair-27);
+  }
+  .ishtar-ember {
+    animation-timing-function: var(--stair-48);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1261,6 +1333,7 @@ dialog.ld-modal::backdrop {
 
   /* Constelación de las 33 experiencias: una gema por experiencia. */
   .ld-gem {
+    position: relative;
     flex: none;
     width: 0.62rem;
     height: 0.62rem;
@@ -1280,27 +1353,59 @@ dialog.ld-modal::backdrop {
   .ld-gem[data-state="shared"] {
     background: #ff2800;
     box-shadow: 0 0 0.6rem 0.05rem rgb(255 40 0 / 0.85);
-    animation: ld-heartbeat 1.5s ease-in-out infinite;
-    animation-delay: calc(var(--i, 0) * -70ms);
+  }
+  /* Latido. La gema solo cambia de tamaño (transform) y el resplandor de cada golpe es un pseudo-elemento
+     que solo cambia de opacidad: las dos cosas las anima el compositor, sin repintar la página. */
+  @media (prefers-reduced-motion: no-preference) {
+    .ld-gem[data-state="shared"],
+    .ld-gem[data-state="calling"] {
+      box-shadow: 0 0 0.5rem 0 rgb(255 40 0 / 0.7);
+      animation: ld-heartbeat 1.5s ease-in-out infinite;
+      animation-delay: calc(var(--i, 0) * -70ms);
+    }
+    .ld-gem[data-state="shared"]::after,
+    .ld-gem[data-state="calling"]::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      box-shadow: 0 0 1.15rem 0.25rem rgb(255 40 0 / 0.95);
+      opacity: 0;
+      animation: ld-heartglow 1.5s ease-in-out infinite;
+      animation-delay: calc(var(--i, 0) * -70ms);
+    }
   }
   @keyframes ld-heartbeat {
     0%,
     55%,
     100% {
       transform: rotate(45deg) scale(1);
-      box-shadow: 0 0 0.5rem 0 rgb(255 40 0 / 0.7);
     }
     12% {
       transform: rotate(45deg) scale(1.5);
-      box-shadow: 0 0 1.15rem 0.25rem rgb(255 40 0 / 0.95);
     }
     24% {
       transform: rotate(45deg) scale(1.05);
-      box-shadow: 0 0 0.55rem 0 rgb(255 40 0 / 0.7);
     }
     36% {
       transform: rotate(45deg) scale(1.32);
-      box-shadow: 0 0 0.95rem 0.15rem rgb(255 40 0 / 0.88);
+    }
+  }
+  /* Cuánto del resplandor máximo se ve en cada golpe (0 = el de reposo). */
+  @keyframes ld-heartglow {
+    0%,
+    55%,
+    100% {
+      opacity: 0;
+    }
+    12% {
+      opacity: 1;
+    }
+    24% {
+      opacity: 0.08;
+    }
+    36% {
+      opacity: 0.68;
     }
   }
 
@@ -1311,20 +1416,39 @@ dialog.ld-modal::backdrop {
   .ld-gem[data-state="chosen"] {
     background:
       radial-gradient(circle, #fff 0 16%, transparent 24%),
-      conic-gradient(from var(--gem-a), #ff1493, #ffe1f1, #ff00cf, #ff7ac4, #ff1493);
+      conic-gradient(#ff1493, #ffe1f1, #ff00cf, #ff7ac4, #ff1493);
     box-shadow: 0 0 0.6rem 0.06rem rgb(255 20 147 / 0.85);
-    animation: gem-plasma 3.2s linear infinite;
+  }
+  /* El plasma gira dentro de la gema: un cuadrado mayor con el mismo degradado da vueltas (transform)
+     recortado por la gema, y el punto blanco del centro va encima. Antes se animaba el ángulo del
+     degradado y cada gema se repintaba en cada fotograma. */
+  @media (prefers-reduced-motion: no-preference) {
+    .ld-gem[data-state="chosen"] {
+      overflow: hidden;
+      background: none;
+    }
+    .ld-gem[data-state="chosen"]::before {
+      content: "";
+      position: absolute;
+      inset: -25%;
+      background: conic-gradient(#ff1493, #ffe1f1, #ff00cf, #ff7ac4, #ff1493);
+      animation: gem-plasma 3.2s linear infinite;
+    }
+    .ld-gem[data-state="chosen"]::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle, #fff 0 16%, transparent 24%);
+    }
   }
   @keyframes gem-plasma {
     to {
-      --gem-a: 360deg;
+      transform: rotate(360deg);
     }
   }
   .ld-gem[data-state="calling"] {
     background: #ff2800;
     box-shadow: 0 0 0.5rem 0 rgb(255 40 0 / 0.7);
-    animation: ld-heartbeat 1.5s ease-in-out infinite;
-    animation-delay: calc(var(--i, 0) * -70ms);
   }
 
   /* Aviso importante de seguridad: verde plasma vivo que respira. */
@@ -1338,19 +1462,33 @@ dialog.ld-modal::backdrop {
     box-shadow:
       inset 0 0 0 1px rgb(43 255 158 / 0.12),
       0 0 1.2rem -0.45rem rgb(43 255 158 / 0.55);
-    animation: safe-breathe 4.2s ease-in-out infinite;
   }
-  @keyframes safe-breathe {
-    0%,
-    100% {
-      box-shadow:
-        inset 0 0 0 1px rgb(43 255 158 / 0.12),
-        0 0 1.2rem -0.45rem rgb(43 255 158 / 0.55);
+  /* Respira entre el resplandor de reposo (::before) y el de máximo (::after, con su filo interior):
+     solo cambia la opacidad de cada uno. Animar la sombra de una caja tan grande obligaba a volver a
+     difuminarla entera en cada fotograma. Con movimiento reducido queda la sombra fija de arriba. */
+  @media (prefers-reduced-motion: no-preference) {
+    .ld-safe {
+      box-shadow: inset 0 0 0 1px rgb(43 255 158 / 0.12);
     }
-    50% {
-      box-shadow:
-        inset 0 0 0 1px rgb(43 255 158 / 0.28),
-        0 0 2.4rem -0.3rem rgb(43 255 158 / 0.85);
+    .ld-safe::before,
+    .ld-safe::after {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      border-radius: inherit;
+      pointer-events: none;
+    }
+    .ld-safe::before {
+      box-shadow: 0 0 1.2rem -0.45rem rgb(43 255 158 / 0.55);
+      animation: ld-glow-out 4.2s ease-in-out infinite;
+    }
+    .ld-safe::after {
+      opacity: 0;
+      box-shadow: 0 0 2.4rem -0.3rem rgb(43 255 158 / 0.85);
+      /* El filo interior pasa de 0,12 a 0,28: 0,18 encima del 0,12 fijo. */
+      outline: 1px solid rgb(43 255 158 / 0.18);
+      outline-offset: -2px;
+      animation: ld-glow-in 4.2s ease-in-out infinite;
     }
   }
   .ld-safe-eyebrow {
@@ -1423,30 +1561,43 @@ dialog.ld-modal::backdrop {
     box-shadow:
       inset 0 0 0 1px rgb(255 40 0 / 0.8),
       0 0 0.9rem -0.2rem rgb(255 40 0 / 0.7);
-    animation: ld-ember-glow 1.5s ease-in-out infinite;
+  }
+  /* Mismo pulso que la gema: la sombra de reposo queda fija y la de cada golpe es un pseudo-elemento
+     que solo cambia de opacidad. */
+  @media (prefers-reduced-motion: no-preference) {
+    .ld-ember {
+      position: relative;
+      box-shadow:
+        inset 0 0 0 1px rgb(255 40 0 / 0.7),
+        0 0 0.8rem -0.25rem rgb(255 40 0 / 0.6);
+    }
+    .ld-ember::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      box-shadow:
+        inset 0 0 0 1px rgb(255 40 0 / 1),
+        0 0 1.7rem 0 rgb(255 40 0 / 0.95);
+      opacity: 0;
+      animation: ld-ember-glow 1.5s ease-in-out infinite;
+    }
   }
   @keyframes ld-ember-glow {
     0%,
     55%,
     100% {
-      box-shadow:
-        inset 0 0 0 1px rgb(255 40 0 / 0.7),
-        0 0 0.8rem -0.25rem rgb(255 40 0 / 0.6);
+      opacity: 0;
     }
     12% {
-      box-shadow:
-        inset 0 0 0 1px rgb(255 40 0 / 1),
-        0 0 1.7rem 0 rgb(255 40 0 / 0.95);
+      opacity: 1;
     }
     24% {
-      box-shadow:
-        inset 0 0 0 1px rgb(255 40 0 / 0.8),
-        0 0 0.9rem -0.2rem rgb(255 40 0 / 0.65);
+      opacity: 0.15;
     }
     36% {
-      box-shadow:
-        inset 0 0 0 1px rgb(255 40 0 / 0.95),
-        0 0 1.35rem -0.05rem rgb(255 40 0 / 0.85);
+      opacity: 0.72;
     }
   }
 
@@ -1517,6 +1668,16 @@ dialog.ld-modal::backdrop {
   }
   .ld-gem[data-state="calling"] {
     background: Canvas;
+  }
+  .ld-gem::before,
+  .ld-gem::after,
+  .ld-ember::after,
+  .ld-safe::before,
+  .ld-safe::after,
+  .ld-pulse::before,
+  .ld-btn[data-variant="rose"]::before,
+  .ld-btn[data-variant="rose"]::after {
+    display: none;
   }
   /* Los títulos iluminados vuelven a ser texto normal del sistema. */
   .shine {

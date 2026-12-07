@@ -28,6 +28,23 @@ Sin `DATABASE_URL` la app arranca con PGlite (PostgreSQL embebido en memoria), e
 migraciones de `db/migrations` y carga `src/lib/db/seed.ts`. Todo lo simulado lleva la etiqueta
 «Simulación» en la cabecera y en `/studio/conexiones`. Un solo SQL para los dos motores.
 
+Arrancar PGlite desde cero ejecuta `initdb` dentro de WebAssembly, que es lo más lento de un arranque en frío.
+`npm run build` lo hace una vez (`scripts/sim-snapshot.mjs`) y deja en `db/simulation/` el directorio de datos con las
+migraciones aplicadas; `src/lib/db/snapshot.ts` lo carga si corresponde exactamente a `db/migrations` y, si no,
+arranca desde cero como siempre. Los datos ficticios se siembran en cada arranque: sus fechas son relativas a «ahora».
+
+## Velocidad
+
+- **La portada es estática.** `/` no lee cookies ni sesión. La puerta de edad va en el HTML y la oculta
+  `html[data-adult="1"]`, que pone un guion en línea del `<head>` antes del primer pintado. Quien trae cookie de
+  sesión recibe `/portada` (reescritura en `next.config.ts`), que comprueba la sesión y cambia dos rótulos.
+- **Una espera, no tres.** El layout con sesión solo espera a saber quién mira; el recuento de avisos se resuelve
+  mientras la página pide sus datos (`shell/unread.tsx`), y cada página pide lo suyo a la vez (`Promise.all`).
+- **Respuesta al toque.** Las pantallas de la barra inferior tienen `loading.tsx`. No lo tienen las que responden con
+  404 o redirección según los datos (perfil, conversación, acuerdo, administración): el estado HTTP se decide antes de pintar.
+- **Efectos.** Lo que se anima sin parar usa `transform` y `opacity`, o cambia a saltos (`steps()`, escaleras `--stair-*`);
+  fuera de pantalla se pausa (`shell/pause-offscreen.tsx`). Antes de añadir una animación continua, mide con `npm run perf`.
+
 ## Capas
 
 | Capa | Ubicación | Regla |

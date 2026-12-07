@@ -94,6 +94,19 @@ pantalla (no de página entera: en esas la barra fija sale a media página) arri
 No ve lo que no es geometría: una jerarquía rota, un color sin contraste, un texto feo partido en tres líneas.
 Las capturas hay que mirarlas igual.
 
+## Velocidad
+
+`npm run perf` (`scripts/perf.mjs`, servidor recién arrancado, `BASE_URL` con `localhost`) mide y compara con los
+presupuestos de `eval/perf.jsonl`; sale con código 1 si alguno se supera.
+
+- **HTTP** con `curl`: espera hasta el primer byte (primera petición y mediana de cinco) y peso del HTML. `-- --http` mide solo esto y sirve contra producción.
+- **Navegador** (Chromium sin GPU, CPU ×4, 4G simulada, 390×844 y 1440×900): FCP, LCP, CLS, TBT, JS/CSS/fuentes transferidos, fps al hacer scroll y tiempo de respuesta al tocar la barra inferior.
+- **En reposo**: milisegundos de CPU por segundo que gasta la página sin que nadie la toque (estilo, pintado, capas, raster), sin frenar la CPU. Es el número más estable y el que delata una animación cara.
+- `-- --cold` mide el arranque en frío de `next start`; `PERF_CSS="…"` inyecta CSS para saber cuánto cuesta un efecto antes de tocarlo; `-- --runs 3` repite y da la mediana.
+
+Los números valen para comparar un cambio con otro en la misma máquina. No son los de un teléfono ni una red reales:
+eso, y PostgreSQL real, siguen sin medir.
+
 ## Estado a 2026-12-05
 
 | Comprobación | Resultado |

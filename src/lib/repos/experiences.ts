@@ -1,13 +1,18 @@
 import "server-only";
+import { cache } from "react";
 import { q, q1 } from "@/lib/db";
 import { EXPERIENCE_IDS, getExperience } from "@/lib/experiences/catalog";
 
 const NOT_BLOCKED_PAIR = `NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $1::uuid AND b.blocked_id = u.id) OR (b.blocker_id = u.id AND b.blocked_id = $1::uuid))`;
 
-export async function getChoices(userId: string): Promise<string[]> {
+/**
+ * `cache()` de React: dentro de una misma petición, las elecciones de una persona se leen una sola vez
+ * aunque las pidan la página y varios repositorios. No guarda nada entre peticiones ni entre personas.
+ */
+export const getChoices = cache(async (userId: string): Promise<string[]> => {
   const rows = await q<{ experience_id: string }>(`SELECT experience_id FROM experience_choices WHERE user_id = $1::uuid`, [userId]);
   return rows.map((r) => r.experience_id).filter((id) => EXPERIENCE_IDS.includes(id));
-}
+});
 
 export async function setChoice(userId: string, experienceId: string, on: boolean): Promise<boolean> {
   if (!getExperience(experienceId)) return false;
@@ -50,7 +55,8 @@ export type AmanteAffinity = {
 
 /** Para un Amado: todas las Amantes visibles, ordenadas por coincidencias con sus deseos. */
 export async function amantesForAmado(memberId: string): Promise<AmanteAffinity[]> {
-  const mine = await getChoices(memberId);
+  // Las dos lecturas no dependen una de otra: van a la vez.
+  const minePromise = getChoices(memberId);
   const rows = await q<{
     user_id: string; alias: string; display_name: string; city: string; verified: boolean; available_now: boolean;
     offers: string[] | null; lit: boolean; matched: boolean; conversation_id: string | null; quiet_days: number | null;
@@ -67,6 +73,7 @@ export async function amantesForAmado(memberId: string): Promise<AmanteAffinity[
       WHERE u.role = 'professional' AND u.status = 'active' AND u.age_verified_at IS NOT NULL AND ${NOT_BLOCKED_PAIR}`,
     [memberId],
   );
+  const mine = await minePromise;
   return rows
     .map((r) => {
       const offers = (r.offers ?? []).filter((id) => EXPERIENCE_IDS.includes(id));
@@ -96,7 +103,7 @@ export type AmadoFlame = {
  * Los deseos de un Amado no se muestran a nadie a quien él no haya elegido.
  */
 export async function flamesForAmante(proId: string): Promise<AmadoFlame[]> {
-  const mine = await getChoices(proId);
+  const minePromise = getChoices(proId);
   const rows = await q<{
     user_id: string; alias: string; display_name: string; wishes: string[] | null; matched: boolean; created_at: Date;
     conversation_id: string | null; quiet_days: number | null;
@@ -113,6 +120,7 @@ export async function flamesForAmante(proId: string): Promise<AmadoFlame[]> {
       ORDER BY f.matched_at IS NOT NULL, f.created_at DESC`,
     [proId],
   );
+  const mine = await minePromise;
   return rows.map((r) => ({
     userId: r.user_id, alias: r.alias, displayName: r.display_name,
     // De sus deseos solo viaja lo que coincide con lo que ella ofrece.

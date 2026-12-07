@@ -5,10 +5,10 @@ import { SignJWT, jwtVerify } from "jose";
 import { cache } from "react";
 import { q1 } from "@/lib/db";
 import { sessionSecret } from "@/lib/env";
+import { ADULT_COOKIE, SESSION_COOKIE } from "./cookies";
 import type { Role } from "./rbac";
 
-export const SESSION_COOKIE = "afr_session";
-export const ADULT_COOKIE = "afr_adult";
+export { ADULT_COOKIE, SESSION_COOKIE };
 const MAX_AGE = 60 * 60 * 24 * 7;
 
 export type Viewer = {

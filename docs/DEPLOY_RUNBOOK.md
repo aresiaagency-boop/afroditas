@@ -136,6 +136,14 @@ APP_URL=https://URL-DE-LA-VISTA-PREVIA npm run doctor
 
 No actives `ALLOW_DEMO_LOGIN` en producción.
 
+### Región de las funciones
+
+`vercel.json` fija `"regions": ["cdg1"]` (París). Antes las funciones corrían en `iad1` (EE. UU.) y el público está
+en España: cada página dinámica cruzaba el Atlántico dos veces. **Revísala cuando se sepa dónde está el PostgreSQL
+de EasyPanel:** la función habla con la base varias veces por página, así que debe estar en la región de Vercel
+más cercana a la base (por ejemplo `fra1` si el servidor está en Alemania), aunque quede algo más lejos del público.
+La portada (`/`) es estática y no depende de la región: la sirve la red de distribución desde el punto más cercano.
+
 ## 5. n8n
 
 Instancia: `https://afroditas-n8n.7dklrk.easypanel.host`

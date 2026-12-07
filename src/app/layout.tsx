@@ -1,4 +1,7 @@
 import type { Metadata, Viewport } from "next";
+import { PauseOffscreen } from "@/components/shell/pause-offscreen";
+import { VISITOR_STATE_SCRIPT } from "@/lib/auth/cookies";
+import { displayLatin, monoLatin, sansLatin } from "./fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -18,13 +21,18 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es">
+    // El guion del <head> añade `data-adult` antes de hidratar: React no debe tomarlo por un desajuste.
+    <html lang="es" className={`${sansLatin.variable} ${displayLatin.variable} ${monoLatin.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: VISITOR_STATE_SCRIPT }} />
+      </head>
       <body>
         <a href="#contenido" className="sr-only-focusable ld-chip fixed left-3 top-3 z-[100]">
           Saltar al contenido
         </a>
         <div className="pave" aria-hidden="true" />
         <div className="relative z-[1]">{children}</div>
+        <PauseOffscreen />
       </body>
     </html>
   );

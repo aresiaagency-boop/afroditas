@@ -2,6 +2,7 @@ import "server-only";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { env, isSimulation } from "@/lib/env";
+import { loadSnapshot, type LiteCtor } from "./snapshot";
 
 export interface Db {
   query<T = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<T[]>;
@@ -47,8 +48,10 @@ async function createPostgres(): Promise<Db> {
 }
 
 async function createSimulation(): Promise<Db> {
-  const { PGlite } = await import("@electric-sql/pglite");
-  const lite = new PGlite();
+  const { PGlite } = (await import("@electric-sql/pglite")) as unknown as { PGlite: LiteCtor };
+  const migrations = await readMigrations();
+  const restored = await loadSnapshot(PGlite, migrations);
+  const lite = restored ?? new PGlite();
   const db: Db = {
     driver: "pglite-simulation",
     async query<T>(sql: string, params: unknown[] = []) {
@@ -59,7 +62,7 @@ async function createSimulation(): Promise<Db> {
       await lite.exec(sql);
     },
   };
-  for (const m of await readMigrations()) await db.exec(m.sql);
+  if (!restored) for (const m of migrations) await db.exec(m.sql);
   const { seedSimulation } = await import("./seed");
   await seedSimulation(db);
   return db;

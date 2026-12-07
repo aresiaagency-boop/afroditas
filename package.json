@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "node scripts/sim-snapshot.mjs && next build",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
@@ -16,7 +16,8 @@
     "screenshots": "node scripts/screenshots.mjs",
     "audit:layout": "node scripts/layout-audit.mjs",
     "db:seed-demo": "node --conditions=react-server scripts/seed-demo.mjs",
-    "vercel-build": "node scripts/migrate.mjs --if-enabled && next build",
+    "vercel-build": "node scripts/migrate.mjs --if-enabled && node scripts/sim-snapshot.mjs && next build",
+    "perf": "node scripts/perf.mjs",
     "doctor": "node scripts/doctor.mjs",
     "secrets": "node scripts/gen-secrets.mjs",
     "n8n:deploy": "node scripts/n8n-deploy.mjs"

@@ -11,7 +11,7 @@ const filter = process.argv[2];
 
 const ROUTES = {
   anon: ["/", "/entrar"],
-  member: ["/feed", "/explorar", "/afinidades", "/llamas", "/perfil/valeria.noir", "/perfil/isis.dorada", "/mensajes", "/mensajes/00000000-0000-4000-8000-000000004050", "/colecciones", "/notificaciones", "/diosas", "/ajustes", "/cupido", "/portal-rojo", "/portal-rojo/acuerdo/00000000-0000-4000-8000-000000007101", "/membresias"],
+  member: ["/", "/feed", "/explorar", "/afinidades", "/llamas", "/perfil/valeria.noir", "/perfil/isis.dorada", "/mensajes", "/mensajes/00000000-0000-4000-8000-000000004050", "/colecciones", "/notificaciones", "/diosas", "/ajustes", "/cupido", "/portal-rojo", "/portal-rojo/acuerdo/00000000-0000-4000-8000-000000007101", "/membresias"],
   professional: ["/studio", "/afinidades", "/llamas", "/studio/reservado", "/studio/agentes", "/studio/contenido", "/studio/conexiones", "/mensajes", "/portal-rojo", "/membresias", "/studio/comisiones"],
   admin: ["/admin"],
 };

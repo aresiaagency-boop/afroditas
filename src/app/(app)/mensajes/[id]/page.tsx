@@ -17,9 +17,9 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
   const viewer = await requireViewer();
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-  const conv = await getConversation(id, viewer.id);
+  // Las tres lecturas comprueban por su cuenta que quien mira participa en la conversación: van a la vez.
+  const [conv, ctx, encounters] = await Promise.all([getConversation(id, viewer.id), sharedInConversation(id, viewer.id), listEncounters(id, viewer.id)]);
   if (!conv) notFound();
-  const [ctx, encounters] = await Promise.all([sharedInConversation(conv.id, viewer.id), listEncounters(conv.id, viewer.id)]);
   const shared = ctx?.shared ?? [];
   const isAmante = conv.proId === viewer.id;
   const tone = toneForRole(viewer.role);

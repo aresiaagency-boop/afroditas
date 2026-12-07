@@ -1,9 +1,11 @@
-import { Bell, Bookmark, Compass, Flame, House, LayoutDashboard, MessageCircle, Settings, ShieldCheck } from "lucide-react";
+import { Bookmark, Compass, Flame, House, LayoutDashboard, MessageCircle, Settings, ShieldCheck } from "lucide-react";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 import { logout } from "@/app/actions";
 import { DiamondAvatar, FloatingDock, GlassNotificationProvider, SimBadge, type DockItem } from "@/components/diamond";
+import { NotificationsLink, UnreadMessagesBadge, UnreadNotificationsLink } from "@/components/shell/unread";
 import { Wordmark } from "@/components/shell/wordmark";
 import { ADULT_COOKIE, requireViewer } from "@/lib/auth/session";
 import { isSimulation } from "@/lib/env";
@@ -13,7 +15,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const viewer = await requireViewer();
   if ((await cookies()).get(ADULT_COOKIE)?.value !== "1") redirect("/");
   if (!viewer.onboarded) redirect("/bienvenida");
-  const unread = await countUnread(viewer.id);
+  // Sin `await`: el recuento se resuelve mientras la página pide sus propios datos (ver `shell/unread.tsx`).
+  const unread = countUnread(viewer.id);
 
   const icon = "h-[1.35rem] w-[1.35rem]";
   const items: DockItem[] = [
@@ -21,7 +24,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { href: "/explorar", label: "Explorar", icon: <Compass className={icon} aria-hidden="true" /> },
   ];
   if (viewer.role !== "admin") items.push({ href: "/llamas", label: "Llamas", icon: <Flame className={icon} aria-hidden="true" /> });
-  items.push({ href: "/mensajes", label: "Mensajes", icon: <MessageCircle className={icon} aria-hidden="true" />, badge: unread.messages });
+  items.push({ href: "/mensajes", label: "Mensajes", icon: <><MessageCircle className={icon} aria-hidden="true" /><Suspense fallback={null}><UnreadMessagesBadge unread={unread} /></Suspense></> });
   // En el dock cabe un rótulo corto; el nombre completo va en `ariaLabel`.
   if (viewer.role === "professional") items.push({ href: "/studio", label: "Panel", ariaLabel: "Panel de control de Diosas", icon: <LayoutDashboard className={icon} aria-hidden="true" /> });
   if (viewer.role === "member") items.push({ href: "/colecciones", label: "Guardado", icon: <Bookmark className={icon} aria-hidden="true" /> });
@@ -65,10 +68,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                 <span className="shine shine-fuego">El Portal Rojo</span>
               </Link>
             )}
-            <Link href="/notificaciones" className="ld-btn relative" data-variant="ghost" data-size="icon" aria-label={`Notificaciones${unread.notifications ? `, ${unread.notifications} sin leer` : ""}`}>
-              <Bell className="h-5 w-5" aria-hidden="true" />
-              {unread.notifications > 0 && <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-[#ff2800] ring-2 ring-[#100710]" aria-hidden="true" />}
-            </Link>
+            <Suspense fallback={<NotificationsLink />}>
+              <UnreadNotificationsLink unread={unread} />
+            </Suspense>
             <Link href={viewer.role === "professional" ? `/perfil/${viewer.alias}` : "/ajustes"} className="ld-avatar-link" aria-label={`Tu cuenta: ${viewer.displayName}`}>
               <DiamondAvatar seed={viewer.alias} name={viewer.displayName} size={44} />
             </Link>

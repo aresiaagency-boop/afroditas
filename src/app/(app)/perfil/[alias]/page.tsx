@@ -24,6 +24,10 @@ export default async function ProfilePage({ params }: { params: Promise<{ alias:
   const { alias: raw } = await params;
   const alias = decodeURIComponent(raw).toLowerCase();
   if (!/^[a-z0-9_.]{3,24}$/.test(alias)) notFound();
+  // Lo que desea quien mira solo depende de quien mira: se pide a la vez que el perfil, y así la tanda de
+  // después cabe entera en las cinco conexiones del pool (con seis, la sexta esperaba otra ida y vuelta).
+  const minePromise = viewer.role === "member" ? getChoices(viewer.id) : null;
+  minePromise?.catch(() => undefined); // si el perfil no existe nadie la espera: que un fallo suyo no quede sin atender
   const profile = await getProfileByAlias(alias, viewer.id);
   if (!profile) notFound();
 
@@ -31,13 +35,15 @@ export default async function ProfilePage({ params }: { params: Promise<{ alias:
   const isPro = profile.role === "professional";
   // Un perfil privado de miembro solo muestra su tarjeta básica a terceros.
   const hidden = profile.isPrivate && !isSelf && viewer.role !== "admin" && !isPro;
-  const [posts, services] = hidden ? [[], []] : await Promise.all([getPostsByAuthor(viewer, profile.userId), isPro ? getServices(profile.userId) : Promise.resolve([])]);
 
   // Las 33 experiencias: lo que ella ofrece frente a lo que desea quien mira. Los deseos de un Amado solo se muestran a él mismo.
   const amadoLooking = isPro && viewer.role === "member" && !isSelf;
-  const [theirs, mine, flame, reserved] = await Promise.all([
+  // Todo lo que cuelga del perfil se pide a la vez: una sola espera en vez de dos seguidas.
+  const [posts, services, theirs, mine, flame, reserved] = await Promise.all([
+    hidden ? Promise.resolve([]) : getPostsByAuthor(viewer, profile.userId),
+    !hidden && isPro ? getServices(profile.userId) : Promise.resolve([]),
     isPro || isSelf ? getChoices(profile.userId) : Promise.resolve([]),
-    amadoLooking ? getChoices(viewer.id) : Promise.resolve([]),
+    amadoLooking && minePromise ? minePromise : Promise.resolve([]),
     amadoLooking
       ? q1<{ matched: boolean; conversation_id: string | null }>(
           `SELECT f.matched_at IS NOT NULL AS matched, c.id AS conversation_id FROM flames f
