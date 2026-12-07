@@ -146,3 +146,11 @@ Por privado a la administración del proyecto. No abras un issue público con de
 - **Lo que decide el servidor.** Qué es el archivo se calcula en servidor a partir del nombre y el tipo. El nombre y el texto de un guion pasan el filtro de la casa antes de guardarse o de ir al generador.
 - **Vistas previas.** Los recortes y las portadas son direcciones `blob:` locales, que se sueltan al quitar el archivo o enviar la pieza.
 
+## Comisión de Templo (2026-12-07)
+
+- **Quién paga.** AFRODITAS, de su parte. La liquidación de la Amante no se toca: el repositorio de comisiones solo escribe en su propia tabla (un test lo comprueba) y la base rechaza una comisión mayor que la parte de la casa en esa operación o por encima del 10 %.
+- **De qué nace.** De un plan de placer liquidado (contenido a distancia) o de la cuota mensual de una Amante que figuraba en la casa en ese momento: había aceptado antes y no se había ido. Lo vendido antes de entrar o después de salir no cuenta. No existe el origen «encuentro» (la base lo rechaza).
+- **Qué ve el club.** Totales por mes: por cobrar, cobrado y número de operaciones. Ni nombres ni operaciones sueltas. A cada Amante se le dice en su panel que la casa cobra esa comisión, que a ella no se le descuenta nada y que, si es la única de la casa, el total deja deducir sus ventas de planes.
+- **Pago.** Solo Dirección (`commission.pay`), pasados 14 días, con referencia y apunte en auditoría. Si el plan se devuelve antes, la comisión pendiente se anula.
+- **Pendiente.** Abogado (art. 187 CP) y gestoría (factura del club, IVA).
+

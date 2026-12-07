@@ -54,11 +54,12 @@ describe("La cuenta de un club no es una persona de la red", () => {
   it("toda acción de la cuenta pasa por guardTemple y toda acción de la Amante por su permiso", () => {
     const src = readFileSync(new URL("../src/app/house-actions.ts", import.meta.url), "utf8");
     const actions = src.split(/\nexport async function /).slice(1);
-    expect(actions.length).toBe(9);
+    expect(actions.length).toBe(10);
     const hers = ["answerInviteAction", "leaveHouseAction", "showHouseOnProfileAction"];
     for (const a of actions) {
       const name = a.slice(0, a.indexOf("("));
-      expect(a, name).toMatch(hers.includes(name) ? /await guard\("temple\.join"/ : /await guardTemple\(/);
+      // Pagar la comisión de un Templo es de Dirección; lo demás, del club o de la Amante.
+      expect(a, name).toMatch(name === "payTempleAction" ? /await guard\("commission\.pay"/ : hers.includes(name) ? /await guard\("temple\.join"/ : /await guardTemple\(/);
     }
   });
 });

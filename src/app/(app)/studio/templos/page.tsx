@@ -8,6 +8,7 @@ import { HouseMemberButtons, InviteAnswerButtons } from "@/components/temples/ho
 import { TempleLogo } from "@/components/temples/temple-logo";
 import { requireRole } from "@/lib/auth/session";
 import { housesOf } from "@/lib/repos/house";
+import { TEMPLE_COMMISSION_BPS } from "@/lib/temples/commission";
 import { myPresences, reviewableTemples, templeOptions } from "@/lib/repos/temples";
 import { ownTrust } from "@/lib/repos/trust";
 import { fmtPresence } from "@/lib/temples/format";
@@ -68,6 +69,11 @@ export default async function StudioTemplesPage() {
           <p className="mt-4 max-w-[66ch] text-sm text-[var(--ink-faint)]">
             Figurar en una casa no te cuesta nada ni te obliga a nada: el Templo no te cobra, no ve tus mensajes, tus ingresos ni tu agenda, y no puede usar tu cuenta. Te vas
             cuando quieras, con un botón. Si alguien te presiona para aceptar o para quedarte, dilo en «Ayuda confidencial», más abajo.
+          </p>
+          <p className="mt-3 max-w-[66ch] text-sm text-[var(--ink-faint)]" data-house-disclosure>
+            Para que lo sepas: mientras figuras en una casa, AFRODITAS paga a ese Templo una comisión del {TEMPLE_COMMISSION_BPS / 100} % de tu cuota y de los planes de placer que
+            vendas. La paga AFRODITAS de su parte: a ti no se te descuenta nada y cobras lo mismo. El Templo ve el total de cada mes, no tus pedidos; si eres la única de la casa,
+            por ese total puede deducir cuánto has vendido en planes.
           </p>
         </Fold>
         <Fold open tone="pink" title="Estoy en…" hint={presences.length ? "Dónde has anunciado que estás" : "Aún no has anunciado ninguna presencia"} value={presences.length}>

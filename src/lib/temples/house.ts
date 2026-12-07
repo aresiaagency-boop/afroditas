@@ -6,9 +6,10 @@ import { createHash } from "node:crypto";
  * Lo que un Templo puede hacer con su cuenta: llevar su ficha, poner su logotipo y sus datos de contacto, aceptar
  * su compromiso, invitar a una Amante y dejar de tenerla en su lista. Nada más.
  * Lo que no existe, a propósito: crear o usar la cuenta de una Amante, cobrarle algo o un porcentaje de lo que gana,
- * ver sus mensajes, sus deseos, sus ingresos o su agenda, y escribir en su nombre.
+ * ver sus mensajes, sus deseos, el detalle de sus ingresos o su agenda, y escribir en su nombre.
+ * Si el Templo gana algo es porque se lo paga AFRODITAS de su parte (`commission.ts`), nunca ella.
  */
-export const HOUSE_TERMS_VERSION = "casa-1";
+export const HOUSE_TERMS_VERSION = "casa-2";
 
 /** Lo que acepta la cuenta del Templo. Cada cláusula es una frase que se puede comprobar. */
 export const HOUSE_TERMS = [
@@ -17,7 +18,8 @@ export const HOUSE_TERMS = [
   "Cada Amante tiene su propia cuenta, que solo abre ella con su identidad. El Templo no crea, no usa y no pide la cuenta ni las claves de nadie.",
   "Una Amante figura en la casa solo si ella lo acepta, y deja de figurar en cuanto ella quiera, sin dar motivos y sin coste.",
   "El Templo no cobra a ninguna Amante por figurar, ni un porcentaje de lo que gane, dentro o fuera de la plataforma.",
-  "El Templo no ve mensajes, deseos, acuerdos, ingresos ni agenda de ninguna Amante, y no escribe ni contesta en su nombre.",
+  "AFRODITAS puede pagar al Templo una comisión por la actividad en la plataforma de las Amantes de su casa: planes de placer a distancia y cuota mensual. Sale de la parte de AFRODITAS; a la Amante no se le descuenta nada. No hay comisión sobre encuentros.",
+  "El Templo no ve mensajes, deseos, acuerdos ni agenda de ninguna Amante, ni el detalle de sus ingresos: de la comisión solo ve el total de cada mes. No escribe ni contesta en nombre de nadie.",
   "Solo personas adultas. La edad y la identidad de cada Amante las comprueba AFRODITAS, no el Templo.",
   "AFRODITAS puede suspender la cuenta del Templo y su afiliación en cualquier momento.",
 ] as const;

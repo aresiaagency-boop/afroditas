@@ -102,6 +102,8 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 - `npm test`: 480 tests en 16 archivos (46 nuevos en `tests/house.test.ts`, con 18 casos de `eval/contenido.jsonl`). E2E: 191/191 en simulación y 191/191 contra PostgreSQL 16.15 en modo real. `audit:layout` sin hallazgos en `/templo`, `/templos/*`, `/studio/templos`, `/perfil/*`, `/studio/contenido` y `/entrar`.
 - Migraciones `0013_templos_cuenta.sql` (rol `temple`, cuenta y datos del club, `temple_members`) y `0014_contenido_adjunto.sql` (ficha del archivo en `media_jobs`) aplican en PGlite y en PostgreSQL 16.
 - Alta de un club desde la bienvenida, probada a mano en modo real sobre PostgreSQL: «Llevo un club» → `/templo` vacío → ficha → pendiente; ya no entra en pantallas de personas (5 de 5).
+- Comisión de Templo pagada por la casa: `tests/temple-commission.test.ts` (12 tests). Total: 492 tests en 17 archivos; E2E 194/194 en simulación y en PostgreSQL 16 real (migración 0015 incluida).
+- Investigado: el paquete oficial `@vercel/blob` 2.9.0 admite `access: 'private'`, lectura con `get()`, subida directa desde el navegador (`upload` + `handleUpload`, con multiparte) y direcciones temporales firmadas (`presignUrl`). Higgsfield tiene subida propia: `POST /files/generate-upload-url` → `upload_url`, `upload_headers`, `public_url`. **Sin verificar:** el nombre del campo de imagen o vídeo de entrada de cada modelo (su documentación está en `docs.higgsfield.ai`, bloqueada por la red de este entorno, igual que `vercel.com`).
 - Los recortes de una foto y los fotogramas de un vídeo se hacen en el navegador (canvas); el E2E comprueba que no sale ningún envío grande del navegador.
 
 ## No verificado (requiere credenciales o acceso real)
@@ -174,7 +176,7 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 
 ## Decisiones de producto tomadas (revisables por la dueña del producto)
 
-- **El club NO cobra un 10 % a las Amantes ni maneja sus cuentas (2026-12-07).** Se pidió que el club tuviera «sus propias Amantes con sus cuentas» y cobrara el 10 % de «todos los servicios ganados» por ellas. No se construyó: un local que se queda un porcentaje de lo que ganan las mujeres que trabajan en él es el patrón del art. 187 CP, y la plataforma sería quien lo calcula y lo cobra. Lo construido: cuenta de club con ficha, logotipo y datos de contacto; el club invita y solo ella acepta; ella se va cuando quiere. Pendiente de decisión de quien dirige el producto: una comisión para el club **pagada por la casa** (no descontada a ellas), o ninguna.
+- **El club NO cobra un 10 % a las Amantes ni maneja sus cuentas (2026-12-07).** Se pidió que el club tuviera «sus propias Amantes con sus cuentas» y cobrara el 10 % de «todos los servicios ganados» por ellas. No se construyó: un local que se queda un porcentaje de lo que ganan las mujeres que trabajan en él es el patrón del art. 187 CP, y la plataforma sería quien lo calcula y lo cobra. Lo construido: cuenta de club con ficha, logotipo y datos de contacto; el club invita y solo ella acepta; ella se va cuando quiere. Decidido después en la misma sesión («La paga la casa»): el club cobra el 10 % de la base de los planes de placer y de la cuota de las Amantes de su casa, **sacado de la parte de AFRODITAS**; a ellas no se les descuenta nada, el club ve totales por mes y a cada Amante se le dice en su panel. Construido en la migración 0015.
 - **El adjunto de contenido no se sube (2026-12-07).** Sin almacén de medios aprobado y sin el esquema de entrada de imagen de Higgsfield verificado, el generador no puede trabajar sobre el archivo. Hoy: ficha, recortes y portadas en el navegador, y el guion de un texto dentro de la descripción. La pantalla lo dice.
 
 - **Se cobra por transferencia con referencia; el TPV y la domiciliación quedan construidos y apagados (2026-12-07).** El banco solo tiene contratada la cuenta. Tarjeta y Bizum no se encienden sin las claves del banco **y su aceptación por escrito** para esta actividad: las condiciones de Bizum y de muchos bancos excluyen el contenido sexual explícito. Al pedirlo, la actividad se describe tal como es.
@@ -269,7 +271,8 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 
 ## Próximos pasos
 
-0. **Decidir la comisión del club:** pagada por la casa (por ejemplo, un porcentaje de la parte de la casa o de la cuota de las Amantes que el club trae) o ninguna. Nunca descontada a ellas.
+0. **Comisión de Templo, con la gestoría:** el club tiene que facturar su comisión a la sociedad; confirmar IVA y retenciones. Y con el abogado: que pagar a un club por la actividad digital de las Amantes de su casa no choca con el art. 187 CP.
+0. La comisión por cuota se apunta al abrir las listas (no hay tarea programada): si nadie abre `/templo` ni `/admin/finanzas` durante más de un periodo, ese mes no se apunta. Si se quiere exacto, moverlo al worker.
 0. **Aprobar un almacén privado de medios** (pendiente desde el principio) y verificar en la documentación de Higgsfield cómo recibe una imagen o un vídeo de entrada. Sin las dos cosas el generador no trabaja sobre el archivo adjunto.
 0. **Abogado, antes de admitir clubes de verdad:** revisar el compromiso de la casa y el código de afiliación (art. 187 CP y tercería locativa).
 

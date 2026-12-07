@@ -7,6 +7,7 @@ import { guard, guardTemple, safetyError } from "@/lib/auth/guard";
 import { q } from "@/lib/db";
 import { audit } from "@/lib/repos/admin";
 import { acceptHouseTerms, answerInvite, endByTemple, inviteToHouse, leaveHouse, removeMyLogo, saveMyTemple, setHouseOnProfile, setMyLogo } from "@/lib/repos/house";
+import { payTempleCommissions } from "@/lib/repos/temple-commissions";
 import { LOGO_MAX_BYTES, MAX_OPEN_INVITES, REINVITE_AFTER_DAYS, validPhone, validWebsite } from "@/lib/temples/house";
 
 /**
@@ -160,3 +161,19 @@ export async function showHouseOnProfileAction(memberId: string, show: boolean):
   revalidatePath(`/perfil/${v.alias}`);
   return { ok: true };
 }
+
+/* ── Dirección: pagar a un Templo su comisión ───────────────── */
+export async function payTempleAction(templeId: string, reference: string): Promise<ActionResult> {
+  const v = await guard("commission.pay", 30, 600);
+  if ("error" in v) return { ok: false, error: v.error };
+  const ref = z.string().trim().min(3).max(120).safeParse(reference);
+  if (!uuid.safeParse(templeId).success || !ref.success) return { ok: false, error: "Escribe la referencia del pago." };
+  const res = await payTempleCommissions(templeId, ref.data);
+  if (!res.ok) return { ok: false, error: "Ese Templo no tiene nada que ya se pueda pagar." };
+  await audit(v.id, "temple.commission.paid", `temple:${templeId}`, { cents: res.cents, operations: res.operations, reference: ref.data });
+  if (res.ownerId) await notify(res.ownerId, "Comisión pagada", `AFRODITAS ha pagado la comisión de ${res.name}. Referencia: ${ref.data}.`, PANEL);
+  revalidatePath("/admin/finanzas");
+  revalidatePath(PANEL);
+  return { ok: true };
+}
+

@@ -679,6 +679,8 @@ for (const role of ["member", "admin", "professional"]) {
   await due.getByRole("button", { name: "Marcar pagada" }).click();
   await page.waitForFunction((n) => document.querySelectorAll('li[data-settlement="paid"]').length === n + 1, before);
   check("dirección paga una liquidación comprobada y con el plazo cumplido", true);
+  const templeDue = page.locator('[data-temple-due="templo-de-venus-madrid"]');
+  check("dirección ve la comisión de cada Templo y no puede pagarla antes del plazo", (await templeDue.count()) === 1 && /en espera/.test((await templeDue.textContent()) ?? "") && (await templeDue.locator("button").count()) === 0);
   check("dirección no tiene dónde publicar un plan en nombre de una Amante", (await page.getByRole("button", { name: /Publicar/ }).count()) === 0);
   await page.goto(`${BASE}/studio/finanzas`);
   await page.waitForURL((u) => !u.pathname.startsWith("/studio"), { timeout: 10000 }).catch(() => {});
@@ -935,6 +937,8 @@ for (const role of ["member", "admin", "professional"]) {
     await page.getByText("Invitación enviada").waitFor();
     await page.locator('[data-house-member="invited"][data-alias="afro.dita"]').waitFor();
     check("invita a una Amante por su alias y queda a la espera de ella", true);
+    const commission = await fold(page, "Comisión de la casa");
+    check("el club ve su comisión por meses, pagada por AFRODITAS, sin el detalle de nadie", (await commission.locator("[data-commission-month]").count()) >= 1 && /19,00/.test(await commission.innerText()) && /A ninguna Amante se le descuenta nada|lo que cobra cada Amante no cambia/.test(await commission.innerText()) && !/isis|@/i.test(await commission.locator("[data-house-commissions]").innerText()));
     check("en su panel no hay nada que cobrar a nadie", (await page.getByText(/comisi[oó]n|porcentaje de lo que gane/i).count()) >= 1 && (await page.getByRole("button", { name: /cobrar|comisi/i }).count()) === 0);
     await ctx.close();
   }
@@ -943,6 +947,7 @@ for (const role of ["member", "admin", "professional"]) {
     await page.goto(`${BASE}/studio/templos`);
     const invite = page.locator(`[data-my-house="invited"][data-temple="${SLUG}"]`);
     await invite.waitFor();
+    check("a la Amante se le dice que la casa cobra una comisión de AFRODITAS y que a ella no se le descuenta nada", /a ti no se te descuenta nada/.test((await page.locator("[data-house-disclosure]").textContent()) ?? ""));
     await page.goto(`${BASE}/perfil/valeria.noir`);
     check("una invitación sin aceptar no pone la casa en su perfil", (await page.locator("[data-profile-house]").count()) === 0);
     await page.goto(`${BASE}/studio/templos`);

@@ -2,7 +2,7 @@
 
 import { useActionState, useState, useTransition } from "react";
 import type { ActionResult } from "@/app/actions";
-import { acceptHouseTermsAction, answerInviteAction, endMemberAction, inviteAction, leaveHouseAction, removeLogoAction, saveHouseAction, showHouseOnProfileAction, uploadLogoAction } from "@/app/house-actions";
+import { acceptHouseTermsAction, answerInviteAction, endMemberAction, inviteAction, leaveHouseAction, payTempleAction, removeLogoAction, saveHouseAction, showHouseOnProfileAction, uploadLogoAction } from "@/app/house-actions";
 import { PlasmaInput, PlasmaTextarea, useNotify } from "@/components/diamond";
 
 const Problem = ({ state }: { state: ActionResult | null }) =>
@@ -187,3 +187,30 @@ export function HouseMemberButtons({ id, shown }: { id: string; shown: boolean }
     </>
   );
 }
+
+/* ── Dirección ──────────────────────────────────────────────── */
+/** Paga a un Templo la comisión que ya ha cumplido el plazo. Pide la referencia del pago. */
+export function PayTempleButton({ templeId }: { templeId: string }) {
+  const notify = useNotify();
+  const [pending, start] = useTransition();
+  return (
+    <button
+      type="button"
+      className="ld-btn ld-plasma"
+      data-variant="primary"
+      data-size="sm"
+      disabled={pending}
+      onClick={() => {
+        const reference = window.prompt("Referencia del pago al Templo (transferencia):");
+        if (!reference) return;
+        start(async () => {
+          const res = await payTempleAction(templeId, reference);
+          notify(res.ok ? { title: "Comisión pagada" } : { title: "No se pudo", body: res.error });
+        });
+      }}
+    >
+      <span className="relative">Marcar pagada</span>
+    </button>
+  );
+}
+

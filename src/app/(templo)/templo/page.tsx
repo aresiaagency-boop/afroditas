@@ -4,11 +4,16 @@ import { EndMemberButton, HouseForm, HouseTermsForm, InviteForm, LogoForm } from
 import { TempleLogo } from "@/components/temples/temple-logo";
 import { requireTemple } from "@/lib/auth/session";
 import { myHouse, myTemple } from "@/lib/repos/house";
+import { houseCommissions } from "@/lib/repos/temple-commissions";
+import { TEMPLE_COMMISSION_BPS, TEMPLE_COMMISSION_HOLD_DAYS } from "@/lib/temples/commission";
 import { HOUSE_TERMS, HOUSE_TERMS_VERSION, LOGO_MAX_BYTES, REINVITE_AFTER_DAYS } from "@/lib/temples/house";
 
 export const metadata: Metadata = { title: "Tu Templo" };
 
 const day = new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Madrid" });
+const cents = (n: number) => (n / 100).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const monthFmt = new Intl.DateTimeFormat("es-ES", { month: "long", year: "numeric", timeZone: "UTC" });
+const monthName = (m: string) => monthFmt.format(new Date(`${m}-15T12:00:00Z`));
 const STATUS = {
   pending: { label: "Pendiente de Dirección", tone: "warn" },
   affiliated: { label: "En la red", tone: "ok" },
@@ -24,7 +29,8 @@ const MEMBER = {
 /** El panel de la cuenta de un club: su ficha, su logotipo, su compromiso y las Amantes que han aceptado figurar en su casa. */
 export default async function TemplePanelPage() {
   const viewer = await requireTemple();
-  const [temple, house] = await Promise.all([myTemple(viewer.id), myHouse(viewer.id)]);
+  const [temple, house, months] = await Promise.all([myTemple(viewer.id), myHouse(viewer.id), houseCommissions(viewer.id)]);
+  const owed = months.reduce((s, m) => s + m.pendingCents, 0);
   const active = house.filter((m) => m.status === "active");
   const invited = house.filter((m) => m.status === "invited");
   const past = house.filter((m) => m.status === "declined" || m.status === "ended");
@@ -156,6 +162,41 @@ export default async function TemplePanelPage() {
               )}
             </Fold>
 
+            <Fold tone="lilac" title="Comisión de la casa" hint="La paga AFRODITAS de su parte. A ninguna Amante se le descuenta nada" value={owed ? `${cents(owed)} €` : undefined}>
+              <p className="max-w-[68ch] text-[var(--ink-soft)]">
+                AFRODITAS te paga el {TEMPLE_COMMISSION_BPS / 100} % del precio sin IVA de los planes de placer (contenido a distancia) que venden en la plataforma las Amantes
+                de tu casa, y el {TEMPLE_COMMISSION_BPS / 100} % de su cuota mensual. Sale de la parte de AFRODITAS: lo que cobra cada Amante no cambia. No hay comisión sobre
+                encuentros. Aquí ves el total de cada mes, no el detalle de nadie.
+              </p>
+              {months.length === 0 ? (
+                <p className="mt-4 text-[var(--ink-soft)]">Todavía no hay ninguna comisión apuntada.</p>
+              ) : (
+                <ul className="mt-4 grid gap-2" data-house-commissions>
+                  {months.map((m) => (
+                    <li key={m.month} className="rounded-2xl p-3.5 ring-1 ring-white/10" data-commission-month={m.month}>
+                      <p className="flex flex-wrap items-baseline justify-between gap-2">
+                        <span className="font-semibold">{monthName(m.month)}</span>
+                        <span className="text-sm text-[var(--ink-faint)]">{m.operations === 1 ? "1 operación" : `${m.operations} operaciones`}</span>
+                      </p>
+                      <dl className="mt-2 grid gap-x-4 gap-y-1 text-sm sm:grid-cols-2">
+                        <div className="flex items-baseline justify-between gap-3 sm:block">
+                          <dt className="text-[var(--ink-faint)]">Por cobrar</dt>
+                          <dd className="data">{cents(m.pendingCents)} €</dd>
+                        </div>
+                        <div className="flex items-baseline justify-between gap-3 sm:block">
+                          <dt className="text-[var(--ink-faint)]">Cobrado</dt>
+                          <dd className="data">{cents(m.paidCents)} €</dd>
+                        </div>
+                      </dl>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <p className="mt-4 max-w-[68ch] text-sm text-[var(--ink-faint)]">
+                Una comisión se paga pasados {TEMPLE_COMMISSION_HOLD_DAYS} días, por transferencia a la cuenta del club, contra tu factura. Si un plan se devuelve, su comisión se anula.
+              </p>
+            </Fold>
+
             {temple.status === "affiliated" && (
               <Fold tone="lilac" title="Código de recepción" hint="Para sellar el pasaporte de los Amados">
                 <p className="data text-2xl" data-reception-code>
@@ -168,8 +209,8 @@ export default async function TemplePanelPage() {
             <Fold tone="lilac" title="Lo que esta cuenta no hace" hint="Y no se puede activar">
               <ul className="grid max-w-[68ch] list-disc gap-2 pl-5 text-[var(--ink-soft)]">
                 <li>No crea ni maneja la cuenta de ninguna Amante. Cada una entra con su propia identidad.</li>
-                <li>No cobra nada a una Amante, ni un porcentaje de lo que gane.</li>
-                <li>No ve mensajes, deseos, acuerdos, ingresos ni agenda de nadie, y no contesta en nombre de nadie.</li>
+                <li>No cobra nada a una Amante, ni un porcentaje de lo que gane. Lo que gana el club se lo paga AFRODITAS de su parte.</li>
+                <li>No ve mensajes, deseos, acuerdos ni agenda de nadie, ni el detalle de sus ingresos, y no contesta en nombre de nadie.</li>
                 <li>No comprueba la edad de nadie: eso lo hace AFRODITAS.</li>
               </ul>
             </Fold>

@@ -175,6 +175,9 @@ no sea `ES91 2100 0418 4502 0005 1332`, que es el que firma el Amado en la prueb
 | Alta de un club desde la bienvenida, modo real | 5 de 5 (guion puntual, no está en el E2E: necesita una cuenta sin bienvenida) |
 | `npm run audit:layout` en las pantallas nuevas y cambiadas | Sin hallazgos |
 
+Con la comisión de Templo (migración 0015): 492 tests en 17 archivos (`tests/temple-commission.test.ts`, 12), E2E 194 de 194
+en simulación y contra PostgreSQL 16.15 en modo real, y maquetación sin hallazgos en `/templo`, `/studio/templos` y `/admin/finanzas`.
+
 ## Fuera de la verificación
 
 La app en ejecución sobre Vercel (las vistas previas piden sesión de Vercel), PostgreSQL, Redis y worker de EasyPanel,

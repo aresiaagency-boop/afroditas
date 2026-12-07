@@ -3,7 +3,10 @@ import Link from "next/link";
 import { DiamondDashboard, DiamondStat, Fold, ShineTitle } from "@/components/diamond";
 import { WeekChart, WeekTable } from "@/components/direction/charts";
 import { AdminOrderButtons, AdminPlanButtons, AdminSettlementButtons, EditPlanForm } from "@/components/finance/finance-forms";
+import { PayTempleButton } from "@/components/temples/house-forms";
 import { requireRole } from "@/lib/auth/session";
+import { listTempleDues } from "@/lib/repos/temple-commissions";
+import { TEMPLE_COMMISSION_BPS, TEMPLE_COMMISSION_HOLD_DAYS } from "@/lib/temples/commission";
 import { formatEuros } from "@/lib/billing/plans";
 import { ORDER_LABEL, SETTLEMENT_LABEL } from "@/lib/finance/labels";
 import { PLATFORM_FEE_BPS } from "@/lib/finance/settlement";
@@ -19,6 +22,9 @@ const plain = (cents: number) => (cents / 100).toLocaleString("es-ES", { minimum
 export default async function AdminFinancePage() {
   await requireRole("admin");
   const [totals, weeks, offers, orders, settlements] = await Promise.all([houseTotals(), houseWeekly(), listAllOffers(), listAllOrders(), listAllSettlements()]);
+  // Después de las liquidaciones: las comisiones de Templo se apuntan a partir de ellas.
+  const dues = await listTempleDues();
+  const duePayable = dues.reduce((s, d) => s + d.payableCents, 0);
   const labels = weeks.map((w) => fmtDay(w.week.slice(0, 10)));
   const series = [
     { key: "gross", label: "Vendido por semana, sin IVA", unit: "euros vendidos", values: weeks.map((w) => Math.round(w.grossCents / 100)) },
@@ -56,6 +62,38 @@ export default async function AdminFinancePage() {
             <WeekChart series={series[0]!} weeks={labels} />
             <WeekTable series={series} weeks={labels} />
           </div>
+        </Fold>
+
+        <Fold open={duePayable > 0} tone={duePayable ? "ferrari" : "lilac"} title="Comisiones de Templos" hint={`El ${TEMPLE_COMMISSION_BPS / 100} % que la casa paga a cada club, de su parte. A ninguna Amante se le descuenta nada`} value={duePayable ? formatEuros(duePayable) : undefined}>
+          {dues.length === 0 ? (
+            <p className="text-[var(--ink-soft)]">Ningún Templo con cuenta propia tiene comisiones apuntadas.</p>
+          ) : (
+            <ul className="grid gap-3">
+              {dues.map((d) => (
+                <li key={d.templeId} className="rounded-2xl p-3.5 ring-1 ring-white/10" data-temple-due={d.slug}>
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <p className="min-w-0 [overflow-wrap:anywhere]">
+                      <span className="font-semibold">{d.name}</span> {d.ownerAlias && <span className="text-[var(--ink-faint)]">· @{d.ownerAlias}</span>}
+                    </p>
+                    <span className="data">{formatEuros(d.payableCents)}</span>
+                  </div>
+                  <p className="mt-1 text-sm text-[var(--ink-soft)]">
+                    Ya se puede pagar <span className="data">{formatEuros(d.payableCents)}</span> · en espera <span className="data">{formatEuros(d.holdCents)}</span> · pagado{" "}
+                    <span className="data">{formatEuros(d.paidCents)}</span> · {d.operations === 1 ? "1 operación" : `${d.operations} operaciones`}
+                  </p>
+                  {d.payableCents > 0 && (
+                    <div className="ld-actions mt-3">
+                      <PayTempleButton templeId={d.templeId} />
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="mt-4 max-w-[66ch] text-sm text-[var(--ink-faint)]">
+            Solo nace de planes de placer liquidados y de la cuota mensual de las Amantes que figuraban en la casa en ese momento. Nunca de un encuentro. Se paga pasados{" "}
+            {TEMPLE_COMMISSION_HOLD_DAYS} días, contra la factura del club; quién factura y con qué IVA lo dice la gestoría.
+          </p>
         </Fold>
 
         <Fold open={toCharge > 0 || totals.refundsDue > 0} tone={toCharge || totals.refundsDue ? "ferrari" : "lilac"} title="Pedidos" hint={toCharge ? `${toCharge} esperan que confirmes el cobro` : "Ninguno espera cobro"} value={orders.length}>

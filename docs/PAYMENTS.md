@@ -113,3 +113,12 @@ quién (ella al Amado, o la casa al Amado y ella a la casa) y qué IVA aplica **
 Para cualquier procesador, esto es una plataforma de contenido para adultos hecha por creadoras: aplican las reglas
 de las marcas de tarjeta (consentimiento y edad de quien aparece, revisión y retirada). Sigue sin conectarse ninguno.
 
+## Comisión de Templo (2026-12-07)
+
+Un club con cuenta propia cobra de AFRODITAS el **10 % del precio sin IVA** de los planes de placer que venden en la
+plataforma las Amantes de su casa, y el 10 % de su cuota mensual. Sale de la parte de la casa: en un plan de 120 €,
+ella sigue cobrando 96 €, el club 12 € y a la casa le quedan 12 €. Nunca hay comisión sobre un encuentro.
+
+Se apunta sola al abrir `/templo` o `/admin/finanzas`, se puede pagar pasados 14 días y la paga Dirección a mano, por
+transferencia, contra la factura del club. El club ve totales por mes; el detalle es de Dirección.
+
