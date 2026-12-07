@@ -6,16 +6,17 @@ desde `/admin`. El dinero no pasa por la app.
 
 ## Paquetes
 
-| Paquete | Para | Precio al mes | Llamas al mes | Abre El Portal Rojo |
-|---|---|---|---|---|
-| Oro | Amado | 99 € | 5 | no |
-| Ultra | Amado | 249 € | 15 | no |
-| Macho Alfa | Amado | 590 € | sin límite | no |
-| El Portal Rojo | Amado | 1.490 € | sin límite | sí (es el único) |
-| Diosa Gestión | Amante | 190 € | — | — |
+| Paquete | Para | Al mes, sin IVA | Con IVA (21 %) | Llamas al mes | Abre El Portal Rojo |
+|---|---|---|---|---|---|
+| Oro | Amado | 99 € | 119,79 € | 5 | no |
+| Ultra | Amado | 249 € | 301,29 € | 15 | no |
+| Macho Alfa | Amado | 590 € | 713,90 € | sin límite | no |
+| El Portal Rojo | Amado | 1.490 € | 1.802,90 € | sin límite | sí (es el único) |
+| Diosa Gestión | Amante | 190 € | 229,90 € | — | — |
 
-Fuente única: `src/lib/billing/plans.ts`. Falta que la dueña confirme si estos importes llevan el IVA incluido:
-un precio enseñado a un consumidor en España tiene que ser el precio final.
+Fuente única: `src/lib/billing/plans.ts`. **Todos los precios son más IVA** (dueña, 2026-12-07). En pantalla va la base
+«+ IVA» y, debajo, el total con el impuesto, porque a un consumidor en España hay que enseñarle el precio final.
+Las comisiones se calculan sobre la base sin IVA. Si se vende a consumidores de otro país de la UE, el IVA es el de su país.
 
 Lo que la app ya hace cumplir: el cupo mensual de llamas, que sin paquete no se enciende ninguna, y que
 El Portal Rojo solo se abre con su paquete. Lo demás de cada lista («tu llama aparece la primera», «perfiles

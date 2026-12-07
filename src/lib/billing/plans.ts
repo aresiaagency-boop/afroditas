@@ -6,12 +6,24 @@
  */
 export type PlanId = "oro" | "ultra" | "macho-alfa" | "portal-rojo" | "diosa-gestion";
 
+/**
+ * Todos los precios son más IVA (dueña, 2026-12-07): `monthlyCents` es la base, sin impuestos.
+ * En pantalla se enseña siempre la base «+ IVA» y, al lado, el total que se paga.
+ * 21 % es el tipo general en España; si se vende a consumidores de otro país de la UE aplica el de su país.
+ */
+export const VAT_BPS = 2100;
+
+/** Precio final, con IVA, en céntimos. */
+export function withVat(cents: number): number {
+  return Math.round((cents * (10000 + VAT_BPS)) / 10000);
+}
+
 export type Plan = {
   id: PlanId;
   name: string;
   /** Para quién es: Amados (`member`) o Amantes (`professional`). */
   audience: "member" | "professional";
-  /** Precio mensual en céntimos de euro. */
+  /** Precio mensual en céntimos de euro, sin IVA. */
   monthlyCents: number;
   /** Orden dentro de su público: a más rango, más incluye. */
   rank: number;

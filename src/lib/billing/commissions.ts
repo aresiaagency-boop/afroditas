@@ -5,6 +5,7 @@ import { PLANS, type PlanId } from "./plans.ts";
  * Comisiones de las Amantes sobre los productos de la plataforma.
  *
  * Se paga por un producto de AFRODITAS que ella ha recomendado y que el Amado ha comprado: hoy, los paquetes.
+ * La base es siempre el precio sin IVA: el impuesto no es ingreso de la casa y no genera comisión.
  * Nunca por un encuentro ni por una práctica. El tope es el 10 % y está fijado aquí y en la base de datos.
  */
 export const MAX_COMMISSION_BPS = 1000; // 10 %, en puntos básicos

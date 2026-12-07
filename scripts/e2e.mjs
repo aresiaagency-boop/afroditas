@@ -334,6 +334,8 @@ const AGREEMENT = "00000000-0000-4000-8000-000000007101"; // Adrián e Isis: fir
   await page.getByRole("heading", { name: "Elige tu paquete" }).waitFor();
   const cards = await page.locator("li[data-plan]").evaluateAll((els) => els.map((el) => `${el.dataset.plan}:${el.querySelector(".data")?.textContent?.trim()}`));
   check("Membresías muestra los cuatro paquetes del Amado con sus precios", cards.join(" | ") === "oro:99 € | ultra:249 € | macho-alfa:590 € | portal-rojo:1.490 €", cards.join(" | "));
+  const totals = await page.locator("[data-plan-total] .data").allInnerTexts();
+  check("cada precio es más IVA y enseña el total con el impuesto", (await page.getByText("+ IVA al mes").count()) === 4 && totals.join(" | ") === "119,79 € | 301,29 € | 713,90 € | 1.802,90 €", totals.join(" | "));
   check("el paquete del Amado de demostración es El Portal Rojo", (await page.locator("[data-membership-status]").innerText()).includes("El Portal Rojo"));
   await ctx.close();
 }

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { DiamondCard, DiamondDashboard, DiamondStat } from "@/components/diamond";
 import { PlanRequestButtons, ReportButtons, UserButtons } from "@/components/studio/admin-actions";
-import { formatEuros, getPlan } from "@/lib/billing/plans";
+import { formatEuros, getPlan, withVat } from "@/lib/billing/plans";
 import { requireRole } from "@/lib/auth/session";
 import { integrationStatuses } from "@/lib/integrations/registry";
 import { getAdminOverview } from "@/lib/repos/admin";
@@ -106,7 +106,7 @@ export default async function AdminPage() {
                     <span className="font-semibold [overflow-wrap:anywhere]">{r.displayName}</span>{" "}
                     <span className="text-[var(--ink-faint)] [overflow-wrap:anywhere]">@{r.alias}</span>
                     <span className="block text-sm text-[var(--ink-soft)]">
-                      {r.plan.name} · {formatEuros(r.plan.monthlyCents)} al mes
+                      {r.plan.name} · {formatEuros(r.plan.monthlyCents)} + IVA al mes ({formatEuros(withVat(r.plan.monthlyCents))} con IVA)
                     </span>
                   </p>
                   <PlanRequestButtons requestId={r.id} userId={r.userId} plan={r.plan.id} />

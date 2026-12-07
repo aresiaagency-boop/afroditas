@@ -28,7 +28,7 @@ export default async function CommissionsPage() {
   const viewer = await requireRole("professional");
   const [people, referrals, commissions] = await Promise.all([referable(viewer.id), listReferrals(viewer.id), listCommissions(viewer.id)]);
   const sum = (status: Commission["status"][]) => commissions.filter((c) => status.includes(c.status)).reduce((n, c) => n + c.amountCents, 0);
-  const plans = COMMISSIONABLE.map((id) => ({ id, label: `${PLANS[id].name} · ${formatEuros(PLANS[id].monthlyCents)} al mes · tu comisión, hasta ${formatEuros(Math.floor((PLANS[id].monthlyCents * COMMISSION_BPS[id]) / 10000))}` }));
+  const plans = COMMISSIONABLE.map((id) => ({ id, label: `${PLANS[id].name} · ${formatEuros(PLANS[id].monthlyCents)} + IVA al mes · tu comisión, hasta ${formatEuros(Math.floor((PLANS[id].monthlyCents * COMMISSION_BPS[id]) / 10000))}` }));
 
   return (
     <>
@@ -37,7 +37,7 @@ export default async function CommissionsPage() {
       </ShineTitle>
       <p className="mt-4 max-w-2xl text-[var(--ink-soft)]">
         Si recomiendas un paquete a un Amado y él lo contrata, te llevas hasta el {pct(MAX_COMMISSION_BPS)} de ese paquete. Es una comisión por un
-        producto de AFRODITAS. No tiene nada que ver con tus citas: de eso la plataforma no cobra ni paga nada.
+        producto de AFRODITAS, calculada sobre su precio sin IVA. No tiene nada que ver con tus citas: de eso la plataforma no cobra ni paga nada.
       </p>
 
       <dl className="mt-6 grid gap-3 sm:grid-cols-3">

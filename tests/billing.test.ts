@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { can } from "@/lib/auth/rbac";
-import { AMANTE_PLANS, formatEuros, getPlan, MEMBER_PLANS, PLAN_IDS, PLANS } from "@/lib/billing/plans";
+import { AMANTE_PLANS, formatEuros, getPlan, MEMBER_PLANS, PLAN_IDS, PLANS, VAT_BPS, withVat } from "@/lib/billing/plans";
 import { getDb, q } from "@/lib/db";
 import { DEMO, uid } from "@/lib/db/seed";
 import { canLightFlame, cancelMembership, flameAllowance, getMembership, listOpenRequests, requestMembership, setMembership } from "@/lib/repos/billing";
@@ -26,6 +26,15 @@ describe("paquetes y precios", () => {
     expect(formatEuros(PLANS["diosa-gestion"].monthlyCents)).toBe("190 €");
     expect(formatEuros(2490)).toBe("24,90 €");
     expect(formatEuros(341005)).toBe("3.410,05 €");
+  });
+
+  it("todos los precios son más IVA: la base no cambia y el total lleva el 21 %", () => {
+    expect(VAT_BPS).toBe(2100);
+    expect(formatEuros(withVat(PLANS.oro.monthlyCents))).toBe("119,79 €");
+    expect(formatEuros(withVat(PLANS.ultra.monthlyCents))).toBe("301,29 €");
+    expect(formatEuros(withVat(PLANS["macho-alfa"].monthlyCents))).toBe("713,90 €");
+    expect(formatEuros(withVat(PLANS["portal-rojo"].monthlyCents))).toBe("1.802,90 €");
+    expect(formatEuros(withVat(PLANS["diosa-gestion"].monthlyCents))).toBe("229,90 €");
   });
 
   it("El Portal Rojo es el más caro, el de más rango y el único que abre la sección", () => {

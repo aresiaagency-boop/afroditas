@@ -5,7 +5,7 @@ import { AnswerButtons } from "@/components/billing/commission-forms";
 import { RequestPlanButton } from "@/components/billing/request-plan";
 import { Fold, ShineTitle, toneForRole } from "@/components/diamond";
 import { requireRole } from "@/lib/auth/session";
-import { AMANTE_PLANS, formatEuros, MEMBER_PLANS, type Plan } from "@/lib/billing/plans";
+import { AMANTE_PLANS, formatEuros, MEMBER_PLANS, VAT_BPS, withVat, type Plan } from "@/lib/billing/plans";
 import { flameAllowance, getMembership, openRequest } from "@/lib/repos/billing";
 import { listReferrals } from "@/lib/repos/commissions";
 
@@ -33,7 +33,10 @@ function PlanCard({ plan, current, requested, locked }: { plan: Plan; current: b
       <h2 className="display mt-2 text-3xl leading-tight">{top ? <span className="shine shine-fuego">{plan.name}</span> : plan.name}</h2>
       <p className="mt-1 text-sm text-[var(--ink-soft)]">{plan.tagline}</p>
       <p className="mt-4">
-        <span className="data text-3xl">{formatEuros(plan.monthlyCents)}</span> <span className="text-sm text-[var(--ink-soft)]">al mes</span>
+        <span className="data text-3xl">{formatEuros(plan.monthlyCents)}</span> <span className="text-sm text-[var(--ink-soft)]">+ IVA al mes</span>
+      </p>
+      <p className="mt-1 text-sm text-[var(--ink-faint)]" data-plan-total>
+        Con IVA: <span className="data whitespace-nowrap">{formatEuros(withVat(plan.monthlyCents))}</span> al mes
       </p>
       <ul className="mt-4 grid flex-1 content-start gap-2 text-sm">
         {plan.includes.map((line) => (
@@ -124,6 +127,9 @@ export default async function MembershipsPage() {
               paquete durante 30 días. Recibes un aviso aquí en cuanto esté activo.
             </p>
             <p>El cobro automático con tarjeta todavía no está conectado. Cuando lo esté, podrás pagar y renovar desde esta misma pantalla.</p>
+            <p>
+              Los precios son más IVA ({VAT_BPS / 100} %). Debajo de cada precio tienes el total que pagas al mes, con el impuesto incluido.
+            </p>
             <p>Puedes cambiar de paquete o dejarlo cuando quieras: el que tienes sigue activo hasta que termine su mes.</p>
           </div>
         </Fold>
