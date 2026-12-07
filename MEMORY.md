@@ -111,6 +111,7 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 - `npm run vercel:env` contra el proyecto real: 21 entradas, 13 nombres. Faltan en producción `DATABASE_URL` y `ADMIN_EMAILS`. Higgsfield está a medias: hay `HIGGSFIELD_API_KEY` (en los tres entornos) pero ninguna ruta de modelo, así que la app lo deja en simulación. `AUTH_SECRET`, `TOKEN_ENCRYPTION_KEY` y `WEBHOOK_SIGNING_SECRET` se comparten entre producción y vistas previas. Ninguna variable sobrante ni secreto en claro.
 - Ajustes del proyecto en Vercel: rama de producción `main` (no existe: producción solo se actualiza por API), Node 26.x, vistas previas tras el acceso de Vercel.
 - Visto en el panel de Administración de producción: Google OAuth y n8n «conectadas»; PostgreSQL, Redis, OpenAI, Higgsfield y Evolution en simulación.
+- Publicado en producción (`bc21a4e`) con confirmación expresa; el panel de Administración y `/api/health` responden. Con confirmación expresa también, `HIGGSFIELD_API_KEY` se borró de Preview y Development por la API de Vercel: queda solo en Production (`npm run vercel:env`: 0 riesgos, 2 por completar, 3 avisos).
 - **Fallo encontrado y cerrado:** `higgsfieldConfigured()` y el agente de OpenAI no miraban si la web estaba en demostración. Con la clave y el modelo puestos, cualquier visitante habría gastado saldo desde las cuentas de ejemplo. Ahora todo motor de pago exige `paidProvidersEnabled` (acceso de demostración cerrado). 12 tests en `tests/providers.test.ts`; total 504 en 18 archivos.
 
 ## No verificado (requiere credenciales o acceso real)
@@ -286,7 +287,7 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 
 ## Próximos pasos
 
-0. **Higgsfield en vivo:** (a) comprobar en `open.higgsfield.ai/api-keys` que la clave está activa y tiene saldo; (b) poner en Vercel `HIGGSFIELD_VIDEO_MODEL_PATH` y/o `HIGGSFIELD_IMAGE_MODEL_PATH` con una ruta de modelo verificada en su documentación (y `HIGGSFIELD_*_PARAMS_JSON` si el modelo pide más campos); (c) quitar la clave de `preview` y `development`. No se enciende hasta que la web salga de la demostración.
+0. **Higgsfield en vivo:** (a) comprobar en `open.higgsfield.ai/api-keys` que la clave está activa y tiene saldo; (b) poner en Vercel `HIGGSFIELD_VIDEO_MODEL_PATH` y/o `HIGGSFIELD_IMAGE_MODEL_PATH` con una ruta de modelo verificada en su documentación (y `HIGGSFIELD_*_PARAMS_JSON` si el modelo pide más campos); No se enciende hasta que la web salga de la demostración.
 0. Separar `AUTH_SECRET`, `TOKEN_ENCRYPTION_KEY` y `WEBHOOK_SIGNING_SECRET` de vistas previas de los de producción antes de tener datos reales.
 
 0. **Comisión de Templo, con la gestoría:** el club tiene que facturar su comisión a la sociedad; confirmar IVA y retenciones. Y con el abogado: que pagar a un club por la actividad digital de las Amantes de su casa no choca con el art. 187 CP.
