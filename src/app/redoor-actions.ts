@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { ActionResult } from "@/app/actions";
 import { guard, safetyError } from "@/lib/auth/guard";
+import { hasPortalPass } from "@/lib/auth/portal-pass";
 import { q } from "@/lib/db";
 import {
   acceptRedoor, createProposal, decideProposal, leaveRedoor, redoorAccess, revokeAgreement, setRedsideChoice, signAgreement, withdrawProposal,
@@ -19,6 +20,7 @@ const notify = (userId: string, title: string, body: string, href: string) =>
   q(`INSERT INTO notifications (user_id, kind, title, body, href) VALUES ($1::uuid, 'redoor', $2, $3, $4)`, [userId, title, body, href]);
 
 const CLOSED = "El Portal Rojo no está abierto para tu cuenta.";
+const NO_PASS = "Vuelve a entrar por la puerta del palacio: tu pase ha caducado.";
 
 /* ── Cupido ─────────────────────────────────────────────────── */
 const cupidSchema = z.object({
@@ -42,6 +44,7 @@ export async function askCupid(idea: string, level: number): Promise<ActionResul
 export async function enterRedoor(_prev: ActionResult | null, form: FormData): Promise<ActionResult> {
   const v = await guard("redoor.enter", 10, 600);
   if ("error" in v) return { ok: false, error: v.error };
+  if (!(await hasPortalPass(v.id))) return { ok: false, error: NO_PASS };
   if (form.get("adult") !== "on" || form.get("intimate") !== "on" || form.get("rules") !== "on") return { ok: false, error: "Para entrar hay que marcar las tres casillas." };
   const access = await redoorAccess(v.id);
   if (!access) return { ok: false, error: CLOSED };
@@ -64,6 +67,7 @@ export async function exitRedoor(): Promise<ActionResult> {
 export async function toggleRedside(practiceId: string, on: boolean): Promise<ActionResult> {
   const v = await guard("redoor.enter", 120);
   if ("error" in v) return { ok: false, error: v.error };
+  if (!(await hasPortalPass(v.id))) return { ok: false, error: NO_PASS };
   const access = await redoorAccess(v.id);
   if (!access?.open) return { ok: false, error: CLOSED };
   if (!(await setRedsideChoice(v.id, String(practiceId), !!on))) return { ok: false, error: "Esa práctica no existe." };
@@ -90,6 +94,7 @@ const PROPOSE_ERROR = {
 export async function proposeRedoor(_prev: ActionResult | null, form: FormData): Promise<ActionResult> {
   const v = await guard("redoor.propose", 10, 600);
   if ("error" in v) return { ok: false, error: v.error };
+  if (!(await hasPortalPass(v.id))) return { ok: false, error: NO_PASS };
   const parsed = proposeSchema.safeParse({ to: form.get("to"), idea: form.get("idea") ?? "", intensity: form.get("intensity") ?? 3, practices: form.getAll("practice").map(String) });
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Revisa la propuesta." };
   const d = parsed.data;
@@ -120,6 +125,7 @@ const acceptSchema = z.object({
 export async function decideRedoor(proposalId: string, _prev: ActionResult | null, form: FormData): Promise<ActionResult> {
   const v = await guard("redoor.decide", 30, 600);
   if ("error" in v) return { ok: false, error: v.error };
+  if (!(await hasPortalPass(v.id))) return { ok: false, error: NO_PASS };
   if (!uuid.safeParse(proposalId).success) return { ok: false, error: "Propuesta no válida." };
   if (form.get("decision") === "decline") {
     const res = await decideProposal(v.id, proposalId, { accept: false });
@@ -145,6 +151,7 @@ export async function decideRedoor(proposalId: string, _prev: ActionResult | nul
 export async function signRedoor(agreementId: string, _prev: ActionResult | null, form: FormData): Promise<ActionResult> {
   const v = await guard("redoor.enter", 20, 600);
   if ("error" in v) return { ok: false, error: v.error };
+  if (!(await hasPortalPass(v.id))) return { ok: false, error: NO_PASS };
   if (!uuid.safeParse(agreementId).success) return { ok: false, error: "Acuerdo no válido." };
   if (form.get("read") !== "on" || form.get("free") !== "on") return { ok: false, error: "Marca las dos casillas antes de firmar." };
   const access = await redoorAccess(v.id);

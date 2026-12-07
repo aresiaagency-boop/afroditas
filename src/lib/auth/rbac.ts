@@ -24,6 +24,11 @@ export const PERMISSIONS = {
   "redoor.enter": ["member", "professional"],
   "redoor.propose": ["member"],
   "redoor.decide": ["professional"],
+  // El palacio de El Portal Rojo: convenio y bóveda (la Amante), cámara (los dos), pedir (el Amado) y revisar (dirección).
+  "redvault.manage": ["professional"],
+  "redvault.record": ["member", "professional"],
+  "redvault.request": ["member"],
+  "redvault.moderate": ["admin"],
   "membership.request": ["member", "professional"],
   "membership.manage": ["admin"],
   "referral.create": ["professional"],

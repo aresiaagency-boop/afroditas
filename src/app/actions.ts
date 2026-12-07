@@ -8,6 +8,7 @@ import { AGENTS, type AgentId } from "@/lib/agents/catalog";
 import { runAgent } from "@/lib/agents/run";
 import { guard, safetyError } from "@/lib/auth/guard";
 import { ADULT_COOKIE, ADULT_MAX_AGE } from "@/lib/auth/cookies";
+import { dropAllPasses } from "@/lib/auth/portal-pass";
 import { destroySession, getViewer } from "@/lib/auth/session";
 import { q, q1 } from "@/lib/db";
 import { isSimulation } from "@/lib/env";
@@ -42,6 +43,7 @@ export async function confirmAdult(): Promise<void> {
 
 export async function logout(): Promise<void> {
   await destroySession();
+  await dropAllPasses();
   redirect("/");
 }
 

@@ -14,8 +14,8 @@ import { buildAgreement, sealFor, sha256Hex, signatureFor, verifyAgreement, type
  *  - Dos personas solo se ven aquí si ya tienen match, y cada una ve de la otra únicamente lo que coincide.
  *  - Una propuesta la decide solo la Amante a la que va dirigida. Un acuerdo lo leen solo sus dos partes.
  */
-const CONSENT = (userCol: string) => `EXISTS (SELECT 1 FROM consents c WHERE c.user_id = ${userCol} AND c.kind = 'redoor' AND c.revoked_at IS NULL)`;
-const NOT_BLOCKED = (a: string, b: string) =>
+export const CONSENT = (userCol: string) => `EXISTS (SELECT 1 FROM consents c WHERE c.user_id = ${userCol} AND c.kind = 'redoor' AND c.revoked_at IS NULL)`;
+export const NOT_BLOCKED = (a: string, b: string) =>
   `NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = ${a} AND b.blocked_id = ${b}) OR (b.blocker_id = ${b} AND b.blocked_id = ${a}))`;
 const iso = (d: Date | string | null): string | null => (d == null ? null : new Date(d).toISOString());
 
