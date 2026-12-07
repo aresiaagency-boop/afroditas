@@ -1,6 +1,6 @@
 import "server-only";
 import { q1 } from "@/lib/db";
-import { env } from "@/lib/env";
+import { env, paidProvidersEnabled } from "@/lib/env";
 import { rateLimit } from "@/lib/security/ratelimit";
 
 /**
@@ -20,7 +20,7 @@ export async function sendAccountNotice(userId: string, phoneE164: string, text:
   if (!consent) return { sent: false, reason: "no_consent" };
   const rl = await rateLimit(`wa:${userId}`, 3, 3600);
   if (!rl.allowed) return { sent: false, reason: "rate_limited" };
-  if (!env.evolutionBaseUrl || !env.evolutionApiKey || !env.evolutionInstanceId) return { sent: false, reason: "simulation" };
+  if (!paidProvidersEnabled || !env.evolutionBaseUrl || !env.evolutionApiKey || !env.evolutionInstanceId) return { sent: false, reason: "simulation" };
 
   try {
     const res = await fetch(`${env.evolutionBaseUrl.replace(/\/$/, "")}/message/sendText/${encodeURIComponent(env.evolutionInstanceId)}`, {

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ShineTitle } from "@/components/diamond";
 import { ContentStudio } from "@/components/studio/content-studio";
 import { requireRole } from "@/lib/auth/session";
-import { env } from "@/lib/env";
+import { env, paidProvidersEnabled } from "@/lib/env";
 import { getMediaJobs } from "@/lib/repos/studio";
 import { requestNow } from "@/lib/now";
 import { describeSource } from "@/lib/studio/source";
@@ -23,7 +23,7 @@ export default async function ContentPage() {
       </p>
       <div className="mt-6">
         <ContentStudio
-          live={!!env.higgsfieldApiKey && !!(env.higgsfieldImageModelPath || env.higgsfieldVideoModelPath)}
+          live={paidProvidersEnabled && !!env.higgsfieldApiKey && !!(env.higgsfieldImageModelPath || env.higgsfieldVideoModelPath)}
           now={requestNow()}
           jobs={jobs.map((j) => ({ id: j.id, kind: j.kind, prompt: j.prompt, provider: j.provider, status: j.status, resultUrl: j.result_url, resultSeed: j.result_seed, error: j.error, createdAt: new Date(j.created_at).toISOString(),
             source: j.source_kind && j.source_name

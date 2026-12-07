@@ -68,6 +68,13 @@ export const isSimulation = !env.databaseUrl;
 export const demoLoginEnabled = isSimulation || env.allowDemoLogin;
 
 /**
+ * Los motores que cuestan dinero (OpenAI, Higgsfield, WhatsApp por Evolution) solo se usan cuando el acceso de
+ * demostración está cerrado. Con las cuentas de ejemplo abiertas cualquiera entra sin identificarse: aunque la
+ * clave esté puesta, no se llama a nadie y se responde con el adaptador de simulación.
+ */
+export const paidProvidersEnabled = !demoLoginEnabled;
+
+/**
  * Secreto de sesión. En simulación se usa uno fijo y público porque no hay datos
  * reales que proteger y las instancias serverless deben compartirlo.
  * Con base de datos real, AUTH_SECRET es obligatorio.

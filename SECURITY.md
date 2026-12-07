@@ -154,3 +154,9 @@ Por privado a la administración del proyecto. No abras un issue público con de
 - **Pago.** Solo Dirección (`commission.pay`), pasados 14 días, con referencia y apunte en auditoría. Si el plan se devuelve antes, la comisión pendiente se anula.
 - **Pendiente.** Abogado (art. 187 CP) y gestoría (factura del club, IVA).
 
+## Motores de pago y demostración (2026-12-07)
+
+- **Qué pasaba.** El estudio de contenido y los agentes llamaban al proveedor real en cuanto había clave, sin mirar si la web estaba en demostración. Las cuentas de ejemplo están abiertas a cualquiera: con la clave y el modelo puestos, un visitante habría gastado el saldo.
+- **Qué hace ahora.** `paidProvidersEnabled` es falso mientras el acceso de demostración esté abierto (simulación o `ALLOW_DEMO_LOGIN`). Higgsfield, OpenAI y Evolution lo comprueban antes de cualquier llamada y responden con el adaptador de simulación. Administración lo dice: «Clave puesta, pero apagado mientras el acceso de demostración esté abierto».
+- **Variables de Vercel.** `npm run vercel:env` las audita por nombre, entorno y tipo; no pide valores ni cambia nada. Marca como riesgo un secreto en claro o una clave de pago fuera de producción.
+

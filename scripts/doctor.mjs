@@ -34,9 +34,11 @@ const GROUPS = [
 ];
 for (const [name, keys, required] of GROUPS) {
   const missing = keys.filter((k) => !env(k));
-  if (missing.length === 0) add("OK", `Variables · ${name}`, "presentes");
-  else if (missing.length === keys.length && !required) add("AVISO", `Variables · ${name}`, "sin configurar: funciona en simulación o queda deshabilitado");
-  else add(required ? "FALTA" : "AVISO", `Variables · ${name}`, `ausentes: ${missing.join(", ")}`);
+  // Estas son las variables de ESTA terminal, no las del despliegue: las de Vercel se auditan con `npm run vercel:env`.
+  const where = "Variables de esta terminal";
+  if (missing.length === 0) add("OK", `${where} · ${name}`, "presentes");
+  else if (missing.length === keys.length && !required) add("AVISO", `${where} · ${name}`, "sin configurar: funciona en simulación o queda deshabilitado");
+  else add(required ? "FALTA" : "AVISO", `${where} · ${name}`, `ausentes aquí: ${missing.join(", ")}`);
 }
 if (env("AUTH_SECRET") && env("AUTH_SECRET").length < 32) add("FALLA", "AUTH_SECRET", "demasiado corto: usa al menos 32 caracteres (npm run secrets)");
 if (env("ALLOW_DEMO_LOGIN") === "true") add("AVISO", "ALLOW_DEMO_LOGIN", "activo: correcto en staging con datos ficticios, nunca en producción");
@@ -137,5 +139,6 @@ if (env("APP_URL")) {
 const w = Math.max(...rows.map((r) => r[1].length));
 for (const [state, what, detail] of rows) console.log(`${state.padEnd(6)} ${what.padEnd(w)}  ${detail}`);
 const count = (s) => rows.filter((r) => r[0] === s).length;
+console.log("\nLas variables de arriba son las de esta terminal. Para las del proyecto en Vercel: npm run vercel:env");
 console.log(`\n${count("OK")} correctas · ${count("FALTA")} por configurar · ${count("AVISO")} avisos · ${count("FALLA")} fallos`);
 process.exit(failed ? 1 : 0);

@@ -1,5 +1,5 @@
 import "server-only";
-import { env } from "@/lib/env";
+import { env, paidProvidersEnabled } from "@/lib/env";
 
 /**
  * Higgsfield Content Studio.
@@ -24,7 +24,8 @@ export type MediaKind = "image" | "video" | "storyboard" | "cover";
 export type ProviderStatus = "queued" | "running" | "completed" | "failed" | "rejected" | "canceled";
 
 export function higgsfieldConfigured(kind: MediaKind): boolean {
-  if (!env.higgsfieldApiKey) return false;
+  // Con el acceso de demostración abierto no se gasta el saldo de nadie, esté o no la clave.
+  if (!paidProvidersEnabled || !env.higgsfieldApiKey) return false;
   return kind === "video" ? !!env.higgsfieldVideoModelPath : !!env.higgsfieldImageModelPath;
 }
 

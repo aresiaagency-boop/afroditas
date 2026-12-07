@@ -1,6 +1,6 @@
 import "server-only";
 import { q, q1 } from "@/lib/db";
-import { env } from "@/lib/env";
+import { env, paidProvidersEnabled } from "@/lib/env";
 import { screenText, SAFETY_MESSAGES } from "@/lib/security/safety";
 import { AGENTS, type AgentId } from "./catalog";
 
@@ -53,7 +53,7 @@ export async function runAgent(agentId: AgentId, proId: string, input: string): 
   let inputTokens = 0;
   let outputTokens = 0;
 
-  if (env.openaiApiKey && model) {
+  if (paidProvidersEnabled && env.openaiApiKey && model) {
     if (await overBudget(proId)) {
       return { ok: false, code: "budget", error: "Has alcanzado el presupuesto mensual de IA de tu cuenta." };
     }

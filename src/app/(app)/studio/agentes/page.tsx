@@ -3,7 +3,7 @@ import { ShineTitle } from "@/components/diamond";
 import { AgentConsole } from "@/components/studio/agent-console";
 import { AGENT_LIST } from "@/lib/agents/catalog";
 import { requireRole } from "@/lib/auth/session";
-import { env } from "@/lib/env";
+import { env, paidProvidersEnabled } from "@/lib/env";
 import { getAgentTasks, getAiUsageThisMonth } from "@/lib/repos/studio";
 import { requestNow } from "@/lib/now";
 
@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Agentes de IA" };
 export default async function AgentsPage() {
   const viewer = await requireRole("professional");
   const [tasks, usage] = await Promise.all([getAgentTasks(viewer.id), getAiUsageThisMonth(viewer.id)]);
-  const live = !!env.openaiApiKey && !!env.openaiFastModel && !!env.openaiReasoningModel;
+  const live = paidProvidersEnabled && !!env.openaiApiKey && !!env.openaiFastModel && !!env.openaiReasoningModel;
 
   return (
     <>

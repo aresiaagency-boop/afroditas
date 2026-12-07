@@ -50,6 +50,7 @@ npm run audit:layout   # maquetación: solapes, desbordes, simetría y objetivos
 npm run auth:check     # acceso con Google y las dos puertas, contra un servidor en modo real (BASE_URL, AUTH_SECRET)
 npm run tpv:check      # el TPV virtual (tarjeta y Bizum por Redsys) entero sin banco, contra un servidor en modo real recién sembrado (BASE_URL, AUTH_SECRET, DATABASE_URL, REDSYS_*)
 npm run doctor         # diagnóstico del entorno: variables, Postgres, Redis, n8n, despliegue (APP_URL)
+npm run vercel:env     # audita las variables del proyecto en Vercel contra lo que lee el código: qué falta, qué está a medias, qué secreto está en claro o en entornos de más (VERCEL_PROJECT_ID, VERCEL_TOKEN). Solo nombres, nunca valores
 npm run secrets        # genera AUTH_SECRET, TOKEN_ENCRYPTION_KEY y WEBHOOK_SIGNING_SECRET en tu terminal
 npm run n8n:deploy     # despliega n8n/workflows por la API de n8n (N8N_BASE_URL, N8N_API_KEY); -- --verify [--relay] lo comprueba
 ```
@@ -94,6 +95,7 @@ Antes de dar algo por hecho: `lint`, `typecheck`, `test`, `build`, y si toca int
 - Dentro del palacio (`.palacio`): rojo intenso y oro en el decorado (`--gold`, `pal-key`, `pal-card`, `pal-rule`), títulos de sala en rosa diamante (`shine-diamante`, tono `diamante`). El oro y el tono `diamante` no salen del palacio.
 - Verde encendido (`ld-info`): solo el botón de información «i», que abre un cuadro de diálogo. No hay otro verde de acción.
 - Maquetación: un margen (`--gutter`), un alto de control (`--ctl`) y un ritmo (`--stack`). Antes de dar por buena una pantalla, `npm run audit:layout` sin hallazgos.
+- Motores de pago (OpenAI, Higgsfield, Evolution): toda llamada pregunta antes `paidProvidersEnabled` (`src/lib/env.ts`). Con el acceso de demostración abierto no se llama a nadie aunque la clave esté puesta.
 - No se promete seguridad absoluta en ningún texto («inhackeable» y parecidos): se dice lo que hace el código.
 - Respeta `prefers-reduced-motion` y contraste AA. Foco visible siempre.
 
