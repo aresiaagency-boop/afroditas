@@ -1650,6 +1650,157 @@ dialog.ld-modal::backdrop {
     line-height: 0.82;
     color: #ff1493;
   }
+
+  /* ── Gráficas (ver DESIGN_SYSTEM.md, «Gráficas») ─────────────
+     Una sola serie y un solo color: un paso del lila de la casa comprobado con el validador de paleta
+     sobre el fondo oscuro. El texto de una gráfica lleva siempre tinta de texto, nunca el color de la serie. */
+  .dv {
+    --dv-series: #a77bf0;
+    --dv-track: rgb(167 123 240 / 0.2);
+    --dv-grid: rgb(255 244 252 / 0.09);
+    --dv-axis: rgb(255 244 252 / 0.24);
+    --dv-surface: #181018;
+  }
+  .dv-figure {
+    position: relative;
+    min-width: 0;
+  }
+  .dv-figure svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .dv-figure svg:focus-visible {
+    outline: 2px solid #fff4fc;
+    outline-offset: 4px;
+    border-radius: 0.5rem;
+  }
+  /* Cifra de una tarjeta: la misma letra que el texto, sin cifras tabulares. */
+  .dv-value {
+    font-family: var(--font-sans);
+    font-weight: 650;
+    font-size: 2rem;
+    line-height: 1.05;
+    font-variant-numeric: normal;
+    letter-spacing: -0.01em;
+  }
+  .dv-tip {
+    position: absolute;
+    z-index: 5;
+    top: 0;
+    padding: 0.35rem 0.6rem;
+    border-radius: 0.6rem;
+    font-size: 0.78rem;
+    line-height: 1.25;
+    white-space: nowrap;
+    pointer-events: none;
+    color: var(--ink);
+    background: #24102f;
+    box-shadow:
+      inset 0 0 0 1px rgb(255 244 252 / 0.22),
+      0 10px 24px -12px rgb(0 0 0 / 0.9);
+  }
+  .dv-tip strong {
+    display: block;
+    font-size: 0.95rem;
+  }
+  /* Medidor: la pista es un paso más claro del mismo color, para que el estado se lea en toda la barra. */
+  .dv-track {
+    height: 0.5rem;
+    border-radius: 999px;
+    background: var(--dv-track, rgb(167 123 240 / 0.2));
+    overflow: hidden;
+  }
+  .dv-fill {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: var(--dv-series, #a77bf0);
+  }
+  .dv-row {
+    display: grid;
+    grid-template-columns: minmax(0, 11rem) minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 0.75rem;
+    min-height: 2rem;
+    border-radius: 0.5rem;
+  }
+  .dv-row:hover,
+  .dv-row:focus-visible {
+    background: rgb(255 244 252 / 0.05);
+  }
+  /* Barra: 16 px de grosor, extremo redondeado y arranque recto en la línea base. */
+  .dv-bar {
+    display: block;
+    height: 1rem;
+    min-width: 2px;
+    border-radius: 0 4px 4px 0;
+    background: var(--dv-series, #a77bf0);
+  }
+  .dv-row[data-meter] .dv-bar {
+    height: 0.5rem;
+    border-radius: 999px;
+  }
+  .dv-barwrap {
+    border-left: 1px solid var(--dv-axis, rgb(255 244 252 / 0.24));
+  }
+  .dv-row[data-meter] .dv-barwrap {
+    border-left: 0;
+    border-radius: 999px;
+    background: var(--dv-track, rgb(167 123 240 / 0.2));
+  }
+  /* En pantallas estrechas la barra baja debajo del nombre. */
+  @media (max-width: 30rem) {
+    .dv-row {
+      grid-template-columns: minmax(0, 1fr) auto;
+      row-gap: 0.3rem;
+      padding-block: 0.3rem;
+    }
+    .dv-row > .dv-barwrap {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+  }
+  .dv-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.82rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .dv-table th,
+  .dv-table td {
+    padding: 0.4rem 0.5rem;
+    text-align: right;
+    border-top: 1px solid var(--dv-grid, rgb(255 244 252 / 0.09));
+    white-space: nowrap;
+  }
+  .dv-table th:first-child,
+  .dv-table td:first-child {
+    text-align: left;
+    padding-left: 0;
+  }
+  .dv-table thead th {
+    border-top: 0;
+    font-weight: 600;
+    color: var(--ink-soft);
+  }
+  @media (forced-colors: active) {
+    .dv-fill,
+    .dv-bar {
+      background: CanvasText;
+      forced-color-adjust: none;
+    }
+    .dv-track,
+    .dv-row[data-meter] .dv-barwrap {
+      background: Canvas;
+      border: 1px solid CanvasText;
+    }
+    .dv-tip {
+      background: Canvas;
+      border: 1px solid CanvasText;
+    }
+  }
 }
 
 @media (forced-colors: active) {

@@ -4,8 +4,9 @@ import { useActionState, useEffect, useRef, useState, useTransition } from "reac
 import type { ActionResult } from "@/app/actions";
 import { addEncounterAction, saveEncounterNote } from "@/app/experience-actions";
 import { LiquidDiamondButton, PlasmaInput, PlasmaSelect, PlasmaTextarea, useNotify } from "@/components/diamond";
+import { ConformityForm } from "@/components/temples/temple-forms";
 
-export type MemoryEntry = { id: string; title: string; happenedOn: string; experienceName: string | null; myNote: string };
+export type MemoryEntry = { id: string; title: string; happenedOn: string; experienceName: string | null; myNote: string; /** Quien mira ya dio su conformidad. */ confirmed: boolean };
 
 /** Memoria de encuentros. La Amante crea el recuerdo; cada parte guarda su nota, que la otra no ve. */
 export function Memory({
@@ -83,6 +84,15 @@ function Entry({ entry, conversationId }: { entry: MemoryEntry; conversationId: 
         >
           Guardar nota
         </LiquidDiamondButton>
+      )}
+      {entry.confirmed ? (
+        <p className="mt-3" data-conformity="given">
+          <span className="ld-chip" data-tone="ok">
+            Has confirmado este encuentro
+          </span>
+        </p>
+      ) : (
+        <ConformityForm encounterId={entry.id} conversationId={conversationId} />
       )}
     </li>
   );

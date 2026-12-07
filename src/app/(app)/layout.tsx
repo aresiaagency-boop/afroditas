@@ -63,6 +63,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                 Cupido
               </Link>
             )}
+            <Link href="/templos" className="ld-btn hidden lg:inline-flex" data-variant="ghost" data-size="sm">
+              Templos
+            </Link>
             {viewer.role !== "admin" && (
               <Link href="/portal-rojo" className="ld-btn hidden lg:inline-flex" data-variant="ghost" data-size="sm">
                 <span className="shine shine-fuego">El Portal Rojo</span>

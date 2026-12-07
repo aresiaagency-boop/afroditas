@@ -5,6 +5,7 @@ import { simulateAgent } from "@/lib/agents/run";
 import { sparksFor } from "@/lib/experiences/sparks";
 import { cupidAdvise } from "@/lib/redside/cupid";
 import { screenText } from "@/lib/security/safety";
+import { amadoTrust, amanteTrust, templeTrust, type AmadoTrustInput, type AmanteTrustInput, type TempleTrustInput, type Trust } from "@/lib/temples/trust";
 
 /** Evaluaciones versionadas en eval/*.jsonl. Añade aquí cada caso real que falle en producción. */
 const load = <T>(file: string): T[] =>
@@ -75,6 +76,38 @@ describe("eval/cupido.jsonl (Cupido)", () => {
       expect(screenText(all)).toEqual({ allowed: true });
     });
   }
+});
+
+type TrustCase = { id: string; kind: "amante" | "amado" | "templo"; input: Record<string, unknown>; score: number; same_as?: string };
+
+describe("eval/templos.jsonl (puntuación de confianza)", () => {
+  const cases = load<TrustCase>("templos.jsonl");
+  const run = (c: TrustCase): Trust =>
+    c.kind === "amante" ? amanteTrust(c.input as AmanteTrustInput) : c.kind === "amado" ? amadoTrust(c.input as AmadoTrustInput) : templeTrust(c.input as TempleTrustInput);
+  for (const c of cases) {
+    it(c.id, () => {
+      const t = run(c);
+      expect(t.score).toBe(c.score);
+      expect(t.score).toBeGreaterThanOrEqual(0);
+      expect(t.score).toBeLessThanOrEqual(100);
+      // Los apartados nunca pasan de lo que valen, y entre todos valen 100.
+      expect(t.parts.reduce((n, p) => n + p.max, 0)).toBe(100);
+      for (const p of t.parts) expect(p.points, `${c.id}: ${p.key}`).toBeLessThanOrEqual(p.max);
+      // Añadir encuentros, servicios, sellos o gasto a las entradas no mueve la puntuación: el módulo no los lee.
+      if (c.same_as) {
+        const twin = cases.find((x) => x.id === c.same_as);
+        expect(twin, `${c.id}: no existe ${c.same_as}`).toBeDefined();
+        expect(t).toEqual(run(twin!));
+      }
+      for (const p of t.parts) expect(screenText(`${p.label} ${p.note}`)).toEqual({ allowed: true });
+    });
+  }
+  it("cubre los tres tipos y al menos un caso de «más encuentros, misma puntuación» por tipo", () => {
+    for (const kind of ["amante", "amado", "templo"]) {
+      expect(cases.some((c) => c.kind === kind && !c.same_as), kind).toBe(true);
+      expect(cases.some((c) => c.kind === kind && !!c.same_as), kind).toBe(true);
+    }
+  });
 });
 
 describe("instrucciones de los agentes", () => {
