@@ -7,7 +7,13 @@ import s from "./goddess-hero.module.css";
 /** Segundo del vídeo en que el torbellino empieza a formar a la diosa: desde ahí se repite cada ciclo. */
 const REFORM_FROM = 3.6;
 /** Cada cuánto se deshace y se vuelve a formar, en milisegundos. */
-const CYCLE_MS = 16000;
+const CYCLE_MS = 24000;
+/**
+ * Ritmo de la animación (dueña, 2026-12-07): lenta. El vídeo y los diamantes van al 60 % de su velocidad y se
+ * dibujan 30 fotogramas por segundo en vez de 60: se mueve con calma y deja el procesador libre para la página.
+ */
+const TEMPO = 0.6;
+const FPS = 30;
 /**
  * Los ojos en `public/hero/diosa.*`, medidos sobre el vídeo: se encienden en el segundo 7,5 y la cabeza
  * termina de asentarse en el 10. Son lo único que no es rosa: dos esmeraldas.
@@ -43,97 +49,114 @@ export function GoddessHero({ children }: { children: ReactNode }) {
     // Con «ahorro de datos» tampoco se descarga el vídeo: queda la imagen fija.
     if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
 
-    let gaveUp = false;
-    const handle = mountSparks(cv, vid, {
-      // Retícula más fina en pantallas estrechas: la figura es más pequeña y necesita el mismo detalle.
-      step: host.clientWidth < 640 ? 3.4 : 4.2,
-      // El mismo valor que `--anchor` en la hoja de estilos: a la derecha en ancho, centrada en estrecho.
-      anchorX: () => (window.matchMedia("(min-width: 80rem)").matches ? 0.72 : 0.5),
-      eyes: EYES,
-      // Equipo sin fuerza para moverla: se para y vuelve la imagen fija.
-      onGiveUp: () => {
-        engine.current?.stop();
-        vid.pause();
-        gaveUp = true;
-        setLive(false);
-      },
-    });
-    if (!handle) return;
-    engine.current = handle;
+    const boot = (): (() => void) => {
+      let gaveUp = false;
+      vid.defaultPlaybackRate = TEMPO;
+      vid.playbackRate = TEMPO;
+      const handle = mountSparks(cv, vid, {
+        tempo: TEMPO,
+        fps: FPS,
+        // Retícula más fina en pantallas estrechas: la figura es más pequeña y necesita el mismo detalle.
+        step: host.clientWidth < 640 ? 3.4 : 4.2,
+        // El mismo valor que `--anchor` en la hoja de estilos: a la derecha en ancho, centrada en estrecho.
+        anchorX: () => (window.matchMedia("(min-width: 80rem)").matches ? 0.72 : 0.5),
+        eyes: EYES,
+        // Equipo sin fuerza para moverla: se para y vuelve la imagen fija.
+        onGiveUp: () => {
+          engine.current?.stop();
+          vid.pause();
+          gaveUp = true;
+          setLive(false);
+        },
+      });
+      if (!handle) return () => {};
+      engine.current = handle;
 
-    let visible = true;
-    let waitReady = 0;
-    const play = () => void vid.play().catch(() => undefined);
-    const sync = () => {
-      if (gaveUp) return;
-      if (visible && !pausedRef.current) {
-        handle.start();
-        if (!vid.ended) play();
-      } else {
-        handle.stop();
-        vid.pause();
+      let visible = true;
+      let waitReady = 0;
+      const play = () => void vid.play().catch(() => undefined);
+      const sync = () => {
+        if (gaveUp) return;
+        if (visible && !pausedRef.current) {
+          handle.start();
+          if (!vid.ended) play();
+        } else {
+          handle.stop();
+          vid.pause();
+        }
+      };
+      const whenReady = () => {
+        if (handle.ready()) setLive(true);
+        else waitReady = window.setTimeout(whenReady, 120);
+      };
+      const onData = () => {
+        sync();
+        whenReady();
+      };
+      if (vid.readyState >= 2) onData();
+      else {
+        vid.addEventListener("loadeddata", onData, { once: true });
+        // El vídeo no se pide hasta saber que se va a animar.
+        vid.preload = "auto";
+        vid.load();
       }
-    };
-    const whenReady = () => {
-      if (handle.ready()) setLive(true);
-      else waitReady = window.setTimeout(whenReady, 120);
-    };
-    const onData = () => {
-      sync();
-      whenReady();
-    };
-    if (vid.readyState >= 2) onData();
-    else {
-      vid.addEventListener("loadeddata", onData, { once: true });
-      // El vídeo no se pide hasta saber que se va a animar.
-      vid.preload = "auto";
-      vid.load();
-    }
 
-    const reform = () => {
-      handle.burst();
-      vid.currentTime = REFORM_FROM;
-      play();
-    };
-    const cycle = window.setInterval(() => {
-      if (visible && !gaveUp && !pausedRef.current && vid.ended) reform();
-    }, CYCLE_MS);
+      const reform = () => {
+        handle.burst();
+        vid.currentTime = REFORM_FROM;
+        play();
+      };
+      const cycle = window.setInterval(() => {
+        if (visible && !gaveUp && !pausedRef.current && vid.ended) reform();
+      }, CYCLE_MS);
 
-    const seen = new IntersectionObserver(([entry]) => {
-      visible = Boolean(entry?.isIntersecting);
-      sync();
-    });
-    seen.observe(host);
+      const seen = new IntersectionObserver(([entry]) => {
+        visible = Boolean(entry?.isIntersecting);
+        sync();
+      });
+      seen.observe(host);
 
-    const move = (e: PointerEvent) => handle.point(e.clientX, e.clientY);
-    const leave = () => handle.point(null);
-    const down = (e: PointerEvent) => {
-      if ((e.target as HTMLElement).closest("a, button")) return;
-      handle.point(e.clientX, e.clientY);
-      if (!pausedRef.current && !gaveUp) reform();
-    };
-    const near = (e: Event) => {
-      if ((e.target as HTMLElement).closest?.("a")) handle.pulse();
-    };
-    const section = host.parentElement ?? host;
-    section.addEventListener("pointermove", move);
-    section.addEventListener("pointerleave", leave);
-    section.addEventListener("pointerdown", down);
-    section.addEventListener("pointerover", near);
-    section.addEventListener("focusin", near);
+      const move = (e: PointerEvent) => handle.point(e.clientX, e.clientY);
+      const leave = () => handle.point(null);
+      const down = (e: PointerEvent) => {
+        if ((e.target as HTMLElement).closest("a, button")) return;
+        handle.point(e.clientX, e.clientY);
+        if (!pausedRef.current && !gaveUp) reform();
+      };
+      const near = (e: Event) => {
+        if ((e.target as HTMLElement).closest?.("a")) handle.pulse();
+      };
+      const section = host.parentElement ?? host;
+      section.addEventListener("pointermove", move);
+      section.addEventListener("pointerleave", leave);
+      section.addEventListener("pointerdown", down);
+      section.addEventListener("pointerover", near);
+      section.addEventListener("focusin", near);
 
+      return () => {
+        window.clearInterval(cycle);
+        window.clearTimeout(waitReady);
+        seen.disconnect();
+        vid.removeEventListener("loadeddata", onData);
+        section.removeEventListener("pointermove", move);
+        section.removeEventListener("pointerleave", leave);
+        section.removeEventListener("pointerdown", down);
+        section.removeEventListener("pointerover", near);
+        section.removeEventListener("focusin", near);
+        handle.destroy();
+        engine.current = null;
+      };
+    };
+
+    // La portada tiene que responder antes que la animación: el motor y el vídeo esperan a que el navegador esté libre.
+    let dispose = () => {};
+    const idle = window.requestIdleCallback
+      ? window.requestIdleCallback(() => void (dispose = boot()), { timeout: 2000 })
+      : window.setTimeout(() => void (dispose = boot()), 300);
     return () => {
-      window.clearInterval(cycle);
-      window.clearTimeout(waitReady);
-      seen.disconnect();
-      vid.removeEventListener("loadeddata", onData);
-      section.removeEventListener("pointermove", move);
-      section.removeEventListener("pointerleave", leave);
-      section.removeEventListener("pointerdown", down);
-      section.removeEventListener("pointerover", near);
-      section.removeEventListener("focusin", near);
-      handle.destroy();
-      engine.current = null;
+      if (window.cancelIdleCallback) window.cancelIdleCallback(idle);
+      window.clearTimeout(idle);
+      dispose();
     };
   }, []);
 

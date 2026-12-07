@@ -55,12 +55,12 @@ if (!filter || "/".includes(filter) || "portada".includes(filter)) {
     page.on("console", (m) => m.type() === "error" && problems.push(`[portada viva/${vpName}] console: ${m.text()}`));
     page.on("pageerror", (e) => problems.push(`[portada viva/${vpName}] pageerror: ${e.message}`));
     await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
-    const live = await page.locator('section[data-live="true"]').waitFor({ timeout: 15000 }).then(() => true, () => false);
+    const live = await page.locator('section[data-live="true"]').waitFor({ timeout: 20000 }).then(() => true, () => false);
     if (!live) problems.push(`[portada viva/${vpName}] las chispas no arrancaron (¿vídeo sin descargar o sin decodificar?)`);
     else {
-      await page.waitForTimeout(2800);
+      await page.waitForTimeout(4600); // el vídeo va al 60 %: el portal tarda más en formarse
       await page.screenshot({ path: `${OUT}/anon_portada-viva-portal-${vpName}.png` });
-      await page.waitForFunction(() => document.querySelector("section[data-live] video")?.ended, null, { timeout: 15000 }).catch(() => problems.push(`[portada viva/${vpName}] el vídeo no llegó al final`));
+      await page.waitForFunction(() => document.querySelector("section[data-live] video")?.ended, null, { timeout: 30000 }).catch(() => problems.push(`[portada viva/${vpName}] el vídeo no llegó al final`));
       await page.waitForTimeout(600);
       await page.screenshot({ path: `${OUT}/anon_portada-viva-diosa-${vpName}.png` });
       console.log("ok", `anon_portada-viva-{portal,diosa}-${vpName}.png`);

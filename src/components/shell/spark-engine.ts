@@ -47,6 +47,10 @@ export interface SparkOptions {
   maxDpr?: number;
   /** Si la tarjeta gráfica no da para más, baja la resolución sola. Por defecto, sí. */
   adaptive?: boolean;
+  /** Ritmo del movimiento: 1 es el normal; por debajo todo va más despacio y la física da menos pasos. */
+  tempo?: number;
+  /** Tope de fotogramas por segundo. Los que sobran se saltan sin calcular ni dibujar: menos trabajo para el equipo. */
+  fps?: number;
   /** Se llama una vez si ni con la resolución mínima se mueve con soltura: quien monta el motor decide qué enseñar. */
   onGiveUp?: () => void;
   /** Los ojos de esmeralda. Sin esto, toda la figura es rosa. */
@@ -222,7 +226,9 @@ const smooth = (a: number, b: number, v: number) => {
 };
 
 export function mountSparks(canvas: HTMLCanvasElement, source: SparkSource, options: SparkOptions = {}): SparkHandle | null {
-  const o = { step: 3.4, threshold: 0.1, underlay: 0.5, focusX: 0.68, anchorX: 0.5, centerY: 0.5, reach: 0.64, maxDpr: 2, adaptive: true, ...options };
+  const o = { step: 3.4, threshold: 0.1, underlay: 0.5, focusX: 0.68, anchorX: 0.5, centerY: 0.5, reach: 0.64, maxDpr: 2, adaptive: true, tempo: 1, fps: 60, ...options };
+  /** Milisegundos mínimos entre dos fotogramas dibujados; 0 = sin tope. */
+  const gap = o.fps < 60 ? 1000 / o.fps : 0;
   const context = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: "high-performance" });
   if (!context) return null;
   const gl: WebGL2RenderingContext = context;
@@ -278,6 +284,16 @@ export function mountSparks(canvas: HTMLCanvasElement, source: SparkSource, opti
   let slowSince = 0;
   let stuckSince = 0;
   let born = false;
+  // El vídeo solo se sube a la tarjeta cuando enseña un fotograma nuevo, no en cada vuelta del dibujo.
+  let fresh = true;
+  let lastUpload = 0;
+  let videoFrame = 0;
+  const tracksFrames = isVideo && typeof source.requestVideoFrameCallback === "function";
+  function onVideoFrame(): void {
+    fresh = true;
+    if (!destroyed && isVideo) videoFrame = source.requestVideoFrameCallback(onVideoFrame);
+  }
+  if (tracksFrames) onVideoFrame();
   // Sin tarjeta gráfica el navegador dibuja por software: se usa desde el principio una versión más ligera.
   const info = gl.getExtension("WEBGL_debug_renderer_info");
   const soft = /swiftshader|llvmpipe|software/i.test(String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : ""));
@@ -432,6 +448,7 @@ export function mountSparks(canvas: HTMLCanvasElement, source: SparkSource, opti
     try {
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
       uploaded = true;
+      fresh = false;
     } catch {
       uploaded = false; // fuente de otro origen: no se puede subir
     }
@@ -475,7 +492,8 @@ export function mountSparks(canvas: HTMLCanvasElement, source: SparkSource, opti
       }
     } else stuckSince = 0;
     if (soft || quality <= 0.55) return;
-    if (now - last > 30) {
+    // Con tope de fotogramas el intervalo normal ya es largo: «lento» es bastante más que ese intervalo.
+    if (now - last > Math.max(30, gap * 1.6)) {
       if (!slowSince) slowSince = now;
       else if (now - slowSince > 1800) {
         quality = Math.max(0.55, quality * 0.72);
@@ -488,33 +506,41 @@ export function mountSparks(canvas: HTMLCanvasElement, source: SparkSource, opti
   function frame(now: number): void {
     raf = requestAnimationFrame(frame);
     if (lost || !program || !under) return;
+    if (gap && lastFrame && now - lastFrame < gap - 3) return;
     const elapsed = lastFrame ? now - lastFrame : 16.7;
     if (lastFrame) watch(now, lastFrame);
     lastFrame = now;
     layout();
-    if (!uploaded || (isVideo && !source.paused && !source.ended)) upload();
+    const playing = isVideo && !source.paused && !source.ended;
+    // Si el navegador no avisa de los fotogramas nuevos (o deja de hacerlo), se sube igual, cuatro veces por segundo como poco.
+    if (!uploaded || (playing && (!tracksFrames || fresh || now - lastUpload > 250))) {
+      upload();
+      lastUpload = now;
+    }
     if (!uploaded || !n) return;
 
-    if (bursting && now - burstAt > 1500) bursting = false;
+    // El reloj del movimiento: con `tempo` por debajo de 1 todo gira, late y vuelve más despacio.
+    const t = now * o.tempo;
+    if (bursting && now - burstAt > 1500 / o.tempo) bursting = false;
     const gathering = !bursting;
     const k = gathering ? 0.06 : 0;
     const drag = gathering ? 0.85 : 0.972;
     const reach = 110 * dpr;
     const reach2 = reach * reach;
     // La física avanza por tiempo: a pocos fotogramas por segundo da varios pasos para no ir a cámara lenta.
-    const steps = Math.min(5, Math.max(1, Math.round(elapsed / 16.7)));
+    const steps = Math.min(5, Math.max(1, Math.round((elapsed * o.tempo) / 16.7)));
     for (let step = 0; step < steps; step++) {
       formed += ((gathering ? 1 : 0) - formed) * (gathering ? 0.035 : 0.09);
-      advance(now, k, drag, reach, reach2);
+      advance(t, k, drag, reach, reach2);
     }
     // El polvo de diamante gira en su anillo, con un vaivén suave.
     for (let i = figure; i < n; i++) {
-      const angle = hy[i]! + now * speed[i]!;
-      const r = hx[i]! + Math.sin(now * 0.0007 + phase[i]!) * orbit[i]!;
+      const angle = hy[i]! + t * speed[i]!;
+      const r = hx[i]! + Math.sin(t * 0.0007 + phase[i]!) * orbit[i]!;
       pos[i * 2] = cx + Math.cos(angle) * r;
       pos[i * 2 + 1] = cy + Math.sin(angle) * r * 0.96;
     }
-    draw(now);
+    draw(t);
   }
 
   function advance(now: number, k: number, drag: number, reach: number, reach2: number): void {
@@ -632,6 +658,7 @@ export function mountSparks(canvas: HTMLCanvasElement, source: SparkSource, opti
       destroyed = true;
       running = false;
       cancelAnimationFrame(raf);
+      if (tracksFrames && isVideo) source.cancelVideoFrameCallback(videoFrame);
       canvas.removeEventListener("webglcontextlost", onLost);
       canvas.removeEventListener("webglcontextrestored", onRestored);
       // No se pierde el contexto a propósito: el mismo lienzo puede volver a montarse (React lo hace en desarrollo).

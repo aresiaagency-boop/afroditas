@@ -123,7 +123,11 @@ los dos ojos: esmeraldas verde profundo con un halo que late. Nada de dorados, p
   sola; sin tarjeta gráfica usa una versión más ligera; y si ni así pasa de cinco fotogramas por segundo, se para y vuelve
   la imagen fija (`onGiveUp`).
 - `src/components/shell/goddess-hero.tsx`: el vídeo (`public/hero/diosa.webm`, respaldo `.mp4`) nunca se ve directamente.
-  Se reproduce una vez y cada 16 s la diosa se deshace y se vuelve a formar. Tocar la escena hace lo mismo. Botón visible «Pausar animación».
+  Se reproduce una vez y cada 24 s la diosa se deshace y se vuelve a formar. Tocar la escena hace lo mismo. Botón visible «Pausar animación».
+- Ritmo lento (dueña, 2026-12-07): `TEMPO = 0.6` y `FPS = 30` en `goddess-hero.tsx`. El vídeo y los diamantes van al 60 %
+  de su velocidad, se dibujan 30 fotogramas por segundo y el vídeo solo se sube a la tarjeta cuando cambia de fotograma
+  (`requestVideoFrameCallback`). El motor arranca cuando el navegador queda libre (`requestIdleCallback`), después de la página.
+  Para cambiar la velocidad se toca `TEMPO`, no las constantes del motor.
 - Con `prefers-reduced-motion`, «ahorro de datos» o sin WebGL2 no se descarga el vídeo: queda `public/hero/diosa.jpg`. Fuera de
   pantalla, el motor se detiene.
 - La figura se encaja a la altura del escenario, nunca a su ancho: en pantallas anchas no crece. Su centro cae en el ancla
