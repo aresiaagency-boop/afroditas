@@ -75,6 +75,13 @@ Reglas que salen de ahí:
 halo, porque el blanco sobre el tramo claro del degradado no alcanza el contraste AA por sí solo. Los dos conservan
 el anillo de foco y, con `forced-colors`, pasan a `ButtonFace` / `ButtonText`.
 
+### Botón de información: `ld-info`
+
+Una «i» sobre un círculo verde encendido (`#19ff8c`, con halo que respira salvo con «reducir movimiento»). Abre siempre
+un cuadro de diálogo (`GlassModal`) que explica lo que hay al lado: qué hace, qué no hace y dónde están los datos.
+Es el único verde de acción de la app; no se usa para confirmar, ni para estados, ni de adorno. Mide `--ctl`, lleva
+`aria-label` con lo que explica y `aria-haspopup="dialog"`. Dentro del cuadro, los títulos de bloque usan `ld-info-h`.
+
 ## Títulos con luz: `shine`
 
 ```tsx

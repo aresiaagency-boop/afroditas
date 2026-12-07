@@ -2027,3 +2027,76 @@ dialog.ld-modal::backdrop {
     animation: none;
   }
 }
+
+/* ── Botón de información «i» ─────────────────────────────────
+   Verde intenso y encendido: el único verde de acción de la app. Significa «aquí te explico esto» y no se usa
+   para nada más. Abre un cuadro de diálogo. */
+.ld-info {
+  --info: #19ff8c;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--ctl);
+  height: var(--ctl);
+  border-radius: 999px;
+  border: 0;
+  cursor: pointer;
+  color: #03170c;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 1.45rem;
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1;
+  background: radial-gradient(circle at 35% 28%, #b9ffdc 0%, var(--info) 38%, #00b85c 100%);
+  box-shadow:
+    0 0 0 1px rgb(25 255 140 / 0.55),
+    0 0 18px 2px rgb(25 255 140 / 0.55),
+    0 0 42px 6px rgb(25 255 140 / 0.22),
+    inset 0 1px 0 rgb(255 255 255 / 0.55);
+  transition: transform 0.15s ease, box-shadow 0.2s ease;
+}
+.ld-info:hover {
+  transform: scale(1.06);
+  box-shadow:
+    0 0 0 1px rgb(25 255 140 / 0.8),
+    0 0 24px 4px rgb(25 255 140 / 0.75),
+    0 0 56px 10px rgb(25 255 140 / 0.3),
+    inset 0 1px 0 rgb(255 255 255 / 0.6);
+}
+.ld-info:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ld-info {
+    animation: ld-info-glow 2.6s ease-in-out infinite;
+  }
+  .ld-info:hover {
+    animation: none;
+  }
+}
+@keyframes ld-info-glow {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 1px rgb(25 255 140 / 0.55),
+      0 0 14px 1px rgb(25 255 140 / 0.45),
+      0 0 34px 4px rgb(25 255 140 / 0.16),
+      inset 0 1px 0 rgb(255 255 255 / 0.55);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1px rgb(25 255 140 / 0.85),
+      0 0 26px 5px rgb(25 255 140 / 0.8),
+      0 0 60px 12px rgb(25 255 140 / 0.32),
+      inset 0 1px 0 rgb(255 255 255 / 0.6);
+  }
+}
+/* Dentro del cuadro de información, los títulos de cada bloque llevan el mismo verde, apagado para que se lea. */
+.ld-info-h {
+  color: #7dffc0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}

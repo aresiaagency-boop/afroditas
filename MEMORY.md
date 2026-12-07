@@ -97,7 +97,17 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 - Contrato de CaixaBank de la sociedad, leído: hay cuenta corriente de empresa y banca en línea. No hay TPV virtual, ni Bizum de empresa, ni emisión de adeudos SEPA (sin identificador de acreedor), ni API. El extracto Cuaderno 43 es un servicio de pago aparte.
 - Los datos fiscales y la cuenta de la sociedad **no están en el repositorio** (es público): van en `BILLING_ISSUER_*` en Vercel. `tests/invoicing.test.ts` falla si aparece un NIF de sociedad o un IBAN español válido que no sea de ejemplo.
 
+### Cuenta de club, casa y adjunto de contenido (2026-12-07, tercera parte)
+
+- `npm test`: 480 tests en 16 archivos (46 nuevos en `tests/house.test.ts`, con 18 casos de `eval/contenido.jsonl`). E2E: 191/191 en simulación y 191/191 contra PostgreSQL 16.15 en modo real. `audit:layout` sin hallazgos en `/templo`, `/templos/*`, `/studio/templos`, `/perfil/*`, `/studio/contenido` y `/entrar`.
+- Migraciones `0013_templos_cuenta.sql` (rol `temple`, cuenta y datos del club, `temple_members`) y `0014_contenido_adjunto.sql` (ficha del archivo en `media_jobs`) aplican en PGlite y en PostgreSQL 16.
+- Alta de un club desde la bienvenida, probada a mano en modo real sobre PostgreSQL: «Llevo un club» → `/templo` vacío → ficha → pendiente; ya no entra en pantallas de personas (5 de 5).
+- Los recortes de una foto y los fotogramas de un vídeo se hacen en el navegador (canvas); el E2E comprueba que no sale ningún envío grande del navegador.
+
 ## No verificado (requiere credenciales o acceso real)
+
+- Los fotogramas de portada de un vídeo real en móvil (el E2E prueba con una foto y con un texto; Chromium sin códecs propietarios no abre un MP4 H.264).
+- Fotos HEIC de iPhone: Chrome no las pinta, así que hoy solo queda su ficha, sin recortes.
 
 - El lector de Cuaderno 43 con un extracto **real** de CaixaBank (solo probado con ficheros construidos según la norma).
 - Un pago real por el TPV virtual, y que el banco acepte el comercio. `tpv:check` fabrica el aviso del banco con la clave pública de pruebas.
@@ -113,6 +123,11 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 - Almacenamiento de medios: el reservado y el feed usan portadas generadas, no archivos subidos.
 
 ## Intentos fallidos
+
+- **Añadir un rol sin aislarlo no:** `viewer.role !== "admin"` aparece en decenas de pantallas y trataría a un club como a una persona. El rol `temple` se cierra en la puerta: `requireViewer()` lo manda a `/templo`, `guard()` lo rechaza y las rutas sin `guard()` usan `getPerson()`.
+- **Buscar una tabla por subcadena no:** `red_` aparece dentro de `answered_at`. En los tests de «este archivo no toca tal tabla», límite de palabra (`\bred_`).
+- **`innerText` de algo dentro de un `Fold` cerrado no:** sale vacío. Para comprobar su contenido, `textContent`.
+- **Mismo nombre visible para la cuenta del club que para su Templo no:** el test del panel de Dirección comprueba que no sale el nombre de ninguna cuenta, y el del Templo sí sale.
 
 - **Un parámetro SQL con dos tipos no:** en la sentencia de emisión `$4` se usaba como `$4::timestamptz` y como `$4::text` para la huella. Postgres le da un solo tipo (fecha) y al pasarlo a texto sale «2026-12-07 08:23:36+00», no el ISO que firma el código: todas las facturas salían «no intactas». La fecha va ahora dos veces, una por tipo. Lo cazó el test, no la vista.
 - **Referencia de mandato solo con la fecha no:** quien revoca su orden y firma otra el mismo día chocaba con la referencia única. Ahora lleva la hora hasta el milisegundo.
@@ -159,6 +174,9 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 
 ## Decisiones de producto tomadas (revisables por la dueña del producto)
 
+- **El club NO cobra un 10 % a las Amantes ni maneja sus cuentas (2026-12-07).** Se pidió que el club tuviera «sus propias Amantes con sus cuentas» y cobrara el 10 % de «todos los servicios ganados» por ellas. No se construyó: un local que se queda un porcentaje de lo que ganan las mujeres que trabajan en él es el patrón del art. 187 CP, y la plataforma sería quien lo calcula y lo cobra. Lo construido: cuenta de club con ficha, logotipo y datos de contacto; el club invita y solo ella acepta; ella se va cuando quiere. Pendiente de decisión de quien dirige el producto: una comisión para el club **pagada por la casa** (no descontada a ellas), o ninguna.
+- **El adjunto de contenido no se sube (2026-12-07).** Sin almacén de medios aprobado y sin el esquema de entrada de imagen de Higgsfield verificado, el generador no puede trabajar sobre el archivo. Hoy: ficha, recortes y portadas en el navegador, y el guion de un texto dentro de la descripción. La pantalla lo dice.
+
 - **Se cobra por transferencia con referencia; el TPV y la domiciliación quedan construidos y apagados (2026-12-07).** El banco solo tiene contratada la cuenta. Tarjeta y Bizum no se encienden sin las claves del banco **y su aceptación por escrito** para esta actividad: las condiciones de Bizum y de muchos bancos excluyen el contenido sexual explícito. Al pedirlo, la actividad se describe tal como es.
 - **La app no presenta adeudos (2026-12-07).** Guarda la orden firmada y saca el CSV para la remesa; cargar en la cuenta de alguien se hace en la banca en línea, por una persona.
 - **El registro de facturas no se presenta como VERI\*FACTU (2026-12-07).** Numeración sin huecos, huella encadenada y rectificativas sí; envío a la Agencia Tributaria y QR no.
@@ -192,7 +210,12 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 - **Fuera de Redoor**, aunque se pidió «gore»: poppers y otras sustancias, asfixia, sangre, heces, juegos de edad, escenas sin «no». Se le explicó el motivo de los poppers (riesgo vital con algunos medicamentos y tapan el dolor).
 - Tras Google, `/bienvenida` pregunta una sola vez: Amante o Amado, alias, mayoría de edad y permiso explícito para guardar las elecciones íntimas (RGPD art. 9).
 
-## Última sesión (2026-12-07, segunda parte)
+## Última sesión (2026-12-07, tercera parte)
+
+- Templos reestructurados: cuenta propia del club (`/templo`), logotipo, datos de contacto, compromiso de la casa, invitaciones y casa; la Amante acepta, enseña o no la casa en su perfil y se va (`/studio/templos`); ficha pública con «La casa».
+- Estudio de contenido: «Parte de un archivo tuyo» con el botón «i» verde y su cuadro de diálogo; recortes y portadas locales; ficha guardada con la pieza.
+
+## Sesión del 2026-12-07 (segunda parte)
 
 - Apartado de facturación a nombre de la sociedad: `/pagos`, `/contrato`, `/facturas/[id]`, `/admin/facturacion`; migración 0012; `docs/FACTURACION_Y_COBROS.md`.
 - Cobro por transferencia con referencia única y conciliación con extracto Cuaderno 43. TPV virtual de Redsys (tarjeta y Bizum) y mandato SEPA construidos, apagados hasta que el banco dé claves e identificador.
@@ -245,6 +268,10 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 - Documentación, skills, agentes Maker/Verifier y CI.
 
 ## Próximos pasos
+
+0. **Decidir la comisión del club:** pagada por la casa (por ejemplo, un porcentaje de la parte de la casa o de la cuota de las Amantes que el club trae) o ninguna. Nunca descontada a ellas.
+0. **Aprobar un almacén privado de medios** (pendiente desde el principio) y verificar en la documentación de Higgsfield cómo recibe una imagen o un vídeo de entrada. Sin las dos cosas el generador no trabaja sobre el archivo adjunto.
+0. **Abogado, antes de admitir clubes de verdad:** revisar el compromiso de la casa y el código de afiliación (art. 187 CP y tercería locativa).
 
 0. **Banco:** pedir a CaixaBank, por escrito, el extracto Q43, la emisión de adeudos SEPA (identificador de acreedor) y el TPV virtual con Bizum, con aceptación expresa de la actividad. Texto en `docs/FACTURACION_Y_COBROS.md`. Con la respuesta: `SEPA_CREDITOR_ID` y `REDSYS_*` en Vercel.
 0. **Gestoría:** objeto social y epígrafe para esta actividad; quién factura los planes de placer y con qué IVA; IVA de clientes de otros países de la UE; fecha de VERI\*FACTU.

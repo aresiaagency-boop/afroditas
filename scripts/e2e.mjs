@@ -22,7 +22,7 @@ async function session(role) {
   if (role) {
     await page.goto(`${BASE}/entrar`);
     await page.locator(`form:has(input[value="${role}"]) button`).click();
-    await page.waitForURL(/\/(feed|studio|admin)/);
+    await page.waitForURL(/\/(feed|studio|admin|templo)/);
   }
   return { ctx, page };
 }
@@ -880,6 +880,179 @@ for (const role of ["member", "admin", "professional"]) {
     check("su contrato es el de Amante", (await page.getByText(/Amante · versión/).count()) === 1 && (await page.locator('[data-contract="pending"]').count()) === 1);
     await ctx.close();
   }
+}
+
+// ── La cuenta de un club (Templo), su casa y lo que decide cada Amante ──
+{
+  const fold = async (page, title) => {
+    const f = page.locator("details.ld-fold", { has: page.locator("summary", { hasText: title }) }).first();
+    if (!(await f.evaluate((el) => el.open))) await f.locator("summary").first().click();
+    return f;
+  };
+  const SLUG = "templo-de-venus-madrid";
+  {
+    const { ctx, page } = await session("temple");
+    await page.locator("[data-temple-panel]").waitFor();
+    check("la cuenta de un club entra a su panel, con su Templo en la red y su logotipo", page.url().endsWith("/templo") && (await page.locator('[data-temple-panel="affiliated"]').count()) === 1 && (await page.locator('img[alt^="Logotipo de"]').count()) >= 1);
+    check("ve su casa: quién figura y a quién ha invitado, y nada más de nadie", (await page.locator('[data-house-member="active"][data-alias="isis.dorada"]').count()) === 1 && (await page.locator('[data-house-member="invited"][data-alias="valeria.noir"]').count()) === 1 && !/€|ingres|mensaje/i.test(await (await fold(page, "Amantes de la casa")).innerText()));
+    const outside = [];
+    for (const path of ["/feed", "/explorar", "/perfil/valeria.noir", "/mensajes", "/studio", "/admin", "/pagos", "/portal-rojo", "/templos"]) {
+      await page.goto(`${BASE}${path}`);
+      await page.waitForURL((u) => u.pathname === "/templo", { timeout: 10000 }).catch(() => {});
+      if (new URL(page.url()).pathname !== "/templo") outside.push(path);
+    }
+    check("la cuenta de un club no entra en ninguna pantalla de personas", outside.length === 0, outside.join(", "));
+    const api = await page.request.get(`${BASE}/api/feed`);
+    check("ni lee el feed por la API (401)", api.status() === 401, `HTTP ${api.status()}`);
+
+    await page.goto(`${BASE}/templo`);
+    const ficha = await fold(page, "La ficha del club");
+    await ficha.getByLabel("Web").fill("http://sin-cifrar.example");
+    await ficha.getByRole("button", { name: "Guardar la ficha" }).click();
+    await ficha.getByText("tiene que empezar por https://").waitFor();
+    check("una web sin https no se guarda, y lo escrito no se pierde", (await ficha.getByLabel("Horario").inputValue()).length > 0);
+    await ficha.getByLabel("Web").fill("https://templo-de-venus.example");
+    await ficha.getByLabel("Horario").fill(`De jueves a domingo, de 22:00 a 06:00 · ${RUN}`);
+    await ficha.getByRole("button", { name: "Guardar la ficha" }).click();
+    await page.getByText("Ficha guardada").waitFor();
+    check("el club edita su propia ficha", true);
+
+    const logo = await fold(page, "Logotipo");
+    await logo.locator('input[type="file"]').setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>') });
+    await logo.getByRole("button", { name: /logotipo/i }).first().click();
+    await logo.getByText("PNG, JPEG o WebP").first().waitFor();
+    check("un SVG disfrazado de PNG no entra como logotipo", true);
+    const img = await page.request.get(`${BASE}/api/templos/${SLUG}/logo`);
+    check("el logotipo se sirve como imagen, sin dejar que el navegador lo interprete como otra cosa", img.status() === 200 && img.headers()["content-type"] === "image/png" && img.headers()["x-content-type-options"] === "nosniff", `HTTP ${img.status()} ${img.headers()["content-type"]}`);
+
+    const house = await fold(page, "Amantes de la casa");
+    await house.getByLabel("Alias de la Amante").fill("adrian.m");
+    await house.getByRole("button", { name: "Invitar a la casa" }).click();
+    await house.getByText("No hay ninguna Amante con ese alias").waitFor();
+    check("el club no puede invitar a un Amado", true);
+    await house.getByLabel("Alias de la Amante").fill("@afro.dita");
+    await house.getByRole("button", { name: "Invitar a la casa" }).click();
+    await page.getByText("Invitación enviada").waitFor();
+    await page.locator('[data-house-member="invited"][data-alias="afro.dita"]').waitFor();
+    check("invita a una Amante por su alias y queda a la espera de ella", true);
+    check("en su panel no hay nada que cobrar a nadie", (await page.getByText(/comisi[oó]n|porcentaje de lo que gane/i).count()) >= 1 && (await page.getByRole("button", { name: /cobrar|comisi/i }).count()) === 0);
+    await ctx.close();
+  }
+  {
+    const { ctx, page } = await session("professional");
+    await page.goto(`${BASE}/studio/templos`);
+    const invite = page.locator(`[data-my-house="invited"][data-temple="${SLUG}"]`);
+    await invite.waitFor();
+    await page.goto(`${BASE}/perfil/valeria.noir`);
+    check("una invitación sin aceptar no pone la casa en su perfil", (await page.locator("[data-profile-house]").count()) === 0);
+    await page.goto(`${BASE}/studio/templos`);
+    await page.locator(`[data-my-house="invited"][data-temple="${SLUG}"]`).getByRole("button", { name: "Aceptar" }).click();
+    await page.getByText("Ya figuras en la casa").waitFor();
+    await page.locator(`[data-my-house="active"][data-temple="${SLUG}"]`).waitFor({ state: "attached" });
+    check("la Amante acepta la invitación del Templo: solo ella puede", true);
+    await page.goto(`${BASE}/perfil/valeria.noir`);
+    const card = page.locator(`[data-profile-house="${SLUG}"]`);
+    check("los datos del club salen en su perfil como medio de contacto de la casa", (await card.count()) === 1 && ((await card.textContent()) ?? "").includes("+34 600 000 000")); // el panel está plegado: se lee el texto, no lo visible
+    await page.goto(`${BASE}/studio/templos`);
+    await (await fold(page, "Casas")).getByRole("button", { name: "No enseñarla en mi perfil" }).click();
+    await page.getByText("Ya no sale en tu perfil").waitFor();
+    await page.goto(`${BASE}/perfil/valeria.noir`);
+    check("y deja de salir en su perfil cuando ella lo apaga", (await page.locator("[data-profile-house]").count()) === 0);
+    await ctx.close();
+  }
+  {
+    const { ctx, page } = await session("member");
+    await page.goto(`${BASE}/templos/${SLUG}`);
+    const faces = page.locator("[data-house-faces] a");
+    await faces.first().waitFor({ state: "attached" });
+    const names = await faces.allTextContents();
+    check("la ficha del Templo enseña su logotipo, sus datos y las Amantes que han aceptado figurar", names.includes("Valeria Noir") && names.includes("Isis Dorada") && !names.includes("Dita Marén") && (await page.locator("[data-temple-contact]").textContent()).includes("Calle Inventada 12") && (await page.locator('img[alt^="Logotipo de"]').count()) === 1, names.join(", "));
+    await page.goto(`${BASE}/perfil/isis.dorada`);
+    check("un Amado que ve la red ve la casa en el perfil de la Amante", (await page.locator(`[data-profile-house="${SLUG}"]`).count()) === 1);
+    await ctx.close();
+  }
+  {
+    const { ctx, page } = await session("member-oro");
+    await page.goto(`${BASE}/perfil/isis.dorada`);
+    check("quien no ve la red de Templos tampoco ve la casa en un perfil", (await page.locator("[data-profile-house]").count()) === 0 && (await page.getByText("Templo de Venus").count()) === 0);
+    await ctx.close();
+  }
+  {
+    const { ctx, page } = await session("professional");
+    await page.goto(`${BASE}/studio/templos`);
+    page.once("dialog", (d) => d.accept());
+    await (await fold(page, "Casas")).getByRole("button", { name: "Dejar la casa" }).click();
+    await page.getByText("Has dejado la casa").waitFor();
+    await page.locator(`[data-my-house][data-temple="${SLUG}"]`).waitFor({ state: "detached" });
+    check("la Amante deja la casa cuando quiere, con un botón", true);
+    await ctx.close();
+  }
+  {
+    const { ctx, page } = await session("temple");
+    await page.locator("[data-temple-panel]").waitFor();
+    check("el club ve que ella se ha ido, y no puede volver a invitarla enseguida", (await page.locator('[data-house-member="ended"]', { hasText: "@valeria.noir · dejó la casa" }).count()) === 1);
+    const house = await fold(page, "Amantes de la casa");
+    await house.getByLabel("Alias de la Amante").fill("valeria.noir");
+    await house.getByRole("button", { name: "Invitar a la casa" }).click();
+    await house.getByText(/No puedes volver a invitarla hasta pasados 30 días/).waitFor();
+    check("nadie insiste: la invitación repetida se rechaza", true);
+    await ctx.close();
+  }
+}
+
+// ── Estudio de contenido: partir de un archivo propio, con el botón de información ──
+{
+  const { ctx, page } = await session("professional");
+  await page.goto(`${BASE}/studio/contenido`);
+  const info = page.locator("[data-source-info]");
+  const glow = await info.evaluate((el) => {
+    const s = getComputedStyle(el);
+    return { bg: s.backgroundImage, w: el.getBoundingClientRect().width, shadow: s.boxShadow };
+  });
+  check("el botón de información es una «i» verde encendida, de tamaño táctil", (await info.innerText()).trim() === "i" && /25, 255, 140/.test(glow.bg + glow.shadow) && glow.w >= 44, `${Math.round(glow.w)} px`);
+  await info.click();
+  const dialog = page.locator("dialog[open]", { has: page.locator("[data-source-info-dialog]") });
+  await dialog.waitFor();
+  check("abre un cuadro de diálogo que dice qué se adjunta y que el archivo no se sube", /No se sube/.test(await dialog.innerText()) && /foto/i.test(await dialog.innerText()) && /vídeo/i.test(await dialog.innerText()));
+  await dialog.getByRole("button", { name: "Entendido" }).click();
+  await dialog.waitFor({ state: "detached" }).catch(() => {});
+  // Una foto de prueba hecha en el navegador: 1600×1200.
+  const png = await page.evaluate(async () => {
+    const c = document.createElement("canvas");
+    c.width = 1600;
+    c.height = 1200;
+    const g = c.getContext("2d");
+    g.fillStyle = "#b0306a";
+    g.fillRect(0, 0, 1600, 1200);
+    g.fillStyle = "#fff";
+    g.fillRect(700, 500, 200, 200);
+    const b = await new Promise((r) => c.toBlob(r, "image/png"));
+    return Array.from(new Uint8Array(await b.arrayBuffer()));
+  });
+  let uploaded = 0;
+  page.on("request", (r) => {
+    if (r.method() === "POST" && (r.postDataBuffer()?.length ?? 0) > 20000) uploaded++;
+  });
+  await page.locator('[data-source-picker] input[type="file"]').setInputFiles({ name: `azotea-${RUN}.png`, mimeType: "image/png", buffer: Buffer.from(png) });
+  await page.locator('[data-source-card="foto"]').waitFor();
+  const crops = await page.locator("[data-source-derived] a[download]").evaluateAll((as) => as.map((a) => a.getAttribute("download")));
+  check("de una foto salen tres recortes para redes, hechos en el dispositivo", (await page.locator("[data-source-summary]").innerText()).includes("Foto horizontal · 1600×1200") && crops.length === 3 && crops.every((c) => /-(historia|feed|cuadrado)\.jpg$/.test(c ?? "")), crops.join(", "));
+  await page.getByLabel("Describe la pieza").fill(`Portada con luz de atardecer ${RUN}`);
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Generar" }).click();
+  await page.getByText("Pieza en cola").waitFor();
+  const job = page.locator('[data-job-source="foto"]', { hasText: `azotea-${RUN}.png` });
+  await job.waitFor();
+  check("la pieza guarda la ficha del archivo y el adjunto se vacía", (await page.locator('[data-source-picker="vacio"]').count()) === 1 && (await job.innerText()).includes("1600×1200"));
+  check("el archivo no ha salido del navegador", uploaded === 0, `${uploaded} envíos grandes`);
+  await page.locator('[data-source-picker] input[type="file"]').setInputFiles({ name: "guion.txt", mimeType: "text/plain", buffer: Buffer.from(`Plano uno: copa de champán ${RUN}. Plano dos: cortina al viento.`) });
+  await page.locator('[data-source-card="texto"]').waitFor();
+  await page.getByLabel("Describe la pieza").fill("Vídeo vertical con este guion");
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Generar" }).click();
+  await page.getByText(`Plano uno: copa de champán ${RUN}`).waitFor();
+  check("de un texto, su guion viaja con la descripción de la pieza", (await page.getByText("Guion adjunto:").count()) >= 1);
+  await ctx.close();
 }
 
 // ── Administración ───────────────────────────────────────────

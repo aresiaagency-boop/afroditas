@@ -6,7 +6,7 @@ import { cache } from "react";
 import { q1 } from "@/lib/db";
 import { sessionSecret } from "@/lib/env";
 import { ADULT_COOKIE, SESSION_COOKIE } from "./cookies";
-import type { Role } from "./rbac";
+import type { PersonRole, Role } from "./rbac";
 
 export { ADULT_COOKIE, SESSION_COOKIE };
 const MAX_AGE = 60 * 60 * 24 * 7;
@@ -20,6 +20,8 @@ export type Viewer = {
   /** Falso hasta que elige ser Amante o Amado en la bienvenida. */
   onboarded: boolean;
 };
+/** Una sesión que es de una persona de la red (no de un club). */
+export type PersonViewer = Omit<Viewer, "role"> & { role: PersonRole };
 
 export async function createSession(userId: string): Promise<void> {
   const token = await new SignJWT({})
@@ -67,14 +69,30 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
   return { id: row.id, role: row.role, alias: row.alias, displayName: row.display_name, ageVerified: !!row.age_verified_at, onboarded: !!row.onboarded_at };
 });
 
-export async function requireViewer(): Promise<Viewer> {
+/** Persona con sesión. La cuenta de un club no es una persona de la red: se la manda a su panel. */
+export async function requireViewer(): Promise<PersonViewer> {
   const v = await getViewer();
   if (!v) redirect("/entrar");
-  return v;
+  if (v.role === "temple") redirect("/templo");
+  return v as PersonViewer;
 }
 
-export async function requireRole(...roles: Role[]): Promise<Viewer> {
+export async function requireRole(...roles: PersonRole[]): Promise<PersonViewer> {
   const v = await requireViewer();
   if (!roles.includes(v.role)) redirect("/feed?denegado=1");
   return v;
+}
+
+/** Quien tiene sesión, si es una persona de la red. Para rutas y acciones que no pasan por `guard()`. */
+export async function getPerson(): Promise<PersonViewer | null> {
+  const v = await getViewer();
+  return v && v.role !== "temple" ? (v as PersonViewer) : null;
+}
+
+/** La cuenta de un club. Cualquier otra sesión vuelve a su sitio. */
+export async function requireTemple(): Promise<Viewer & { role: "temple" }> {
+  const v = await getViewer();
+  if (!v) redirect("/entrar");
+  if (v.role !== "temple") redirect("/feed?denegado=1");
+  return v as Viewer & { role: "temple" };
 }

@@ -127,3 +127,22 @@ Por privado a la administración del proyecto. No abras un issue público con de
 - **Facturas.** Una emitida no se edita ni se borra (la base lo impide con `CHECK`); se rectifica. Huella encadenada por serie. Cada persona lee solo las suyas; para cualquier otra, la factura responde 404.
 - **Lo que no hace.** No presenta adeudos ni carga nada en la cuenta de nadie. No guarda números de tarjeta: el pago ocurre en la pasarela del banco. No es un sistema VERI\*FACTU.
 - **Pendiente.** Revisión jurídica del contrato; aceptación por escrito del banco antes de encender el TPV; prueba con un extracto real.
+
+## Cuenta de club y casa (2026-12-07)
+
+- **Un rol aparte.** La cuenta de un club tiene el rol `temple`. No es una persona de la red: `requireViewer()` la manda a su panel, `guard()` la rechaza en todas las acciones de la app y las rutas que no usan `guard()` leen la sesión con `getPerson()`. Su único permiso es `temple.own`. No tiene perfil que se pueda abrir.
+- **Solo su Templo.** Toda sentencia de `src/lib/repos/house.ts` que escribe lleva `owner_id = cuenta`. Una cuenta, un Templo (índice único).
+- **Lo que no puede hacer, porque no existe.** Crear o usar la cuenta de una Amante; cobrarle algo o un porcentaje (no hay columna de importes ni acción); leer mensajes, deseos, acuerdos, ingresos, pedidos, agenda o peticiones de ayuda. Un test recorre las sentencias SQL del repositorio y la migración para comprobarlo.
+- **Consentimiento de ella.** El club invita por alias; solo la invitada acepta (`pro_id = sesión`). Ella decide si la casa sale en su perfil y se va con un botón, sin coste ni motivo. Tras un «no» o una salida, el club no puede volver a invitarla en 30 días, y tiene un máximo de invitaciones abiertas.
+- **Edad.** En la casa pública solo salen Amantes activas y verificadas por Dirección. El club no verifica a nadie.
+- **Responsabilidad.** La cuenta acepta un compromiso de ocho cláusulas (versión, firmante, fecha y huella SHA-256). Dirección no puede afiliar un Templo con cuenta propia que no lo haya aceptado. Los datos de contacto los publica el club y responde de ellos.
+- **Logotipo.** Solo PNG, JPEG o WebP, comprobado por sus primeros bytes (un SVG no entra), de 200 KB como mucho, guardado en la base. Se sirve con sesión, con el tipo comprobado, `nosniff` y una política que no ejecuta nada.
+- **Web y teléfono.** La web tiene que empezar por `https://` (también lo exige la base); se enseña como texto, no como enlace.
+- **Pendiente de abogado.** Admitir clubes con cuenta acerca la plataforma al local. El compromiso y el código de afiliación prohíben el porcentaje y el control sobre las Amantes; hay que revisarlos antes de admitir clubes reales.
+
+## Estudio de contenido: archivo adjunto (2026-12-07)
+
+- **El archivo no se sube.** El campo de archivo no tiene nombre de formulario y la acción no lee ningún archivo: solo llega la ficha (nombre, tipo, tamaño, medidas, duración y huella). El E2E comprueba que no sale ningún envío grande.
+- **Lo que decide el servidor.** Qué es el archivo se calcula en servidor a partir del nombre y el tipo. El nombre y el texto de un guion pasan el filtro de la casa antes de guardarse o de ir al generador.
+- **Vistas previas.** Los recortes y las portadas son direcciones `blob:` locales, que se sueltan al quitar el archivo o enviar la pieza.
+

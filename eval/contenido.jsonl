@@ -1,0 +1,18 @@
+{"id":"foto-por-tipo","kind":"classify","name":"sesion.jpg","mime":"image/jpeg","expect":"foto"}
+{"id":"foto-heic-sin-tipo","kind":"classify","name":"IMG_0042.HEIC","mime":"","expect":"foto"}
+{"id":"video-mov","kind":"classify","name":"clip.mov","mime":"video/quicktime","expect":"video"}
+{"id":"video-por-extension","kind":"classify","name":"toma final.MP4","mime":"","expect":"video"}
+{"id":"audio","kind":"classify","name":"voz.m4a","mime":"audio/mp4","expect":"audio"}
+{"id":"guion-txt","kind":"classify","name":"guion.txt","mime":"text/plain","expect":"texto"}
+{"id":"subtitulos","kind":"classify","name":"reel.srt","mime":"application/x-subrip","expect":"texto"}
+{"id":"pdf-es-archivo","kind":"classify","name":"ideas.pdf","mime":"application/pdf","expect":"archivo"}
+{"id":"sin-extension","kind":"classify","name":"cosa","mime":"","expect":"archivo"}
+{"id":"svg-con-tipo-de-imagen","kind":"classify","name":"logo.svg","mime":"image/svg+xml","expect":"foto"}
+{"id":"horizontal-a-historia","kind":"crop","w":1600,"h":1200,"ratio":0.5625,"expect":{"sx":463,"sy":0,"sw":675,"sh":1200}}
+{"id":"vertical-a-cuadrado","kind":"crop","w":1080,"h":1920,"ratio":1,"expect":{"sx":0,"sy":420,"sw":1080,"sh":1080}}
+{"id":"cuadrado-a-publicacion","kind":"crop","w":1000,"h":1000,"ratio":0.8,"expect":{"sx":100,"sy":0,"sw":800,"sh":1000}}
+{"id":"ya-en-proporcion","kind":"crop","w":1080,"h":1350,"ratio":0.8,"expect":{"sx":0,"sy":0,"sw":1080,"sh":1350}}
+{"id":"ficha-video","kind":"describe","source":{"kind":"video","bytes":8598323,"width":1080,"height":1920,"seconds":14},"expect":"Vídeo vertical · 14 s · 1080×1920 · 8,2 MB"}
+{"id":"ficha-foto","kind":"describe","source":{"kind":"foto","bytes":2048,"width":1600,"height":1200,"seconds":null},"expect":"Foto horizontal · 1600×1200 · 2 KB"}
+{"id":"ficha-audio-largo","kind":"describe","source":{"kind":"audio","bytes":5242880,"width":null,"height":null,"seconds":125},"expect":"Audio · 2 min 5 s · 5 MB"}
+{"id":"ficha-archivo","kind":"describe","source":{"kind":"archivo","bytes":512,"width":null,"height":null,"seconds":null},"expect":"Archivo · 512 B"}

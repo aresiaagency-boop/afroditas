@@ -6,7 +6,7 @@ import { z } from "zod";
 import type { ActionResult } from "@/app/actions";
 import { guard, safetyError } from "@/lib/auth/guard";
 import { dropPortalPass, hasPortalPass } from "@/lib/auth/portal-pass";
-import type { Permission } from "@/lib/auth/rbac";
+import type { PersonPermission } from "@/lib/auth/guard";
 import type { Viewer } from "@/lib/auth/session";
 import { q } from "@/lib/db";
 import { audit } from "@/lib/repos/admin";
@@ -24,7 +24,7 @@ const notify = (userId: string, title: string, body: string) =>
   q(`INSERT INTO notifications (user_id, kind, title, body, href) VALUES ($1::uuid, 'redoor', $2, $3, $4)`, [userId, title, body, HOME]);
 
 /** Sesión, permiso y límite, como siempre; y además el pase del palacio y El Portal Rojo abierto para esa cuenta. */
-async function palace(permission: Permission, limit = 30, windowSeconds = 600): Promise<Viewer | { error: string }> {
+async function palace(permission: PersonPermission, limit = 30, windowSeconds = 600): Promise<Viewer | { error: string }> {
   const v = await guard(permission, limit, windowSeconds);
   if ("error" in v) return v;
   if (!(await hasPortalPass(v.id))) return { error: "Vuelve a entrar por la puerta del palacio: tu pase ha caducado." };

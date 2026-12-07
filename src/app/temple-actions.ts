@@ -205,7 +205,7 @@ export async function affiliateTempleAction(templeId: string, _prev: ActionResul
   if (!uuid.safeParse(templeId).success) return { ok: false, error: "Templo no válido." };
   if (form.get("accepted") !== "on" || form.get("checked") !== "on") return { ok: false, error: "Marca las dos casillas: el responsable ha aceptado el código y has comprobado titular y licencia." };
   const res = await affiliateTemple(templeId);
-  if (!res) return { ok: false, error: "No se pudo afiliar: apunta primero quién es el responsable, o el Templo ya está afiliado." };
+  if (!res) return { ok: false, error: "No se pudo afiliar: falta quién es el responsable, el Templo ya está afiliado o, si tiene cuenta propia, todavía no ha aceptado el compromiso de la casa desde su panel." };
   await audit(v.id, "temple.affiliate", templeId, { sha256: res.sha256 });
   revalidatePath("/admin/templos");
   revalidatePath("/templos");

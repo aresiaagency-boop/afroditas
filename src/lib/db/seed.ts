@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { EXPERIENCES } from "../experiences/catalog.ts";
 import { getRedside } from "../redside/catalog.ts";
 import { buildAgreement, sha256Hex, signatureFor } from "../security/agreement.ts";
@@ -6,6 +7,8 @@ import { commissionProof, commissionSeal } from "../billing/commissions.ts";
 import { buildConvention, conventionSeal } from "../security/convention.ts";
 import { SETTLEMENT_HOLD_DAYS, settlementProof, settlementSeal, splitOrder } from "../finance/settlement.ts";
 import { AFFILIATION_VERSION, affiliationHash, madridLocalToIso, madridToday } from "../temples/network.ts";
+import { HOUSE_TERMS_VERSION, houseTermsHash } from "../temples/house.ts";
+import { DEMO_LOGO_PNG_B64 } from "./demo-logo.ts";
 import { acceptanceSeal, acceptanceSignature, buildContract, buildMandate, CONTRACT_VERSION, documentHash, mandateReference } from "../billing/contract.ts";
 import { DEMO_ISSUER } from "../billing/demo-issuer.ts";
 import { invoiceCode, invoiceHash, invoiceTotals, type InvoiceLine } from "../billing/invoice.ts";
@@ -59,6 +62,13 @@ export const DEMO_FINANCE = {
   settlementPayable: uid(7521),
   settlementHold: uid(7522),
   settlementPaid: uid(7523),
+} as const;
+
+/** La cuenta de club de la demostración (lleva el Templo de Madrid) y su casa. */
+export const DEMO_HOUSE = {
+  owner: uid(60),
+  isis: uid(8101), // Isis figura en la casa
+  valeriaInvite: uid(8102), // invitación a Valeria, sin contestar
 } as const;
 
 /** Identificadores fijos de la demostración de facturación y cobros. */
@@ -510,6 +520,25 @@ export async function seedSimulation(db: Db): Promise<void> {
         ago(24 * ((x.affiliatedDays ?? 3) + 6)),
       ],
     );
+  }
+
+  /* ── La cuenta del club: el Templo de Madrid tiene cuenta propia, logotipo, datos de contacto y casa ── */
+  await ins(`INSERT INTO users (id, email, role, adult_declared_at, onboarded_at) VALUES ($1, 'club.venus@demo.invalid', 'temple', now(), now())`, [DEMO_HOUSE.owner]);
+  await ins(`INSERT INTO profiles (user_id, alias, display_name, is_private) VALUES ($1, 'club.venus', 'Cuenta Club Venus', true)`, [DEMO_HOUSE.owner]);
+  {
+    const signer = "Responsable de ejemplo del club";
+    const acceptedAt = ago(24 * 61);
+    await ins(
+      `UPDATE temples SET owner_id = $2, legal_name = $3, address = $4, phone = $5, website = $6, logo_mime = 'image/png', logo_b64 = $7, logo_sha256 = $8,
+              house_terms_version = $9, house_terms_signer = $10, house_terms_sha256 = $11, house_terms_at = $12 WHERE id = $1`,
+      [
+        T.madrid.id, DEMO_HOUSE.owner, "Sociedad de Ejemplo del Club, S.L.", "Calle Inventada 12, Madrid", "+34 600 000 000", "https://templo-de-venus.example",
+        DEMO_LOGO_PNG_B64, createHash("sha256").update(Buffer.from(DEMO_LOGO_PNG_B64, "base64")).digest("hex"), HOUSE_TERMS_VERSION, signer, houseTermsHash({ slug: T.madrid.slug, signer, acceptedAt }), acceptedAt,
+      ],
+    );
+    // Isis ya figura en la casa; a Valeria la han invitado y aún no ha contestado.
+    await ins(`INSERT INTO temple_members (id, temple_id, pro_id, status, invited_at, answered_at) VALUES ($1,$2,$3,'active',$4,$5)`, [DEMO_HOUSE.isis, T.madrid.id, uid(11), ago(24 * 40), ago(24 * 39)]);
+    await ins(`INSERT INTO temple_members (id, temple_id, pro_id, status, invited_at) VALUES ($1,$2,$3,'invited',$4)`, [DEMO_HOUSE.valeriaInvite, T.madrid.id, DEMO.pro, ago(20)]);
   }
 
   // «Estoy en…»: cada Amante anuncia la suya. Días relativos a hoy.

@@ -107,6 +107,12 @@ export default async function AdminTemplesPage() {
                 </span>
                 <span className="ld-chip">{t.livePresences === 1 ? "1 presencia anunciada" : `${t.livePresences} presencias anunciadas`}</span>
                 <span className="ld-chip">{t.stamps === 1 ? "1 sello" : `${t.stamps} sellos`}</span>
+                <span className="ld-chip">{t.houseSize === 1 ? "1 Amante en la casa" : `${t.houseSize} Amantes en la casa`}</span>
+                {t.ownerAlias && (
+                  <span className="ld-chip !whitespace-normal" data-tone={t.houseTerms ? "ok" : "warn"} data-temple-owner={t.ownerAlias}>
+                    Cuenta propia: @{t.ownerAlias} · {t.houseTerms ? "compromiso aceptado" : "falta que acepte el compromiso"}
+                  </span>
+                )}
               </p>
 
               <section aria-label={`Ficha de ${t.name}`}>

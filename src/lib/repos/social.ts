@@ -163,7 +163,7 @@ export async function getProfileByAlias(alias: string, viewerId: string) {
             EXISTS (SELECT 1 FROM subscriptions s WHERE s.member_id = $2::uuid AND s.pro_id = pr.user_id AND s.status = 'active') AS is_subscribed,
             EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $2::uuid AND b.blocked_id = pr.user_id) OR (b.blocker_id = pr.user_id AND b.blocked_id = $2::uuid)) AS blocked
        FROM profiles pr JOIN users u ON u.id = pr.user_id
-      WHERE pr.alias = $1 AND u.status = 'active' AND ${listed("pr.user_id", "$2")}`,
+      WHERE pr.alias = $1 AND u.status = 'active' AND u.role <> 'temple' AND ${listed("pr.user_id", "$2")}`,
     [alias.toLowerCase(), viewerId],
   );
   if (!row || row.blocked) return null;

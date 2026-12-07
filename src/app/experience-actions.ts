@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { ActionResult } from "@/app/actions";
 import { guard, safetyError } from "@/lib/auth/guard";
-import { getViewer } from "@/lib/auth/session";
+import { getPerson, getViewer } from "@/lib/auth/session";
 import { q, q1 } from "@/lib/db";
 import { emitEvent } from "@/lib/events";
 import { detailFor, getExperience, type ExperienceDetail } from "@/lib/experiences/catalog";
@@ -22,13 +22,14 @@ const alias = z.string().regex(/^[a-z0-9_.]{3,24}$/);
 
 /* ── Bienvenida: Amante o Amado ─────────────────────────────── */
 const welcomeSchema = z.object({
-  kind: z.enum(["amante", "amado"], "Elige cómo entras: Amante o Amado."),
+  kind: z.enum(["amante", "amado", "templo"], "Elige cómo entras: Amante, Amado o Templo."),
   alias: z.string().trim().toLowerCase().regex(/^[a-z0-9_.]{3,24}$/, "El alias usa de 3 a 24 letras minúsculas, números, punto o guion bajo."),
   displayName: z.string().trim().min(2, "Escribe el nombre que se verá en tu perfil.").max(40),
   city: z.string().trim().max(60),
   adult: z.literal("on", "Confirma que eres mayor de 18 años."),
-  intimate: z.literal("on", "Necesitamos tu permiso para guardar tus elecciones de las 33 experiencias."),
-});
+  // Un club no elige experiencias: ese permiso no se le pide.
+  intimate: z.string().nullish(),
+}).refine((d) => d.kind === "templo" || d.intimate === "on", "Necesitamos tu permiso para guardar tus elecciones de las 33 experiencias.");
 
 export async function completeWelcome(_prev: ActionResult | null, form: FormData): Promise<ActionResult> {
   const viewer = await getViewer();
@@ -47,7 +48,8 @@ export async function completeWelcome(_prev: ActionResult | null, form: FormData
   if (taken) return { ok: false, error: "Ese alias ya está en uso. Prueba con otro." };
 
   // El rol solo se elige aquí, una vez, y nunca toca a una cuenta de administración.
-  const role = viewer.role === "admin" ? "admin" : d.kind === "amante" ? "professional" : "member";
+  // La cuenta de un club (Templo) no es una persona de la red: solo tendrá su panel.
+  const role = viewer.role === "admin" ? "admin" : d.kind === "amante" ? "professional" : d.kind === "templo" ? "temple" : "member";
   const done = await q1(
     `UPDATE users SET role = $2, onboarded_at = now(), adult_declared_at = coalesce(adult_declared_at, now())
       WHERE id = $1::uuid AND onboarded_at IS NULL RETURNING id`,
@@ -55,8 +57,12 @@ export async function completeWelcome(_prev: ActionResult | null, form: FormData
   );
   if (!done) redirect("/afinidades");
   await q(`UPDATE profiles SET alias = $2, display_name = $3, city = $4, is_private = $5::boolean WHERE user_id = $1::uuid`, [
-    viewer.id, d.alias, d.displayName, d.city, role === "member",
+    viewer.id, d.alias, d.displayName, d.city, role === "member" || role === "temple",
   ]);
+  if (role === "temple") {
+    await q(`INSERT INTO consents (user_id, kind) VALUES ($1::uuid, 'adult_content') ON CONFLICT DO NOTHING`, [viewer.id]);
+    redirect("/templo");
+  }
   await q(`INSERT INTO consents (user_id, kind) VALUES ($1::uuid, 'adult_content'), ($1::uuid, 'intimate_preferences') ON CONFLICT DO NOTHING`, [viewer.id]);
   redirect("/afinidades?bienvenida=1");
 }
@@ -73,7 +79,7 @@ export async function toggleExperience(experienceId: string, on: boolean): Promi
 
 /** Dos versiones del mismo texto: el Amado recibe el relato; la Amante, la guía. Se decide en servidor. */
 export async function loadExperienceDetail(experienceId: string): Promise<ActionResult<{ detail: ExperienceDetail }>> {
-  const viewer = await getViewer();
+  const viewer = await getPerson();
   if (!viewer) return { ok: false, error: "Tu sesión caducó. Vuelve a entrar." };
   const rl = await rateLimit(`exp:${viewer.id}`, 200, 60);
   if (!rl.allowed) return { ok: false, error: "Demasiadas consultas seguidas. Espera un momento." };

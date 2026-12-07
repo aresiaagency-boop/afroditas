@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createSession } from "@/lib/auth/session";
 import { q1 } from "@/lib/db";
-import { DEMO, uid } from "@/lib/db/seed";
+import { DEMO, DEMO_HOUSE, uid } from "@/lib/db/seed";
 import { demoLoginEnabled } from "@/lib/env";
 
 const TARGETS = {
@@ -10,6 +10,8 @@ const TARGETS = {
   member: { id: DEMO.member, to: "/feed" },
   // Mateo, Amado con paquete Oro: para ver lo que ese paquete NO abre (la red de Templos, cerrada).
   "member-oro": { id: uid(52), to: "/feed" },
+  // La cuenta de un club: lleva el Templo de Madrid.
+  temple: { id: DEMO_HOUSE.owner, to: "/templo" },
 } as const;
 
 /** Acceso de DEMOSTRACIÓN: solo existe en simulación o con ALLOW_DEMO_LOGIN=true. */

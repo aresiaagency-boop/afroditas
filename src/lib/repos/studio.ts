@@ -1,5 +1,6 @@
 import "server-only";
 import { q, q1 } from "@/lib/db";
+import type { SourceKind } from "@/lib/studio/source";
 
 export type LiveSnapshot = {
   at: string;
@@ -115,8 +116,12 @@ export async function getAgentTasks(proId: string) {
 }
 
 export async function getMediaJobs(ownerId: string) {
-  return q<{ id: string; kind: string; prompt: string; provider: string; status: string; result_url: string | null; result_seed: string | null; error: string | null; created_at: Date }>(
-    `SELECT id, kind, prompt, provider, status, result_url, result_seed, error, created_at FROM media_jobs WHERE owner_id = $1::uuid ORDER BY created_at DESC LIMIT 20`,
+  return q<{
+    id: string; kind: string; prompt: string; provider: string; status: string; result_url: string | null; result_seed: string | null; error: string | null; created_at: Date;
+    source_kind: SourceKind | null; source_name: string | null; source_bytes: string | number | null; source_width: number | null; source_height: number | null; source_seconds: number | null;
+  }>(
+    `SELECT id, kind, prompt, provider, status, result_url, result_seed, error, created_at, source_kind, source_name, source_bytes, source_width, source_height, source_seconds
+       FROM media_jobs WHERE owner_id = $1::uuid ORDER BY created_at DESC LIMIT 20`,
     [ownerId],
   );
 }

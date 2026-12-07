@@ -354,6 +354,11 @@ export type AdminTemple = {
   status: "pending" | "affiliated" | "suspended"; contact: string; receptionCode: string;
   affiliation: { version: string; signer: string; acceptedAt: string; sha256: string; intact: boolean } | null;
   trust: Trust;
+  /** Alias de la cuenta que lleva el Templo, si la tiene, y si ha aceptado el compromiso de la casa. */
+  ownerAlias: string | null;
+  houseTerms: boolean;
+  /** Amantes que figuran en la casa. */
+  houseSize: number;
   /** Cuántas presencias vivas y cuántos sellos tiene el Templo. Son totales de la casa, no de nadie. */
   livePresences: number;
   stamps: number;
@@ -362,8 +367,10 @@ export type AdminTemple = {
 
 export async function listAllTemples(): Promise<AdminTemple[]> {
   const [rows, events] = await Promise.all([
-    q<TempleRow & { live_presences: number; stamps: number }>(
+    q<TempleRow & { live_presences: number; stamps: number; owner_alias: string | null; house_terms: boolean; house_size: number }>(
       `SELECT ${TEMPLE_SELECT},
+              (SELECT p.alias FROM profiles p WHERE p.user_id = t.owner_id) AS owner_alias, (t.house_terms_at IS NOT NULL) AS house_terms,
+              (SELECT count(*)::int FROM temple_members m WHERE m.temple_id = t.id AND m.status = 'active') AS house_size,
               (SELECT count(*)::int FROM temple_presence p WHERE p.temple_id = t.id AND p.ends_on >= $1::date) AS live_presences,
               (SELECT count(*)::int FROM temple_stamps s WHERE s.temple_id = t.id) AS stamps
          FROM temples t ORDER BY (t.status = 'pending') DESC, t.city, t.name LIMIT 200`,
@@ -379,6 +386,7 @@ export async function listAllTemples(): Promise<AdminTemple[]> {
       affiliation: acceptedAt && r.code_sha256
         ? { version: r.code_version ?? "", signer: r.code_signer ?? "", acceptedAt, sha256: r.code_sha256, intact: affiliationIntact({ slug: r.slug, signer: r.code_signer ?? "", acceptedAt }, r.code_version, r.code_sha256) }
         : null,
+      ownerAlias: r.owner_alias, houseTerms: !!r.house_terms, houseSize: r.house_size,
       trust: trustOf(r), livePresences: r.live_presences, stamps: r.stamps, events: events.filter((e) => e.temple_id === r.id).map(toEvent),
     };
   });
@@ -417,8 +425,13 @@ export async function updateTemple(templeId: string, f: TempleFields): Promise<b
  * del texto exacto, junto a los datos del Templo. Hace falta un responsable apuntado.
  */
 export async function affiliateTemple(templeId: string): Promise<{ sha256: string } | null> {
-  const t = await q1<{ slug: string; contact: string }>(`SELECT slug, contact FROM temples WHERE id = $1::uuid AND status <> 'affiliated'`, [templeId]);
+  const t = await q1<{ slug: string; contact: string; owner_id: string | null; house_terms_at: Date | null }>(
+    `SELECT slug, contact, owner_id, house_terms_at FROM temples WHERE id = $1::uuid AND status <> 'affiliated'`,
+    [templeId],
+  );
   if (!t || t.contact.trim().length < 3) return null;
+  // Con cuenta propia, el compromiso lo acepta el propio Templo desde su panel: Dirección no lo da por aceptado.
+  if (t.owner_id && !t.house_terms_at) return null;
   const acceptedAt = new Date().toISOString();
   const sha256 = affiliationHash({ slug: t.slug, signer: t.contact, acceptedAt });
   const row = await q1(

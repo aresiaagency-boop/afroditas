@@ -6,7 +6,7 @@ import { z } from "zod";
 import type { ActionResult } from "@/app/actions";
 import { guard, safetyError } from "@/lib/auth/guard";
 import { dropPass, hasPass } from "@/lib/auth/portal-pass";
-import type { Permission } from "@/lib/auth/rbac";
+import type { PersonPermission } from "@/lib/auth/guard";
 import type { Viewer } from "@/lib/auth/session";
 import { formatEuros } from "@/lib/billing/plans";
 import { inPersonError } from "@/lib/finance/inperson";
@@ -43,7 +43,7 @@ const first = (e: z.ZodError) => e.issues[0]?.message ?? "Revisa los datos.";
 const textError = (text: string) => safetyError(text) ?? inPersonError(text);
 
 /** Las acciones del panel de la Amante piden, además del permiso, el pase de «Tus Finanzas». */
-async function finance(permission: Permission, limit = 30, windowSeconds = 600): Promise<Viewer | { error: string }> {
+async function finance(permission: PersonPermission, limit = 30, windowSeconds = 600): Promise<Viewer | { error: string }> {
   const v = await guard(permission, limit, windowSeconds);
   if ("error" in v) return v;
   if (!(await hasPass("finanzas", v.id))) return { error: "Vuelve a entrar en Tus Finanzas: tu pase ha caducado." };

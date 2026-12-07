@@ -15,6 +15,8 @@ const ROUTES = {
   // Amado con paquete Oro (Mateo): la red de Templos, cerrada.
   "member-oro": ["/templos", "/membresias", "/portal-rojo/entrada", "/planes"],
   professional: ["/studio", "/afinidades", "/llamas", "/studio/reservado", "/studio/agentes", "/studio/contenido", "/studio/conexiones", "/mensajes", "/portal-rojo/entrada", "/portal-rojo", "/membresias", "/studio/comisiones", "/studio/finanzas/entrada", "/studio/finanzas", "/pagos", "/studio/templos", "/templos", "/templos/casa-hathor-barcelona"],
+  // La cuenta de un club: solo su panel.
+  temple: ["/templo"],
   admin: ["/admin", "/admin/templos", "/admin/direccion", "/admin/finanzas", "/admin/facturacion", "/facturas/00000000-0000-4000-8000-000000007601", "/templos"],
 };
 const VIEWPORTS = { mobile: { width: 390, height: 844 }, desktop: { width: 1440, height: 900 } };

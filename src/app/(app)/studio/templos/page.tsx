@@ -4,7 +4,10 @@ import { Fold, ShineTitle } from "@/components/diamond";
 import { AffiliationSummary } from "@/components/temples/network";
 import { HelpForm, PresenceForm, RemovePresenceButton, ReviewForm } from "@/components/temples/temple-forms";
 import { TrustBreakdown, TrustExplain } from "@/components/temples/trust";
+import { HouseMemberButtons, InviteAnswerButtons } from "@/components/temples/house-forms";
+import { TempleLogo } from "@/components/temples/temple-logo";
 import { requireRole } from "@/lib/auth/session";
+import { housesOf } from "@/lib/repos/house";
 import { myPresences, reviewableTemples, templeOptions } from "@/lib/repos/temples";
 import { ownTrust } from "@/lib/repos/trust";
 import { fmtPresence } from "@/lib/temples/format";
@@ -15,7 +18,9 @@ export const metadata: Metadata = { title: "Templos · Estoy en…" };
 export default async function StudioTemplesPage() {
   const viewer = await requireRole("professional");
   // Aquí no se lee ninguna petición de ayuda: lo que ella escribe no vuelve a esta pantalla.
-  const [temples, presences, reviewable, trust] = await Promise.all([templeOptions(), myPresences(viewer.id), reviewableTemples(viewer.id), ownTrust(viewer)]);
+  const [temples, presences, reviewable, trust, houses] = await Promise.all([templeOptions(), myPresences(viewer.id), reviewableTemples(viewer.id), ownTrust(viewer), housesOf(viewer.id)]);
+  const invites = houses.filter((h) => h.status === "invited");
+  const mine = houses.filter((h) => h.status === "active");
 
   return (
     <>
@@ -33,6 +38,38 @@ export default async function StudioTemplesPage() {
       </p>
 
       <div className="mt-7 grid gap-3">
+        <Fold open={invites.length > 0} tone={invites.length ? "ferrari" : "pink"} title="Casas" hint={invites.length ? "Un Templo te invita: tú decides" : mine.length ? "Los Templos donde figuras" : "Ningún Templo te ha invitado"} value={mine.length + invites.length || undefined}>
+          {houses.length === 0 ? (
+            <p className="text-[var(--ink-soft)]">Cuando un Templo te invite a figurar en su casa, lo verás aquí y decidirás tú.</p>
+          ) : (
+            <ul className="grid gap-2.5" data-my-houses>
+              {houses.map((h) => (
+                <li key={h.id} className="rounded-2xl bg-white/5 p-3.5 ring-1 ring-white/10" data-my-house={h.status} data-temple={h.temple.slug}>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <TempleLogo slug={h.temple.slug} name={h.temple.name} hasLogo={h.temple.hasLogo && h.temple.affiliated} size={44} />
+                    <p className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                      <strong>{h.temple.name}</strong> <span className="text-[var(--ink-faint)]">· {h.temple.city}</span>
+                      <span className="block text-sm text-[var(--ink-soft)]">
+                        {h.status === "invited"
+                          ? "Te invita a figurar en su casa."
+                          : h.temple.affiliated
+                            ? h.showOnProfile
+                              ? "Figuras en su casa y sus datos salen en tu perfil."
+                              : "Figuras en su casa. Sus datos no salen en tu perfil."
+                            : "Figuras en su casa, pero el Templo aún no está en la red: no se ve."}
+                      </span>
+                    </p>
+                  </div>
+                  <div className="ld-actions mt-3">{h.status === "invited" ? <InviteAnswerButtons id={h.id} /> : <HouseMemberButtons id={h.id} shown={h.showOnProfile} />}</div>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="mt-4 max-w-[66ch] text-sm text-[var(--ink-faint)]">
+            Figurar en una casa no te cuesta nada ni te obliga a nada: el Templo no te cobra, no ve tus mensajes, tus ingresos ni tu agenda, y no puede usar tu cuenta. Te vas
+            cuando quieras, con un botón. Si alguien te presiona para aceptar o para quedarte, dilo en «Ayuda confidencial», más abajo.
+          </p>
+        </Fold>
         <Fold open tone="pink" title="Estoy en…" hint={presences.length ? "Dónde has anunciado que estás" : "Aún no has anunciado ninguna presencia"} value={presences.length}>
           {presences.length > 0 && (
             <ul className="mb-5 grid gap-2.5" data-my-presences>

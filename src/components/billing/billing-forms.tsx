@@ -17,7 +17,7 @@ const Problem = ({ state }: { state: ActionResult | null }) =>
 
 const Check = ({ name, children }: { name: string; children: React.ReactNode }) => (
   <label className="flex min-h-[var(--ctl)] items-center gap-3 text-sm text-[var(--ink-soft)]">
-    <input type="checkbox" name={name} className="size-5 shrink-0 accent-[var(--pink)]" />
+    <input type="checkbox" name={name} className="size-5 shrink-0 accent-[#ff1493]" />
     <span>{children}</span>
   </label>
 );

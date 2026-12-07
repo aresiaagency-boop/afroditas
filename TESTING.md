@@ -164,6 +164,17 @@ no sea `ES91 2100 0418 4502 0005 1332`, que es el que firma el Amado en la prueb
 `tpv:check` necesita una base recién sembrada y el servidor arrancado con `REDSYS_MERCHANT_CODE`,
 `REDSYS_SECRET_KEY`, `REDSYS_ENV=test` y `REDSYS_BIZUM=true`. No prueba un pago real ni la aceptación del banco.
 
+## Estado a 2026-12-07 (cuenta de club, casa y adjunto de contenido)
+
+| Comprobación | Resultado |
+|---|---|
+| `npm test` | 480 tests en 16 archivos |
+| `tests/house.test.ts` + `eval/contenido.jsonl` | 46 tests, 18 casos: tipo de archivo, recorte centrado y ficha |
+| `npm run e2e` en simulación | 191 de 191 |
+| `npm run e2e` contra PostgreSQL 16.15, modo real | 191 de 191 |
+| Alta de un club desde la bienvenida, modo real | 5 de 5 (guion puntual, no está en el E2E: necesita una cuenta sin bienvenida) |
+| `npm run audit:layout` en las pantallas nuevas y cambiadas | Sin hallazgos |
+
 ## Fuera de la verificación
 
 La app en ejecución sobre Vercel (las vistas previas piden sesión de Vercel), PostgreSQL, Redis y worker de EasyPanel,

@@ -6,6 +6,7 @@ import { DiamondAvatar, DiamondCard, Fold, JewelArt, Polaris, ShineTitle, shineC
 import { AffinityList, Constellation } from "@/components/experiences/constellation";
 import { FlameButton } from "@/components/experiences/flame-button";
 import { ProfileActions } from "@/components/social/profile-actions";
+import { TempleLogo } from "@/components/temples/temple-logo";
 import { requireViewer } from "@/lib/auth/session";
 import { q1 } from "@/lib/db";
 import { EXPERIENCE_COUNT } from "@/lib/experiences/catalog";
@@ -13,6 +14,8 @@ import { affinity, getChoices, vaultVisibleTo } from "@/lib/repos/experiences";
 import { offersOf } from "@/lib/repos/finance";
 import { formatEuros } from "@/lib/billing/plans";
 import { getPostsByAuthor, getProfileByAlias, getServices } from "@/lib/repos/social";
+import { housesOnProfile } from "@/lib/repos/house";
+import { templeAccess } from "@/lib/repos/temples";
 import { formatDuration, formatMoney } from "@/lib/types";
 
 const UNIVERSE_NAME = { venus: "Venus", hathor: "Hathor", ishtar: "Ishtar", aphrodite: "Aphrodite" } as const;
@@ -59,6 +62,8 @@ export default async function ProfilePage({ params }: { params: Promise<{ alias:
   ]);
   // Planes de placer: contenido y servicios a distancia que ofrece ella. Solo se piden con match, desde /planes.
   const plans = amadoLooking && !hidden ? await offersOf(viewer, profile.alias) : { offers: [], canOrder: false };
+  // La casa que ella ha elegido enseñar. La red de Templos solo la ve quien puede verla (Amantes, Dirección y Amados desde Ultra).
+  const houses = isPro && !hidden && (await templeAccess(viewer)).open ? await housesOnProfile(profile.userId) : [];
   const shared = affinity(mine, theirs).shared;
   const showAffinity = (isPro || isSelf) && !hidden && (theirs.length > 0 || isSelf);
   const tone = toneForRole(viewer.role);
@@ -263,6 +268,37 @@ export default async function ProfilePage({ params }: { params: Promise<{ alias:
                 </ul>
               </Fold>
             )}
+
+            {houses.map((h) => (
+              <Fold key={h.slug} tone="lilac" title={`Su casa: ${h.name}`} hint={`${h.city}${h.zone ? ` · ${h.zone}` : ""} · un Templo de la red`}>
+                <div className="flex flex-wrap items-start gap-4" data-profile-house={h.slug}>
+                  <TempleLogo slug={h.slug} name={h.name} hasLogo={h.hasLogo} size={64} />
+                  <dl className="grid min-w-0 flex-1 basis-56 gap-2 text-sm">
+                    {[
+                      ["Dirección", h.address],
+                      ["Teléfono", h.phone],
+                      ["Web", h.website],
+                      ["Horario", h.hours],
+                    ]
+                      .filter(([, value]) => value)
+                      .map(([label, value]) => (
+                        <div key={label} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                          <dt className="text-[var(--ink-faint)]">{label}</dt>
+                          <dd className="min-w-0 [overflow-wrap:anywhere]">{value}</dd>
+                        </div>
+                      ))}
+                  </dl>
+                </div>
+                <p className="mt-4">
+                  <Link href={`/templos/${h.slug}`} className="ld-btn" data-size="sm">
+                    Ver el Templo
+                  </Link>
+                </p>
+                <p className="mt-3 max-w-[66ch] text-xs text-[var(--ink-faint)]">
+                  {profile.displayName} ha elegido enseñar aquí su casa. Los datos son del Templo, que responde de su local. Para hablar con ella, escríbele a ella.
+                </p>
+              </Fold>
+            ))}
           </div>
 
           <section className="mt-10" aria-labelledby="galeria-h">

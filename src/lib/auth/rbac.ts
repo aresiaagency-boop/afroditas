@@ -1,4 +1,10 @@
-export type Role = "admin" | "professional" | "member";
+/** Una persona de la casa: Dirección, Amante o Amado. */
+export type PersonRole = "admin" | "professional" | "member";
+/**
+ * `temple` es la cuenta de un club (Templo). No es una persona de la red: no ve el feed, ni perfiles, ni mensajes,
+ * ni ninguna pantalla de la app. Solo tiene su panel (`/templo`) y el permiso `temple.own`.
+ */
+export type Role = PersonRole | "temple";
 
 export const PERMISSIONS = {
   "post.create": ["professional", "admin"],
@@ -50,6 +56,10 @@ export const PERMISSIONS = {
   "conformity.give": ["member", "professional"],
   "help.request": ["professional"],
   "temple.manage": ["admin"],
+  // La cuenta de un club: su ficha, su logotipo, su compromiso y su lista de Amantes invitadas. Nada más.
+  "temple.own": ["temple"],
+  // Contestar a la invitación de una casa y dejarla: solo la propia Amante.
+  "temple.join": ["professional"],
 } as const satisfies Record<string, readonly Role[]>;
 
 export type Permission = keyof typeof PERMISSIONS;

@@ -670,7 +670,7 @@ async function auditRole(role) {
   if (role !== "anon") {
     await visit(page, `${BASE}/entrar`);
     await page.locator(`form:has(input[value="${role}"]) button`).click();
-    await page.waitForURL(/\/(feed|studio|admin)/);
+    await page.waitForURL(/\/(feed|studio|admin|templo)/);
   }
   for (const [vpName, vp] of viewports) {
     await page.setViewportSize({ width: vp.width, height: vp.height });

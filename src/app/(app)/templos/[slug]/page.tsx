@@ -5,7 +5,9 @@ import { Fold, ShineTitle, toneForRole } from "@/components/diamond";
 import { AffiliationSummary, EventList, NO_PRICE, PresenceList } from "@/components/temples/network";
 import { ReviewForm, StampForm } from "@/components/temples/temple-forms";
 import { TrustBreakdown, TrustChip, TrustExplain } from "@/components/temples/trust";
+import { TempleLogo } from "@/components/temples/temple-logo";
 import { requireViewer } from "@/lib/auth/session";
+import { houseFaces, templeContact } from "@/lib/repos/house";
 import { getTemple, templeAccess } from "@/lib/repos/temples";
 import { fmtLong } from "@/lib/temples/format";
 import { MIN_REVIEWS } from "@/lib/temples/trust";
@@ -22,6 +24,7 @@ export default async function TemplePage({ params }: { params: Promise<{ slug: s
   if (!(await templeAccess(viewer)).open) redirect("/templos");
   const t = await getTemple(viewer, slug);
   if (!t) notFound();
+  const [contact, faces] = await Promise.all([templeContact(t.id), houseFaces(t.id, viewer.id)]);
   const tone = toneForRole(viewer.role);
   const isAmado = viewer.role === "member";
   const here = t.presence.filter((p) => p.here).length;
@@ -35,9 +38,12 @@ export default async function TemplePage({ params }: { params: Promise<{ slug: s
         · {t.city}
         {t.zone && ` · ${t.zone}`}
       </p>
-      <ShineTitle tone={tone} className="mt-3 text-4xl leading-[1.04] sm:text-5xl">
-        {t.name}
-      </ShineTitle>
+      <div className="mt-3 flex flex-wrap items-center gap-4">
+        {contact?.hasLogo && <TempleLogo slug={t.slug} name={t.name} hasLogo size={72} />}
+        <ShineTitle tone={tone} className="min-w-0 text-4xl leading-[1.04] [overflow-wrap:anywhere] sm:text-5xl">
+          {t.name}
+        </ShineTitle>
+      </div>
       {t.description && <p className="mt-4 max-w-xl text-[var(--ink-soft)]">{t.description}</p>}
       <p className="mt-5 flex flex-wrap gap-2">
         <TrustChip trust={t.trust} what="Puntuación" />
@@ -48,6 +54,42 @@ export default async function TemplePage({ params }: { params: Promise<{ slug: s
       <p className="mt-4 max-w-xl text-sm text-[var(--ink-faint)]">{NO_PRICE}</p>
 
       <div className="ld-stack mt-7">
+        {contact && (contact.address || contact.phone || contact.website || faces.length > 0) && (
+          <Fold tone="pink" title="La casa" hint={faces.length ? "Sus datos y las Amantes que figuran en ella" : "Sus datos de contacto"} value={faces.length || undefined}>
+            <dl className="grid gap-2 text-sm" data-temple-contact>
+              {[
+                ["Dirección", contact.address],
+                ["Teléfono", contact.phone],
+                ["Web", contact.website],
+              ]
+                .filter(([, value]) => value)
+                .map(([label, value]) => (
+                  <div key={label} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                    <dt className="text-[var(--ink-faint)]">{label}</dt>
+                    <dd className="min-w-0 [overflow-wrap:anywhere]">{value}</dd>
+                  </div>
+                ))}
+            </dl>
+            {faces.length > 0 && (
+              <>
+                <h3 className="eyebrow mt-5 pb-3">Amantes de la casa</h3>
+                <ul className="flex flex-wrap gap-2" data-house-faces>
+                  {faces.map((f) => (
+                    <li key={f.alias} className="min-w-0 max-w-full">
+                      <Link href={`/perfil/${f.alias}`} className="ld-btn max-w-full !whitespace-normal [overflow-wrap:anywhere]" data-size="sm">
+                        {f.displayName}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            <p className="mt-4 max-w-[66ch] text-xs text-[var(--ink-faint)]">
+              Estos datos los publica el Templo, que responde de su local. Cada Amante figura aquí porque ella lo ha aceptado, y se quita cuando quiere. AFRODITAS solo presta
+              la red social: no gestiona el local, y hablar con una Amante se hace con ella, en su perfil.
+            </p>
+          </Fold>
+        )}
         <Fold open tone="pink" title="Quién ha anunciado que está" hint="Lo anuncia cada Amante y lo quita cuando quiere" value={here === t.presence.length ? here : `${here} + ${t.presence.length - here}`}>
           <PresenceList presence={t.presence} />
           <p className="mt-3 max-w-[66ch] text-xs text-[var(--ink-faint)]">

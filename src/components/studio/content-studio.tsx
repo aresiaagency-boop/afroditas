@@ -1,12 +1,18 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { refreshMediaJobs, requestMedia, type ActionResult } from "@/app/actions";
 import { DiamondCard, JewelArt, LiquidDiamondButton, PlasmaSelect, PlasmaTextarea, ShineTitle, useNotify } from "@/components/diamond";
+import { SourcePicker } from "@/components/studio/source-picker";
+import type { SourceKind } from "@/lib/studio/source";
 import { timeAgo } from "@/lib/types";
 
-type Job = { id: string; kind: string; prompt: string; provider: string; status: string; resultUrl: string | null; resultSeed: string | null; error: string | null; createdAt: string };
+type Job = {
+  id: string; kind: string; prompt: string; provider: string; status: string; resultUrl: string | null; resultSeed: string | null; error: string | null; createdAt: string;
+  /** El archivo del que partió, si lo hubo: solo su ficha. */
+  source: { kind: SourceKind; name: string; summary: string } | null;
+};
 
 const KIND: Record<string, string> = { image: "Imagen", video: "Vídeo vertical", storyboard: "Storyboard", cover: "Portada" };
 const STATUS: Record<string, { label: string; tone?: string }> = {
@@ -21,7 +27,13 @@ const STATUS: Record<string, { label: string; tone?: string }> = {
 export function ContentStudio({ jobs, now, live }: { jobs: Job[]; now: number; live: boolean }) {
   const router = useRouter();
   const notify = useNotify();
-  const [state, action, pending] = useActionState<ActionResult | null, FormData>(requestMedia, null);
+  // Cada pieza enviada vacía el adjunto: al cambiar `sent`, `SourcePicker` se monta de nuevo.
+  const [sent, setSent] = useState(0);
+  const [state, action, pending] = useActionState<ActionResult | null, FormData>(async (prev, form) => {
+    const res = await requestMedia(prev, form);
+    if (res.ok) setSent((n) => n + 1);
+    return res;
+  }, null);
   const formRef = useRef<HTMLFormElement>(null);
   const active = jobs.some((j) => j.status === "queued" || j.status === "running");
 
@@ -55,6 +67,7 @@ export function ContentStudio({ jobs, now, live }: { jobs: Job[]; now: number; l
             <option value="video">Vídeo vertical</option>
             <option value="storyboard">Storyboard</option>
           </PlasmaSelect>
+          <SourcePicker key={sent} />
           <PlasmaTextarea id="prompt" name="prompt" label="Describe la pieza" rows={4} maxLength={1200} required placeholder="Ej.: seda roja sobre mármol negro, luz de vela, plano detalle" />
           <label className="flex items-start gap-3 text-sm text-[var(--ink-soft)]">
             <input type="checkbox" name="rights" required className="mt-0.5 h-4 w-4 flex-none accent-[#ff1493]" />
@@ -99,7 +112,12 @@ export function ContentStudio({ jobs, now, live }: { jobs: Job[]; now: number; l
                   <p className="eyebrow">
                     {KIND[j.kind] ?? j.kind} · {timeAgo(j.createdAt, now)}
                   </p>
-                  <p className="mt-1.5 text-sm [overflow-wrap:anywhere]">{j.prompt}</p>
+                  {j.source && (
+                    <p className="mt-1.5 text-xs text-[var(--ink-faint)] [overflow-wrap:anywhere]" data-job-source={j.source.kind}>
+                      A partir de tu archivo: {j.source.name} · {j.source.summary}
+                    </p>
+                  )}
+                  <p className="mt-1.5 whitespace-pre-line text-sm [overflow-wrap:anywhere]">{j.prompt}</p>
                   {j.error && <p className="mt-1.5 text-sm text-[#ff9ad1]">{j.error}</p>}
                 </div>
               </li>

@@ -4,12 +4,13 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { classifySource, composePrompt, SOURCE_MAX_BYTES, SOURCE_TEXT_MAX, type SourceCard } from "@/lib/studio/source";
 import { AGENTS, type AgentId } from "@/lib/agents/catalog";
 import { runAgent } from "@/lib/agents/run";
 import { guard, safetyError } from "@/lib/auth/guard";
 import { ADULT_COOKIE, ADULT_MAX_AGE } from "@/lib/auth/cookies";
 import { dropAllPasses } from "@/lib/auth/portal-pass";
-import { destroySession, getViewer } from "@/lib/auth/session";
+import { destroySession, getPerson } from "@/lib/auth/session";
 import { q, q1 } from "@/lib/db";
 import { isSimulation } from "@/lib/env";
 import { emitEvent } from "@/lib/events";
@@ -34,7 +35,7 @@ export async function confirmAdult(): Promise<void> {
     path: "/",
     maxAge: ADULT_MAX_AGE,
   });
-  const viewer = await getViewer();
+  const viewer = await getPerson();
   if (viewer) {
     await q(`UPDATE users SET adult_declared_at = coalesce(adult_declared_at, now()) WHERE id = $1::uuid`, [viewer.id]);
     await q(`INSERT INTO consents (user_id, kind) VALUES ($1::uuid, 'adult_content') ON CONFLICT DO NOTHING`, [viewer.id]);
@@ -330,6 +331,16 @@ export async function setAgentTaskStatus(taskId: string, status: "approved" | "d
 }
 
 /* ── Estudio audiovisual ────────────────────────────────────── */
+const sourceSchema = z.object({
+  name: z.string().trim().min(1).max(160),
+  mime: z.string().trim().max(120),
+  bytes: z.number().int().min(1).max(SOURCE_MAX_BYTES),
+  sha256: z.string().regex(/^[0-9a-f]{64}$/).nullable(),
+  width: z.number().int().min(1).max(20000).nullable(),
+  height: z.number().int().min(1).max(20000).nullable(),
+  seconds: z.number().int().min(0).max(86400).nullable(),
+});
+
 export async function requestMedia(_prev: ActionResult | null, form: FormData): Promise<ActionResult> {
   const v = await guard("media.generate", 6, 600);
   if ("error" in v) return { ok: false, error: v.error };
@@ -337,20 +348,36 @@ export async function requestMedia(_prev: ActionResult | null, form: FormData): 
     .object({ kind: z.enum(["image", "video", "storyboard", "cover"]), prompt: z.string().trim().min(8, "Describe la pieza con algo más de detalle.").max(1200) })
     .safeParse({ kind: form.get("kind"), prompt: form.get("prompt") });
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Revisa la descripción." };
-  const bad = safetyError(parsed.data.prompt);
+  // El archivo del que parte la pieza, si lo hay. Aquí solo llega su ficha: el archivo no sale del dispositivo de ella.
+  let source: SourceCard | null = null;
+  let sourceText = "";
+  if (form.get("sourceName")) {
+    const num = (k: string) => (form.get(k) ? Number(form.get(k)) : null);
+    const s = sourceSchema.safeParse({
+      name: form.get("sourceName"), mime: form.get("sourceMime") ?? "", bytes: Number(form.get("sourceBytes")), sha256: form.get("sourceSha256") || null,
+      width: num("sourceWidth"), height: num("sourceHeight"), seconds: num("sourceSeconds"),
+    });
+    if (!s.success) return { ok: false, error: "No he podido leer la ficha del archivo. Quítalo y vuelve a adjuntarlo." };
+    // Qué es lo decide el servidor a partir del nombre y el tipo, no lo que diga el formulario.
+    source = { ...s.data, kind: classifySource(s.data.name, s.data.mime) };
+    if (source.kind === "texto") sourceText = String(form.get("sourceText") ?? "").slice(0, SOURCE_TEXT_MAX);
+  }
+  const prompt = composePrompt(parsed.data.prompt, source, sourceText);
+  const bad = safetyError(`${prompt} ${source?.name ?? ""}`);
   if (bad) return { ok: false, error: bad };
   if (form.get("rights") !== "on") return { ok: false, error: "Confirma que tienes los derechos de imagen de todo lo que aparece." };
 
   const kind = parsed.data.kind as MediaKind;
   const real = higgsfieldConfigured(kind);
   const job = await q1<{ id: string }>(
-    `INSERT INTO media_jobs (owner_id, kind, prompt, provider, status) VALUES ($1::uuid, $2, $3, $4, 'queued') RETURNING id`,
-    [v.id, kind, parsed.data.prompt, real ? "higgsfield" : "simulation"],
+    `INSERT INTO media_jobs (owner_id, kind, prompt, provider, status, source_kind, source_name, source_mime, source_bytes, source_sha256, source_width, source_height, source_seconds)
+     VALUES ($1::uuid, $2, $3, $4, 'queued', $5, $6, $7, $8::bigint, $9, $10::int, $11::int, $12::int) RETURNING id`,
+    [v.id, kind, prompt, real ? "higgsfield" : "simulation", source?.kind ?? null, source?.name ?? null, source?.mime ?? null, source?.bytes ?? null, source?.sha256 ?? null, source?.width ?? null, source?.height ?? null, source?.seconds ?? null],
   );
   await q(`INSERT INTO consents (user_id, kind) VALUES ($1::uuid, 'image_rights') ON CONFLICT (user_id, kind) DO UPDATE SET granted_at = now(), revoked_at = NULL`, [v.id]);
   if (real) {
     try {
-      const { requestId } = await submitGeneration(kind, parsed.data.prompt);
+      const { requestId } = await submitGeneration(kind, prompt);
       await q(`UPDATE media_jobs SET status = 'running', provider_request_id = $2, updated_at = now() WHERE id = $1::uuid`, [job!.id, requestId]);
     } catch (e) {
       await q(`UPDATE media_jobs SET status = 'failed', error = $2, updated_at = now() WHERE id = $1::uuid`, [job!.id, e instanceof Error ? e.message : "Error del proveedor"]);
@@ -436,7 +463,7 @@ export async function blockUser(targetAlias: string): Promise<ActionResult> {
 }
 
 export async function markNotificationsRead(): Promise<void> {
-  const v = await getViewer();
+  const v = await getPerson();
   if (!v) return;
   await q(`UPDATE notifications SET read_at = now() WHERE user_id = $1::uuid AND read_at IS NULL`, [v.id]);
   revalidatePath("/notificaciones");
