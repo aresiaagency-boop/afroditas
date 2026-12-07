@@ -12,7 +12,8 @@ const check = (name, ok, detail = "") => {
   console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? `  — ${detail}` : ""}`);
 };
 
-const browser = await chromium.launch();
+// Cámara de mentira para probar La Cámara del palacio sin hardware: el navegador entrega una imagen de prueba.
+const browser = await chromium.launch({ args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] });
 async function session(role) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
   await ctx.addCookies([{ name: "afr_adult", value: "1", url: BASE }]);
@@ -237,10 +238,35 @@ const AGREEMENT = "00000000-0000-4000-8000-000000007101"; // Adrián e Isis: fir
   const notice = await page.locator("[data-cupid-agreement]").innerText();
   check("Cupido recuerda siempre el acuerdo firmado con huella SHA-256", /acuerdo/i.test(notice) && notice.includes("SHA-256"), notice.slice(0, 80));
 
+  // El palacio tiene su propia puerta: la sesión de fuera no basta.
   await page.goto(`${BASE}/portal-rojo`);
+  check("sin pase, El Portal Rojo lleva a la puerta del palacio", page.url().endsWith("/portal-rojo/entrada"), page.url());
+  check("la puerta está abierta para quien tiene el paquete y enseña la llave", (await page.locator('[data-gate="open"] [data-gate-key]').count()) === 1);
+  await page.locator("[data-gate-key]").click();
+  await page.waitForURL(/\/portal-rojo(\?llegada=1)?$/);
+  await page.locator("[data-arrival]").waitFor({ state: "detached", timeout: 8000 });
+  check("al cruzar la puerta, la llegada se ve una vez y deja paso al palacio", !page.url().includes("llegada"), page.url());
   await page.getByRole("heading", { name: "El Portal Rojo" }).waitFor();
+  check("el palacio tiene sus seis salas y un chambelán que dice por dónde seguir", (await page.locator("[data-sala]").count()) === 6 && (await page.locator("[data-chamberlain]").count()) === 1);
+  check("la cámara solo se permite dentro del palacio", ((await page.request.get(`${BASE}/portal-rojo`)).headers()["permissions-policy"] ?? "").includes("camera=(self)") && ((await page.request.get(`${BASE}/feed`)).headers()["permissions-policy"] ?? "").includes("camera=()"));
   check("El Portal Rojo muestra las 33 Redside al Amado ULTRAVIP", (await page.locator("button.ld-xp-toggle").count()) === 33, String(await page.locator("button.ld-xp-toggle").count()));
   check("El Portal Rojo dice que no hay precios", (await page.getByText("no pone precio a ninguna práctica").count()) > 0);
+  const openSala = (id) => page.evaluate((sala) => void (document.querySelector(`[data-sala="${sala}"] > details`).open = true), id);
+  await openSala("galeria");
+  await page.locator('[data-sala="galeria"] .ld-fold-body summary', { hasText: "Venus" }).click();
+  await page.locator('[data-sala="galeria"] li', { hasText: "Amo por una Noche" }).getByRole("button", { name: "Detalle" }).click();
+  const scene = await page.locator('[data-scene="amo-por-una-noche"]').innerText();
+  check("cada práctica trae su guion de rol: personaje y primera frase", /la señora de la casa/i.test(scene) && scene.includes("las llaves las tengo yo"), scene.slice(0, 70));
+  await openSala("boveda");
+  check("el Amado ve en La Bóveda Roja solo lo que ella le abrió, con fecha de cierre", (await page.locator("[data-vault-open] li").count()) === 1 && (await page.locator("[data-vault-open]").innerText()).includes("Hielo y fuego") && (await page.locator("[data-vault-open]").innerText()).includes("Se cierra el"));
+  await openSala("camara");
+  check("sin permiso de cámara, el Amado no tiene botón de grabar", (await page.getByRole("button", { name: "Abrir la cámara" }).count()) === 0);
+  await page.locator('[data-sala="camara"] .ld-fold-body summary', { hasText: "Pedir la cámara" }).click();
+  await page.getByLabel(/Acepto aparecer/).check();
+  await page.getByRole("button", { name: "Pedir la cámara" }).click();
+  await page.locator('[data-permit="pending"]', { hasText: "Isis" }).waitFor();
+  check("el Amado pide la cámara aceptando aparecer, y queda a la espera de ella", true);
+  await openSala("pactos");
   await page.locator("summary", { hasText: "Nueva propuesta" }).click();
   await page.locator("label", { hasText: "A sus Pies" }).locator('input[name="practice"]').check();
   await page.getByRole("button", { name: "Proponer" }).click();
@@ -260,9 +286,48 @@ const AGREEMENT = "00000000-0000-4000-8000-000000007101"; // Adrián e Isis: fir
 }
 {
   const { ctx, page } = await session("professional");
+  await ctx.grantPermissions(["camera", "microphone"], { origin: BASE });
+  await page.goto(`${BASE}/portal-rojo/entrada`);
+  await page.locator("[data-gate-key]").click();
+  await page.waitForURL(/\/portal-rojo(\?llegada=1)?$/);
+  await page.locator("[data-arrival]").waitFor({ state: "detached", timeout: 8000 });
   const res = await page.goto(`${BASE}/portal-rojo/acuerdo/${AGREEMENT}`);
   check("quien no es parte de un acuerdo no puede leerlo", res?.status() === 404, `HTTP ${res?.status()}`);
   await page.goto(`${BASE}/portal-rojo`);
+  const openSala = (id) => page.evaluate((sala) => void (document.querySelector(`[data-sala="${sala}"] > details`).open = true), id);
+
+  // La Bóveda Roja: convenio firmado, sus piezas y a quién se las abre.
+  await openSala("boveda");
+  await page.locator('[data-sala="boveda"] .ld-fold-body summary', { hasText: "Tu convenio con la casa" }).click();
+  check("el convenio de la Amante está firmado y su huella se comprueba en pantalla", (await page.locator('[data-convention="signed"]').innerText()).includes("Comprobado"));
+  await page.locator('[data-sala="boveda"] .ld-fold-body summary', { hasText: "Tus piezas" }).click();
+  const closed = page.locator('li[data-piece="active"]', { hasText: "Ensayo ante el espejo" });
+  await closed.getByLabel("Abrir a").selectOption("leo.park");
+  await closed.getByRole("button", { name: "Abrir", exact: true }).click();
+  await closed.getByText(/La ve Leo hasta el/).waitFor();
+  check("la Amante abre una pieza a un Amado por unos días", true);
+  check("la Amante puede retirar cada una de sus piezas", (await page.locator('li[data-piece] button', { hasText: "Retirar la pieza" }).count()) === (await page.locator("li[data-piece]").count()));
+
+  // La Cámara: él la pidió; ella la concede y graba.
+  await openSala("camara");
+  const asked = page.locator('[data-permit="pending"]', { hasText: "Leo" });
+  await asked.getByRole("button", { name: "Conceder" }).click();
+  await page.locator('[data-permit="granted"]', { hasText: "Leo" }).waitFor();
+  check("la cámara se enciende solo cuando la Amante la concede", true);
+  await page.locator('[data-sala="camara"] .ld-fold-body summary').filter({ has: page.getByText("Grabar", { exact: true }) }).click();
+  await page.getByRole("button", { name: "Abrir la cámara" }).click();
+  await page.getByRole("button", { name: "Grabar", exact: true }).click();
+  await page.locator('[data-red-camera="recording"]').waitFor();
+  await page.waitForTimeout(2200);
+  await page.getByRole("button", { name: "Parar" }).click();
+  await page.locator('[data-red-camera="review"]').waitFor();
+  await page.getByLabel("Título de la pieza").fill("Prueba de cámara");
+  await page.getByRole("button", { name: "Guardar en La Bóveda Roja" }).click();
+  await page.getByText("Pieza guardada en La Bóveda Roja").waitFor();
+  await page.locator('li[data-piece="active"]', { hasText: "Prueba de cámara" }).waitFor({ state: "attached" });
+  check("la cámara del palacio graba y la pieza entra en La Bóveda Roja de la Amante", true);
+
+  await openSala("pactos");
   const proposal = page.locator('li[data-proposal="pending"]', { hasText: "Leo" });
   await proposal.waitFor();
   await proposal.locator("label", { hasText: "Sala de Espejos" }).locator('input[name="practice"]').check();
@@ -282,6 +347,18 @@ const AGREEMENT = "00000000-0000-4000-8000-000000007101"; // Adrián e Isis: fir
   const { ctx, page } = await session("admin");
   await page.goto(`${BASE}/portal-rojo`);
   check("administración no entra en El Portal Rojo", !page.url().includes("/portal-rojo"), page.url());
+  await page.goto(`${BASE}/admin`);
+  check("dirección gestiona La Bóveda Roja: ve las piezas y puede ocultarlas o borrarlas", (await page.locator("[data-red-media]").count()) >= 3 && (await page.locator('[data-red-media="active"] button', { hasText: "Ocultar" }).count()) >= 1);
+  await ctx.close();
+}
+{
+  // Un Amado sin el paquete: la puerta existe, pero cerrada, y pedir el pase no se lo da.
+  const { ctx, page } = await session("member-oro");
+  await page.goto(`${BASE}/portal-rojo/entrada`);
+  check("sin el paquete El Portal Rojo la puerta del palacio está cerrada", (await page.locator('[data-gate="closed"]').count()) === 1 && (await page.locator("[data-gate-key]").count()) === 0);
+  await ctx.request.post(`${BASE}/api/auth/portal`, { headers: { origin: BASE } });
+  await page.goto(`${BASE}/portal-rojo`);
+  check("pedir el pase sin el paquete no abre el palacio", page.url().endsWith("/portal-rojo/entrada"), page.url());
   await ctx.close();
 }
 

@@ -643,6 +643,16 @@ async function visit(page, url) {
   }
 }
 
+/**
+ * El palacio de El Portal Rojo tiene pase propio. Su puerta se visita sin pase (con él redirige dentro);
+ * el resto de sus páginas, con pase.
+ */
+async function palacePass(ctx, route) {
+  if (!route.startsWith("/portal-rojo")) return;
+  if (route === "/portal-rojo/entrada") await ctx.clearCookies({ name: "afr_portal" });
+  else if (!(await ctx.cookies(BASE)).some((c) => c.name === "afr_portal")) await ctx.request.post(`${BASE}/api/auth/portal`, { headers: { origin: BASE } });
+}
+
 async function auditRole(role) {
   const routes = [...ROUTES[role], ...(EXTRA_AUDIT_ROUTES[role] ?? [])].filter((r) => !only.route || r.includes(only.route));
   if (routes.length === 0) return;
@@ -663,6 +673,7 @@ async function auditRole(role) {
     await page.setViewportSize({ width: vp.width, height: vp.height });
     for (const route of routes) {
       if (vp.only && !vp.only.includes(route)) continue;
+      await palacePass(ctx, route);
       const res = await visit(page, `${BASE}${route}`);
       if (!res || res.status() >= 400) {
         problems.push(`[${role}/${vpName}] ${route} → HTTP ${res?.status()}`);

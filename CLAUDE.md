@@ -14,7 +14,8 @@ Vocabulario de la interfaz (los nombres de archivos, componentes y API no cambia
 | «Panel de control de Diosas» | El panel de la Amante (antes «Mission Control») | `/studio` |
 | «Cupido» | Asistente de IA del Amado: enfoca una idea y la gradúa con el medidor de intensidad (1 a 5) | `/cupido` |
 | «Membresías» | Los paquetes: Oro, Ultra, Macho Alfa y El Portal Rojo (Amados); Diosa Gestión (Amantes) | `/membresias` |
-| «El Portal Rojo» · «Las 33 Redside» | Sección ULTRAVIP: 33 prácticas de alta intensidad. El Amado propone, la Amante dispone. En código sigue llamándose `redoor` | `/portal-rojo` (`/redoor` redirige) |
+| «El Portal Rojo» · «Las 33 Redside» | Sección ULTRAVIP: 33 prácticas de alta intensidad. El Amado propone, la Amante dispone. En código sigue llamándose `redoor`. Es un palacio con puerta y pase propios, seis salas, cámara y «La Bóveda Roja» (`docs/PORTAL_ROJO.md`) | `/portal-rojo/entrada` → `/portal-rojo` (`/redoor` redirige) |
+| «Templos de Placer» | Espacios afiliados a la red. Un Templo no gestiona personas: la presencia la anuncia solo la propia Amante | `/templos` |
 
 Lee `MEMORY.md` antes de empezar y actualízalo al terminar.
 
@@ -59,6 +60,8 @@ Antes de dar algo por hecho: `lint`, `typecheck`, `test`, `build`, y si toca int
 - `src/components/diamond` sistema de diseño Liquid Diamond · `src/app/globals.css` tokens y clases `ld-*`
 - `src/components/shell` cabecera, emblema, `SecurityNotice` (aviso de seguridad), `landing-sections.tsx` (la portada después del hero) y la portada viva: `goddess-hero.tsx` + `spark-engine.ts` (diamantes rosa en WebGL2 sobre `public/hero/diosa.*`; solo rosa, ojos de esmeralda)
 - `src/lib/redside` Las 33 Redside (`catalog.ts`) y Cupido (`cupid.ts`) · `src/lib/repos/redoor.ts` acceso, propuestas y acuerdos · `src/lib/security/agreement.ts` texto del acuerdo, huella SHA-256, firmas y sello · `src/app/redoor-actions.ts`
+- `src/app/(palacio)` el palacio (sin la cabecera ni la barra de la app) · `src/components/palace` puerta, llegada, chambelán, cámara y bóveda · `src/lib/redside/scenes.ts` guion de rol de cada Redside · `palace.ts` salas, chambelán y guías de rodaje · `src/lib/repos/redvault.ts` convenio, permisos de cámara y piezas · `src/lib/security/convention.ts` · `src/app/palace-actions.ts` · `src/lib/auth/portal-pass.ts` pases de segunda identificación (`portal`, `finanzas`)
+- `src/lib/temples` reglas y puntuación de confianza · `src/lib/repos/temples.ts`, `trust.ts`, `direction.ts` · `src/app/temple-actions.ts` · `/admin/direccion`
 - `src/lib/billing/plans.ts` paquetes y precios · `src/lib/repos/billing.ts` membresías, cupo de llamas y solicitudes · `src/app/billing-actions.ts` · `docs/PAYMENTS.md` estado de los cobros
 - `src/lib/billing/commissions.ts` comisiones (tope del 10 %, huella y sello) · `src/lib/repos/commissions.ts` recomendaciones y comisiones · `src/app/commission-actions.ts` · `/studio/comisiones`
 - `db/migrations` SQL único para Postgres y PGlite · `src/lib/db/seed.ts` datos ficticios
@@ -79,6 +82,7 @@ Antes de dar algo por hecho: `lint`, `typecheck`, `test`, `build`, y si toca int
 - Títulos con luz (`ShineTitle`, `shineClass`): `diosa` lo de la Amante, `amado` lo del Amado (con `Polaris`), `safe` seguridad,
   `plasma` administración y la frase de las cuatro culturas. En páginas compartidas, `toneForRole(viewer.role)`.
 - Rojo fuego (`shine-fuego`, tono `fuego`): solo para el nombre «El Portal Rojo». No sale de ningún rol ni se usa en otro título.
+- Dentro del palacio (`.palacio`): rojo intenso y oro en el decorado (`--gold`, `pal-key`, `pal-card`, `pal-rule`), títulos de sala en rosa diamante (`shine-diamante`, tono `diamante`). El oro y el tono `diamante` no salen del palacio.
 - Maquetación: un margen (`--gutter`), un alto de control (`--ctl`) y un ritmo (`--stack`). Antes de dar por buena una pantalla, `npm run audit:layout` sin hallazgos.
 - No se promete seguridad absoluta en ningún texto («inhackeable» y parecidos): se dice lo que hace el código.
 - Respeta `prefers-reduced-motion` y contraste AA. Foco visible siempre.
@@ -104,6 +108,9 @@ Antes de dar algo por hecho: `lint`, `typecheck`, `test`, `build`, y si toca int
 - El Portal Rojo solo se abre con el paquete «El Portal Rojo», el más caro. Hoy los paquetes los activa administración; no hay cobro automático.
 - Stripe no: su lista de negocios prohibidos incluye los servicios para adultos y los escorts. No se conecta ningún procesador sin su aceptación por escrito (`docs/PAYMENTS.md`).
 - En El Portal Rojo nada vale sin acuerdo firmado por los dos, y cualquiera lo retira cuando quiere. Un acuerdo solo lo leen sus dos partes (ni administración).
+- Material íntimo (La Bóveda Roja): nada se graba sin convenio firmado por la Amante y, con otra persona, sin permiso de cámara concedido antes por ella. La pieza es de ella; quien aparece en una pieza puede retirarla siempre. No se construye nada que impida a una persona retirar su imagen. Grabar no se cobra ni se paga.
+- Toda página nueva del palacio usa `requirePalace()` y toda acción de dentro comprueba el pase (`hasPortalPass`).
+- Templos: la presencia en un Templo solo la escribe la propia Amante; ninguna puntuación ni panel usa el número de encuentros; un Templo no gestiona personas, turnos ni caja; la petición de ayuda no se rechaza con el filtro.
 - Fuera de El Portal Rojo, siempre: sustancias (poppers incluidos), asfixia, sangre, heces, juegos de edad y cualquier escena donde el «no» no cuente (`REDSIDE_EXCLUDED`).
 - Sin Supabase, Firebase, Railway, Render ni bases de datos nuevas sin aprobación expresa.
 - No se despliega a producción sin autorización.

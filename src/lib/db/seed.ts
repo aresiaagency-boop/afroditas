@@ -3,6 +3,7 @@ import { EXPERIENCES } from "../experiences/catalog.ts";
 import { getRedside } from "../redside/catalog.ts";
 import { buildAgreement, sha256Hex, signatureFor } from "../security/agreement.ts";
 import { commissionProof, commissionSeal } from "../billing/commissions.ts";
+import { buildConvention, conventionSeal } from "../security/convention.ts";
 import { AFFILIATION_VERSION, affiliationHash, madridLocalToIso, madridToday } from "../temples/network.ts";
 import { sessionSecret } from "../env.ts";
 import type { Db } from "./index";
@@ -25,6 +26,16 @@ export const DEMO_REDOOR = {
   pendingProposal: uid(7001), // de Leo para Valeria, sin responder
   acceptedProposal: uid(7002), // de Adrián para Isis, aceptada
   agreement: uid(7101), // firmado por Isis; falta la firma de Adrián
+} as const;
+
+/** Identificadores fijos de la demostración del palacio de El Portal Rojo. */
+export const DEMO_PALACE = {
+  valeriaConvention: uid(7401),
+  isisConvention: uid(7402),
+  valeriaSolo: uid(7411), // «La señora de la casa»: abierta a Leo
+  valeriaClosed: uid(7412), // «Ensayo ante el espejo»: sin abrir a nadie
+  isisSolo: uid(7413), // «Hielo y fuego, primera toma»: abierta a Adrián
+  leoPermit: uid(7421), // Leo pide la cámara a Valeria: sin responder
 } as const;
 
 /** Identificadores fijos de la demostración de comisiones. */
@@ -559,4 +570,29 @@ export async function seedSimulation(db: Db): Promise<void> {
   await ins(`INSERT INTO help_requests (id, pro_id, temple_id, message, created_at) VALUES ($1,$2,$3,$4,$5)`, [
     T.help, uid(15), T.bilbao.id, "Aquí me han dicho que tengo que pagar una cuota por cada noche que venga. No es lo que dice el código de afiliación. ¿Podéis mirarlo sin decir que he sido yo?", ago(5),
   ]);
+  /* ── El palacio de El Portal Rojo: convenios firmados, piezas de La Bóveda Roja y un permiso de cámara pedido ── */
+  if (secret) {
+    const convention = async (id: string, proId: string, proAlias: string, hoursAgo: number) => {
+      const signedAt = ago(hoursAgo);
+      const document = buildConvention({ id, createdAt: signedAt, proAlias });
+      const hash = sha256Hex(document);
+      const signature = signatureFor(hash, proId, signedAt);
+      await ins(`INSERT INTO red_conventions (id, pro_id, document, document_sha256, signed_at, signature, seal, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$5)`, [
+        id, proId, document, hash, signedAt, signature, conventionSeal(secret, hash, signature),
+      ]);
+    };
+    await convention(DEMO_PALACE.valeriaConvention, DEMO.pro, "valeria.noir", 24 * 9);
+    await convention(DEMO_PALACE.isisConvention, uid(11), "isis.dorada", 24 * 15);
+    // Las piezas son fichas de muestra: no hay archivo detrás (la casa aún no tiene almacén privado).
+    const piece = (id: string, proId: string, title: string, persona: string, practiceId: string, seconds: number, hoursAgo: number) =>
+      ins(`INSERT INTO red_media (id, pro_id, recorded_by, title, persona, practice_id, duration_s, media_seed, created_at) VALUES ($1,$2,$2,$3,$4,$5,$6,$7,$8)`, [
+        id, proId, title, persona, practiceId, seconds, `roja-${id.slice(-4)}`, ago(hoursAgo),
+      ]);
+    await piece(DEMO_PALACE.valeriaSolo, DEMO.pro, "La señora de la casa", "La señora de la casa en Saturnales", "amo-por-una-noche", 94, 24 * 6);
+    await piece(DEMO_PALACE.valeriaClosed, DEMO.pro, "Ensayo ante el espejo", "La dueña de la galería", "sala-de-espejos", 131, 24 * 2);
+    await piece(DEMO_PALACE.isisSolo, uid(11), "Hielo y fuego, primera toma", "La maga del templo", "hielo-y-fuego", 78, 24 * 4);
+    await ins(`INSERT INTO red_media_grants (media_id, viewer_id, expires_at, created_at) VALUES ($1,$2,$3,$4)`, [DEMO_PALACE.valeriaSolo, uid(51), ahead(24 * 5), ago(24 * 2)]);
+    await ins(`INSERT INTO red_media_grants (media_id, viewer_id, expires_at, created_at) VALUES ($1,$2,$3,$4)`, [DEMO_PALACE.isisSolo, DEMO.member, ahead(24 * 6), ago(20)]);
+    await ins(`INSERT INTO red_camera_permits (id, member_id, pro_id, hours, created_at, member_consent_at) VALUES ($1,$2,$3,6,$4,$4)`, [DEMO_PALACE.leoPermit, uid(51), DEMO.pro, ago(3)]);
+  }
 }

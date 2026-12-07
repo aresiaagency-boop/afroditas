@@ -78,7 +78,7 @@ export const PLANS: Record<PlanId, Plan> = {
     flamesPerMonth: null,
     portalRojo: true,
     tagline: "Exclusivo. El único que abre Las 33 Redside.",
-    includes: ["Todo lo de Macho Alfa", "Entrada a El Portal Rojo: Las 33 Redside", "Tú propones y ella dispone", "Acuerdo firmado por los dos, con huella SHA-256", "Cupido sin tope de intensidad", "Conserjería de la casa y veladas de El Portal Rojo en los Templos"],
+    includes: ["Todo lo de Macho Alfa", "Entrada a El Portal Rojo: Las 33 Redside", "Tú propones y ella dispone", "Acuerdo firmado por los dos, con huella SHA-256", "Cupido sin tope de intensidad", "La Cámara y La Bóveda Roja, con el permiso de ella", "Conserjería de la casa y veladas de El Portal Rojo en los Templos"],
   },
   "diosa-gestion": {
     id: "diosa-gestion",

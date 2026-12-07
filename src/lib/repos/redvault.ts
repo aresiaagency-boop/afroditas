@@ -21,12 +21,13 @@ import { CONSENT, NOT_BLOCKED } from "./redoor";
 const iso = (d: Date | string | null): string | null => (d == null ? null : new Date(d).toISOString());
 
 /** La pareja sigue pudiendo hablarse dentro de El Portal Rojo: match, los dos dentro y sin bloqueo. */
+/* Los alias de dentro llevan prefijo propio (`po_`): así no tapan a los de la consulta que la usa. */
 const PAIR_OPEN = (member: string, pro: string) => `EXISTS (
-  SELECT 1 FROM flames f JOIN users um ON um.id = f.member_id JOIN users up ON up.id = f.pro_id
-   WHERE f.member_id = ${member} AND f.pro_id = ${pro} AND f.matched_at IS NOT NULL
-     AND um.status = 'active' AND um.role = 'member' AND um.ultravip_until > now()
-     AND up.status = 'active' AND up.role = 'professional' AND up.age_verified_at IS NOT NULL
-     AND ${CONSENT("um.id")} AND ${CONSENT("up.id")} AND ${NOT_BLOCKED("um.id", "up.id")})`;
+  SELECT 1 FROM flames po_f JOIN users po_m ON po_m.id = po_f.member_id JOIN users po_p ON po_p.id = po_f.pro_id
+   WHERE po_f.member_id = ${member} AND po_f.pro_id = ${pro} AND po_f.matched_at IS NOT NULL
+     AND po_m.status = 'active' AND po_m.role = 'member' AND po_m.ultravip_until > now()
+     AND po_p.status = 'active' AND po_p.role = 'professional' AND po_p.age_verified_at IS NOT NULL
+     AND ${CONSENT("po_m.id")} AND ${CONSENT("po_p.id")} AND ${NOT_BLOCKED("po_m.id", "po_p.id")})`;
 
 /** Hoy la casa no tiene almacén privado para vídeo: se guarda la ficha y la huella, no el archivo. */
 export function redStorageConnected(): boolean {

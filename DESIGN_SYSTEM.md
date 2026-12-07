@@ -224,3 +224,14 @@ documentado de la leyenda: la leyenda empieza por «Cuentan que…» o «Dicen q
 `npm run screenshots` recorre todas las pantallas por rol en 390 px y 1440 px, falla con errores de
 consola, HTTP ≥ 400 o desborde horizontal, y deja las capturas en `artifacts/screens`. Hay que mirarlas:
 el script no ve una jerarquía rota. Procedimiento en `.claude/skills/design-qa`.
+
+## El palacio de El Portal Rojo
+
+- Otra casa: grupo de rutas `(palacio)`, sin la cabecera ni la barra de la app. Cabecera propia `PalaceBar` (`pal-bar`) con la marca en rojo fuego y «Salir del palacio».
+- Paleta solo dentro de `.palacio`: `--gold #f3cf7a`, `--gold-hi #fff1c4`, `--gold-deep #b07a1e`, `--crimson #c1001f`, fondo `#0d0204`. `--glass-fill` y `--glass-edge` se redefinen ahí: todo pliegue es terciopelo con filo de oro.
+- `pal-key`: el único botón de oro macizo (la llave de la puerta y las acciones mayores). `pal-card`: tarjeta interior. `pal-rule`: filete de oro con rombo.
+- Títulos de sala: `Fold shine="diamante"` (rosa diamante de plasma, late despacio). El nombre «El Portal Rojo» sigue en `fuego`. Pliegues anidados sin luz propia, para que la jerarquía se lea.
+- La puerta (`palace.module.css`, `.gate`): imagen a sangre, velo oscuro donde va el texto. En ancho la imagen ocupa el 74 % superior y el texto va sobre los escalones.
+- La llegada (`.arrival`): vídeo a pantalla completa, botón «Saltar», y al terminar un destello rojo de 1,1 s. Respeta `prefers-reduced-motion` y «ahorro de datos».
+- La cámara (`.viewfinder`): visor 16:9 que nunca desborda; estado «Grabando» con reloj.
+

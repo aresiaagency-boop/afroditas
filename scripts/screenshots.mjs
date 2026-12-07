@@ -11,13 +11,23 @@ const filter = process.argv[2];
 
 const ROUTES = {
   anon: ["/", "/entrar"],
-  member: ["/", "/feed", "/explorar", "/afinidades", "/llamas", "/perfil/valeria.noir", "/perfil/isis.dorada", "/mensajes", "/mensajes/00000000-0000-4000-8000-000000004050", "/colecciones", "/notificaciones", "/diosas", "/ajustes", "/cupido", "/portal-rojo", "/portal-rojo/acuerdo/00000000-0000-4000-8000-000000007101", "/membresias", "/templos", "/templos/templo-de-venus-madrid"],
+  member: ["/", "/feed", "/explorar", "/afinidades", "/llamas", "/perfil/valeria.noir", "/perfil/isis.dorada", "/mensajes", "/mensajes/00000000-0000-4000-8000-000000004050", "/colecciones", "/notificaciones", "/diosas", "/ajustes", "/cupido", "/portal-rojo/entrada", "/portal-rojo", "/portal-rojo/acuerdo/00000000-0000-4000-8000-000000007101", "/membresias", "/templos", "/templos/templo-de-venus-madrid"],
   // Amado con paquete Oro (Mateo): la red de Templos, cerrada.
-  "member-oro": ["/templos", "/membresias"],
-  professional: ["/studio", "/afinidades", "/llamas", "/studio/reservado", "/studio/agentes", "/studio/contenido", "/studio/conexiones", "/mensajes", "/portal-rojo", "/membresias", "/studio/comisiones", "/studio/templos", "/templos", "/templos/casa-hathor-barcelona"],
+  "member-oro": ["/templos", "/membresias", "/portal-rojo/entrada"],
+  professional: ["/studio", "/afinidades", "/llamas", "/studio/reservado", "/studio/agentes", "/studio/contenido", "/studio/conexiones", "/mensajes", "/portal-rojo/entrada", "/portal-rojo", "/membresias", "/studio/comisiones", "/studio/templos", "/templos", "/templos/casa-hathor-barcelona"],
   admin: ["/admin", "/admin/templos", "/admin/direccion", "/templos"],
 };
 const VIEWPORTS = { mobile: { width: 390, height: 844 }, desktop: { width: 1440, height: 900 } };
+
+/**
+ * El palacio de El Portal Rojo tiene pase propio. Su puerta se visita sin pase (con él redirige dentro);
+ * el resto de sus páginas, con pase.
+ */
+async function palacePass(ctx, route) {
+  if (!route.startsWith("/portal-rojo")) return;
+  if (route === "/portal-rojo/entrada") await ctx.clearCookies({ name: "afr_portal" });
+  else if (!(await ctx.cookies(BASE)).some((c) => c.name === "afr_portal")) await ctx.request.post(`${BASE}/api/auth/portal`, { headers: { origin: BASE } });
+}
 
 await mkdir(OUT, { recursive: true });
 const browser = await chromium.launch();
@@ -37,6 +47,7 @@ for (const [role, routes] of Object.entries(ROUTES)) {
     }
     for (const route of routes) {
       if (filter && !route.includes(filter)) continue;
+      await palacePass(ctx, route);
       const res = await page.goto(`${BASE}${route}`, { waitUntil: "networkidle" });
       if (!res || res.status() >= 400) problems.push(`[${role}/${vpName}] ${route} → HTTP ${res?.status()}`);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

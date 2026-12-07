@@ -72,7 +72,9 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 - **Producción en el commit `e4f0cce` (2026-12-07, con confirmación de la dueña): precios más IVA y diosa lenta.** Comprobado desde fuera: portada 200 con la animación viva y el vídeo a 0,6; `/membresias` con «+ IVA al mes» ×4 y los totales 119,79 € · 301,29 € · 713,90 € · 1.802,90 €; `/api/health` 200 en 0,27 s.
 - Antes, producción en el commit `20dccb7` (2026-12-07, con confirmación de la dueña): versión rápida, con comisiones. Medido desde fuera: `/` pasa de 1,33 s a 0,21–0,43 s hasta el primer byte y se sirve desde caché (`x-vercel-cache: HIT`); las funciones corren en París (`cdg1`); `/api/health` en frío, 4,2 s (antes 6,6 s). Navegador a 1440 y 390 px: puerta de edad visible sin cookie y cerrada al aceptar, portada viva, con sesión la portada dice «Abrir el feed» (la reescritura a `/portada` funciona en Vercel), `/studio/comisiones`, `/membresias`, `/portal-rojo`, `/llamas` y `/mensajes` sin errores. La copia de arranque de PGlite construye en Vercel.
 - **Animación de la diosa, lenta y ligera (dueña, 2026-12-07: «deja la animación y ponla lenta para reducción de latencia»).** `TEMPO = 0.6`, `FPS = 30`, ciclo de 24 s, vídeo subido a la tarjeta solo cuando cambia de fotograma y arranque en reposo del navegador. Medido en Chromium sin GPU, 390 px (antes → después): dibujos 36 → 30 por segundo, subidas de vídeo 36 → 14, JavaScript 425 → 197 ms por segundo, hilo principal 990 → 703 ms por segundo. A 1440 px sin GPU no baja (904 ms/s): ahí el coste es pintar por software, no el motor; con tarjeta gráfica real está sin medir. 211 tests, E2E 61/61, capturas de la portada viva revisadas.
-- **Templos de Placer: en construcción.** La dueña aprobó la versión propuesta («espacios afiliados») el 2026-12-07. Agente Maker en `/tmp/.../scratchpad/wt/templos` (rama `wt-templos`), fase 1: Templos gestionados por Dirección, presencia que decide la Amante, pasaporte de sellos, conformidad de dos vías, puntuación de confianza, canal de ayuda y panel de dirección con gráficas. Falta revisar, fusionar, verificar y pedir confirmación para publicar. El encargo completo, con lo que no se construye, está en `scratchpad/wt/PROPUESTA-TEMPLOS.md`.
+- **Templos de Placer (fase 1) fusionado el 2026-12-07** (rama `wt-templos`, commit de fusión `1fbcfdd`). Espacios afiliados, presencia que solo anuncia la propia Amante, sellos, reseñas, conformidad, puntuación de confianza y panel de Dirección (`/admin/direccion`). Migración 0009. Tras la fusión: 281 tests y E2E 99/99. El agente dice haber aplicado 0001–0009 en PostgreSQL 16.15 local; yo no lo repetí. Sin publicar en producción todavía.
+- **El palacio de El Portal Rojo (2026-12-07), verificado en simulación.** Puerta propia (`/portal-rojo/entrada`) con segunda identificación y pase de 2 h; llegada en vídeo (Higgsfield MAGI-2, 10 s, 25 créditos; imágenes 0,75 cada una; quedan ~73 créditos); seis salas en pliegues; guion de rol para las 33 Redside; La Cámara (graba de verdad con `MediaRecorder`: probado en E2E con cámara simulada de Chromium); La Bóveda Roja con convenio firmado (SHA-256 + sello), permisos de cámara, accesos con fecha, regalo y retirada; gestión de Dirección en `/admin`. Migración 0010. `npm test` 327 en 13 archivos, E2E 116/116. Detalle en `docs/PORTAL_ROJO.md`.
+- **El pase de puerta es genérico** (`src/lib/auth/portal-pass.ts`): `portal` (2 h) y `finanzas` (30 min). Con Google activo se pide con `/api/auth/google?puerta=<portal|finanzas>`; la vuelta por Google sin probar con credenciales reales.
 - **Velocidad fusionada (rama `wt-perf`, 2026-12-07).** Con todo junto: `vitest` 210 tests en 11 archivos, E2E 60/60, `audit:layout` sin hallazgos en 388 pantallas, 66 capturas sin errores. Medido por el agente en Chromium sin GPU, CPU ×4 y 4G simulada (antes → después): portada `/` estática (primera petición local 139 → 31 ms); CLS a 0 en todas las rutas; CPU en reposo del feed 172 → 38 ms/s; scroll del feed en móvil 35 → 60 fps; primera respuesta al tocar la barra inferior 297–666 → 35–124 ms; arranque en frío de la base de la demo 1976 → 895 ms (copia de arranque de PGlite generada en el build); con PostgreSQL 16 y 50 ms de latencia simulada, primer byte del feed 950 → 62 ms gracias a `loading.tsx`. El LCP sube 30–190 ms en seis rutas porque ahora el texto sale ya con su fuente. `npm run perf` + `eval/perf.jsonl` repiten la medición (tarda varios minutos: no cortarlo con `timeout` corto).
 - Decisiones del agente de velocidad que la dueña puede revisar: (1) el borde de plasma nunca giraba de verdad (ángulo fijo en `:root`) y se le quitó la animación, que solo gastaba CPU: se ve igual; (2) la cookie `afr_adult` ya no es httpOnly, para que la puerta de edad funcione en la portada estática; (3) `regions: ["cdg1"]` (París) en `vercel.json`: revisar cuando se sepa dónde está la base; (4) quien tiene sesión recibe `/portada` por reescritura; (5) no se quitó `backdrop-filter`: hay que decidirlo con un teléfono real.
 - Sin medir: teléfono y GPU reales, HTTP/2 y red real, arranque en frío en Vercel con la copia de arranque, PostgreSQL de EasyPanel.
@@ -92,6 +94,12 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 - Almacenamiento de medios: el reservado y el feed usan portadas generadas, no archivos subidos.
 
 ## Intentos fallidos
+
+- **Alias de tabla repetido en un fragmento SQL reutilizable (2026-12-07).** `PAIR_OPEN` usaba dentro el alias `f` (flames) y la consulta que lo llamaba también: `f.member_id = f.member_id` era siempre cierto y `vaultAudience()` devolvía Amados sin paquete. Lo cazó el test de «quien no debe, no puede». Regla: los alias de un fragmento reutilizable llevan prefijo propio (`po_`).
+- **`npx prettier --write` sobre un archivo del proyecto** lo reformatea entero (el repo no sigue ese formato): no usarlo; editar a mano.
+- **En E2E, el orden importa:** para cuando llega el bloque de El Portal Rojo, una prueba anterior ya creó match entre Adrián y Valeria, así que los desplegables de «a quién» tienen dos opciones. Elegir siempre la persona de forma explícita (`selectOption`).
+- **Selectores de pliegues anidados:** `summary` con `hasText` casa también con el pliegue padre (su pista contiene el mismo texto) y `hasText` no distingue mayúsculas. Usar `.ld-fold-body summary` y `getByText(…, { exact: true })`. Abrir un pliegue que ya viene abierto lo cierra.
+- **Agentes en segundo plano se paran pidiendo permiso para `Write`** aunque trabajen en un worktree del scratchpad: solo la dueña puede aceptar el aviso. Avisarla cada vez que el sistema lo indique.
 
 - Agentes con `isolation: "worktree"`: la copia cae en `.claude/worktrees/`, y cada escritura ahí pide permiso a la dueña; los agentes se quedan parados. Solución: crear el worktree a mano en el scratchpad (`git worktree add <scratchpad>/wt/<nombre> -b wt-<nombre>`) y lanzar el agente sin aislamiento, con esa ruta en el encargo. Y nunca `git add -A` con worktrees dentro del repo: se cuelan como submódulos (`.claude/worktrees/` ya está en `.gitignore`).
 - Formulario que desaparece al revalidar: `DecideForm` hacía `router.push` en un efecto tras `useActionState`, pero `revalidatePath` desmontaba antes el formulario (la propuesta dejaba de estar pendiente) y la navegación no ocurría. Solución: `redirect()` en la propia acción del servidor.
@@ -117,6 +125,10 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 
 ## Decisiones de producto tomadas (revisables por la dueña del producto)
 
+- **La Amante siempre puede retirar su material (2026-12-07).** La dueña pidió que ella gestionara «sin borrar». No se construyó: el permiso sobre la imagen íntima se retira siempre (LO 1/1982 art. 2.3, RGPD 7.3 y 17, CP 197.7) y las reglas de Mastercard para contenido adulto exigen retirada a petición de quien aparece. Esto no es revisable: es línea roja en `CLAUDE.md`.
+- **Los «planes de placer» con 20 % para la casa son solo contenido y servicios a distancia (2026-12-07).** La dueña pidió un ecosistema donde las Amantes cobren planes a los Amados con un 20 % para AFRODITAS. Sobre un encuentro en persona no se construye (línea roja y encargo original); sobre contenido digital sí. En construcción por un agente Maker en `wt-finanzas`.
+- Decisiones mías en el palacio que la dueña puede cambiar: pase de 2 h; permiso de cámara de 2, 6 o 12 h; accesos de 1, 3, 7 o 30 días (tope 90); grabación de 3 min como máximo por toma; al aceptar «regálame todo» se abre 30 días y se regala cada pieza en la que él aparece; la sala que abre por defecto la decide el chambelán.
+
 - La llama la enciende el Amado y la corresponde la Amante. Ella solo ve a quien la eligió y solo lo que coincide con sus 33.
 - El match abre conversación. La plataforma no pone precio, no reserva ni negocia.
 - Las chispas de Hermes son plantillas deterministas que rellenan el borrador; quien escribe las edita y envía.
@@ -141,7 +153,14 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 - **Fuera de Redoor**, aunque se pidió «gore»: poppers y otras sustancias, asfixia, sangre, heces, juegos de edad, escenas sin «no». Se le explicó el motivo de los poppers (riesgo vital con algunos medicamentos y tapan el dolor).
 - Tras Google, `/bienvenida` pregunta una sola vez: Amante o Amado, alias, mayoría de edad y permiso explícito para guardar las elecciones íntimas (RGPD art. 9).
 
-## Última sesión (2026-12-06)
+## Última sesión (2026-12-07)
+
+- Precios más IVA y animación de la diosa lenta: publicados en producción (`e4f0cce`) con confirmación de la dueña.
+- Templos de Placer (fase 1) fusionado y verificado. Sin publicar.
+- El palacio de El Portal Rojo construido y verificado en simulación. Sin publicar.
+- «Tus Finanzas» y planes de placer (solo a distancia): encargado a un agente Maker en `/tmp/.../scratchpad/wt/finanzas` (rama `wt-finanzas`, migración 0011). Al terminar: revisar contra la lista de «no se construye», fusionar, verificar todo y pedir confirmación para publicar.
+
+## Sesión del 2026-12-06
 
 - Google apagado en simulación; producción actualizada con confirmación de la dueña; Gmail y Drive descartados.
 - Portada: la diosa pasa a diamantes rosa en WebGL2 con ojos de esmeralda y alta resolución.
@@ -177,6 +196,10 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 - Documentación, skills, agentes Maker/Verifier y CI.
 
 ## Próximos pasos
+
+0. **Antes de guardar vídeo real en La Bóveda Roja** (hoy solo fichas): almacén privado aprobado por la dueña, verificación de edad de todas las personas que aparecen, revisión de cada pieza por dirección antes de abrirla y revisión jurídica del convenio. Lista en `docs/PORTAL_ROJO.md`.
+0. Probar la segunda identificación con Google real en cuanto exista `DATABASE_URL` (hoy solo probada en demostración).
+0. La llegada del palacio pesa 2,1 MB (WebM) y solo se carga al entrar: medirla en móvil real y con datos.
 
 1. Producción está fijada en el commit `b693f2c`: la rama de producción de Vercel es `main`, que no existe, así que los commits nuevos solo generan vistas previas. Para actualizar producción: crear `main` (necesita permiso expreso para empujar a otra rama) o repetir el despliegue por API con confirmación expresa de la dueña.
 2. Para pasar de demo a plataforma real faltan tres cosas que solo puede hacer la dueña en su navegador: (a) PostgreSQL de EasyPanel alcanzable desde Vercel con TLS y contraseña larga → `DATABASE_URL` en Vercel (producción); (b) cliente OAuth web en Google Cloud (proyecto `afroditas-516800`) con origen `https://afroditas-one.vercel.app` y redirección `https://afroditas-one.vercel.app/api/auth/google/callback` → `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` y `ADMIN_EMAILS` en Vercel; (c) clave de API de Higgsfield → `HIGGSFIELD_API_KEY`. Después, nuevo despliegue de producción y `APP_URL=… npm run doctor`.

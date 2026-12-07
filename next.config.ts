@@ -28,6 +28,8 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      // La cámara y el micrófono solo se permiten dentro del palacio de El Portal Rojo, y solo a la propia app.
+      { source: "/portal-rojo", headers: [{ key: "Permissions-Policy", value: "camera=(self), microphone=(self), geolocation=()" }] },
       { source: "/hero/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }] },
     ];
   },

@@ -1,0 +1,15 @@
+{"id":"amado-recien-llegado","state":{"role":"member","chosen":0,"partners":1},"sala":"galeria","step":2,"includes":"galería"}
+{"id":"amado-sin-nadie-dentro","state":{"role":"member","chosen":4,"partners":0},"sala":"vestibulo","step":1,"includes":"llama"}
+{"id":"amado-aun-no-propuso","state":{"role":"member","chosen":4,"partners":1},"sala":"pactos","step":3,"includes":"Proponle"}
+{"id":"amado-espera-respuesta","state":{"role":"member","chosen":4,"partners":1,"proposalsPending":1,"proposalsTotal":1},"sala":"pactos","step":3,"includes":"No insistas"}
+{"id":"amado-le-falta-firmar","state":{"role":"member","chosen":4,"partners":1,"proposalsTotal":1,"agreementsToSign":1,"reveal":{"title":"Hielo y fuego","by":"Isis"}},"sala":"pactos","step":3,"includes":"firma"}
+{"id":"amado-le-han-abierto-una-pieza","state":{"role":"member","chosen":4,"partners":1,"proposalsTotal":1,"pieces":1,"reveal":{"title":"Hielo y fuego","by":"Isis"}},"sala":"boveda","step":5,"includes":"«Hielo y fuego»"}
+{"id":"amado-con-camara-concedida","state":{"role":"member","chosen":4,"partners":1,"proposalsTotal":1,"agreementsInForce":1,"permitsLive":1},"sala":"camara","step":4,"includes":"guía de rodaje"}
+{"id":"amado-con-acuerdo-sin-camara","state":{"role":"member","chosen":4,"partners":1,"proposalsTotal":1,"agreementsInForce":1},"sala":"camara","step":4,"includes":"ella decide"}
+{"id":"amante-con-propuesta","state":{"role":"professional","chosen":3,"proposalsPending":2,"permitsPending":1},"sala":"pactos","step":3,"includes":"2 propuestas"}
+{"id":"amante-le-piden-la-camara","state":{"role":"professional","chosen":3,"permitsPending":1,"conventionSigned":true},"sala":"camara","step":4,"includes":"solo si tú lo concedes"}
+{"id":"amante-le-piden-copia","state":{"role":"professional","chosen":3,"conventionSigned":true,"requestsPending":1},"sala":"boveda","step":5,"includes":"Solo tú puedes regalarla"}
+{"id":"amante-recien-llegada","state":{"role":"professional","chosen":0},"sala":"galeria","step":2,"includes":"Nadie verá"}
+{"id":"amante-sin-convenio","state":{"role":"professional","chosen":3},"sala":"boveda","step":5,"includes":"convenio"}
+{"id":"amante-boveda-vacia","state":{"role":"professional","chosen":3,"conventionSigned":true},"sala":"camara","step":4,"includes":"Una pieza corta"}
+{"id":"amante-con-piezas","state":{"role":"professional","chosen":3,"conventionSigned":true,"pieces":2},"sala":"boveda","step":5,"includes":"2 piezas"}

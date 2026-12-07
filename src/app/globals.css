@@ -1868,3 +1868,138 @@ dialog.ld-modal::backdrop {
     box-shadow: none;
   }
 }
+
+/* ── El palacio de El Portal Rojo ───────────────────────────── */
+/* Rojo intenso y oro. Solo dentro de `.palacio`: el resto de la app sigue en obsidiana y rosa.
+   El oro es el metal de la casa (bordes, filetes, rótulos pequeños); los títulos siguen siendo de diamante rosa. */
+.palacio {
+  --gold: #f3cf7a;
+  --gold-hi: #fff1c4;
+  --gold-deep: #b07a1e;
+  --crimson: #c1001f;
+  --oxblood: #2a0308;
+  --glass-fill: linear-gradient(160deg, rgb(193 0 31 / 0.22), rgb(70 5 14 / 0.5) 52%, rgb(18 2 5 / 0.72));
+  --glass-edge: inset 0 1px 0 rgb(255 226 150 / 0.4), inset 0 -1px 0 rgb(0 0 0 / 0.55), 0 0 0 1px rgb(243 207 122 / 0.2);
+  min-height: 100dvh;
+  color: var(--ink);
+  background:
+    radial-gradient(90% 46rem at 50% -8rem, rgb(193 0 31 / 0.5), transparent 70%),
+    radial-gradient(60% 30rem at 50% 100%, rgb(176 122 30 / 0.16), transparent 75%),
+    #0d0204;
+}
+.palacio .eyebrow {
+  color: var(--gold);
+}
+.palacio .ld-fold {
+  --beat: var(--gold);
+}
+.palacio .ld-fold[open] {
+  box-shadow:
+    var(--glass-edge),
+    0 0 0 1px rgb(243 207 122 / 0.42),
+    0 1.6rem 3rem -1.8rem rgb(255 0 40 / 0.65);
+}
+.palacio .ld-fold .ld-fold {
+  --glass-fill: linear-gradient(160deg, rgb(255 244 252 / 0.05), rgb(13 2 4 / 0.35));
+  --glass-edge: inset 0 0 0 1px rgb(243 207 122 / 0.16);
+}
+.palacio .ld-fold-value {
+  color: var(--gold-hi);
+}
+/* Cabecera del palacio: la misma geometría que la de la app, vestida de oro. */
+.pal-bar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  border-bottom: 1px solid rgb(243 207 122 / 0.28);
+  background: rgb(22 2 6 / 0.82);
+  backdrop-filter: blur(18px);
+}
+/* Filete de oro con un rombo en el centro: separa salas sin añadir cajas. */
+.pal-rule {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--gold);
+}
+.pal-rule::before,
+.pal-rule::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgb(243 207 122 / 0.6));
+}
+.pal-rule::after {
+  transform: scaleX(-1);
+}
+.pal-rule > span {
+  width: 0.5rem;
+  height: 0.5rem;
+  rotate: 45deg;
+  background: linear-gradient(135deg, var(--gold-hi), var(--gold-deep));
+  box-shadow: 0 0 0.7rem rgb(243 207 122 / 0.7);
+}
+/* La llave: el único botón de oro macizo. Abre la puerta y las acciones mayores del palacio. */
+.pal-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: var(--ctl);
+  padding: 0 1.6rem;
+  border-radius: var(--radius-pill);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: #2a0308;
+  background: linear-gradient(180deg, var(--gold-hi), var(--gold) 45%, var(--gold-deep));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.7),
+    0 0 0 1px rgb(120 70 10 / 0.6),
+    0 0.6rem 1.8rem -0.5rem rgb(243 207 122 / 0.65);
+  transition:
+    transform 0.25s var(--ease-liquid),
+    box-shadow 0.25s var(--ease-liquid);
+}
+.pal-key:hover {
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.8),
+    0 0 0 1px rgb(120 70 10 / 0.6),
+    0 0.9rem 2.4rem -0.5rem rgb(243 207 122 / 0.85);
+}
+.pal-key:disabled {
+  opacity: 0.6;
+  transform: none;
+}
+.pal-key:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+/* Tarjeta interior del palacio: terciopelo con filo de oro. */
+.pal-card {
+  border-radius: 1.15rem;
+  background: linear-gradient(160deg, rgb(193 0 31 / 0.16), rgb(13 2 4 / 0.5));
+  box-shadow: inset 0 0 0 1px rgb(243 207 122 / 0.22);
+}
+/* Rosa diamante de plasma vivo: los títulos de las salas del palacio. */
+.shine-diamante {
+  background-image: linear-gradient(100deg, #ff1493 0%, #ffd6ee 13%, #ffffff 22%, #ff5fb4 36%, #ff00cf 52%, #ffe3f4 66%, #ffffff 74%, #ff2fa0 88%, #ff1493 100%);
+  filter: drop-shadow(0 0 0.55rem rgb(255 20 147 / 0.75)) drop-shadow(0 0 1.6rem rgb(255 0 207 / 0.35));
+  animation:
+    shine-sheen 4.2s steps(126) infinite,
+    diamante-latido 3.2s ease-in-out infinite;
+}
+@keyframes diamante-latido {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 0.55rem rgb(255 20 147 / 0.75)) drop-shadow(0 0 1.6rem rgb(255 0 207 / 0.35));
+  }
+  50% {
+    filter: drop-shadow(0 0 0.8rem rgb(255 120 200 / 0.95)) drop-shadow(0 0 2.2rem rgb(255 0 207 / 0.6)) brightness(1.12);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shine-diamante {
+    animation: none;
+  }
+}

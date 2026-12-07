@@ -343,8 +343,8 @@ export function SimBadge({ children = "Simulación" }: { children?: ReactNode })
  * El tono dice para quién es la pantalla: `diosa` (Amantes), `amado` (Amados),
  * `safe` (seguridad) y `plasma` (administración y la frase de la casa).
  */
-/** `fuego` es rojo incandescente y solo lo lleva el nombre de El Portal Rojo. */
-export type ShineTone = "diosa" | "amado" | "safe" | "plasma" | "fuego";
+/** `fuego` es rojo incandescente y solo lo lleva el nombre de El Portal Rojo. `diamante` es rosa diamante de plasma: los títulos de las salas del palacio. */
+export type ShineTone = "diosa" | "amado" | "safe" | "plasma" | "fuego" | "diamante";
 
 export function shineClass(tone: ShineTone) {
   return `shine shine-${tone}`;

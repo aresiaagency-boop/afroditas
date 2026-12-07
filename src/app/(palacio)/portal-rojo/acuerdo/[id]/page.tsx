@@ -5,7 +5,8 @@ import { z } from "zod";
 import { ShineTitle } from "@/components/diamond";
 import { AgreementExplainer } from "@/components/redoor/agreement-explainer";
 import { RevokeButton, SignForm } from "@/components/redoor/redoor-forms";
-import { requireRole } from "@/lib/auth/session";
+import { PalaceBar } from "@/components/palace/bar";
+import { requirePalace } from "@/lib/auth/portal-pass";
 import { getAgreement, redoorAccess } from "@/lib/repos/redoor";
 
 export const metadata: Metadata = { title: "Acuerdo · El Portal Rojo" };
@@ -37,7 +38,7 @@ function Signature({ who, alias, at, hash }: { who: string; alias: string; at: s
 }
 
 export default async function AgreementPage({ params }: { params: Promise<{ id: string }> }) {
-  const viewer = await requireRole("member", "professional");
+  const viewer = await requirePalace();
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
   // Solo las dos partes: para cualquier otra persona este acuerdo no existe.
@@ -48,7 +49,9 @@ export default async function AgreementPage({ params }: { params: Promise<{ id: 
   const state = a.revokedAt ? "Retirado: ya no vale" : a.inForce ? "Firmado por los dos" : mineSigned ? "Falta su firma" : "Falta tu firma";
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <>
+      <PalaceBar />
+      <main id="contenido" className="ld-main mx-auto max-w-3xl">
       <p className="eyebrow">
         <Link href="/portal-rojo" className="underline-offset-4 hover:underline">
           El Portal Rojo
@@ -131,6 +134,7 @@ export default async function AgreementPage({ params }: { params: Promise<{ id: 
       <div className="mt-8 grid gap-3">
         <AgreementExplainer />
       </div>
-    </div>
+      </main>
+    </>
   );
 }

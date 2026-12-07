@@ -1,0 +1,194 @@
+/* La puerta del palacio: una imagen a sangre, la marca arriba y la llave abajo. */
+.gate {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-height: 100svh;
+  overflow: hidden;
+}
+.gateImg {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 30%;
+}
+/* Velo: deja ver las puertas en el centro y oscurece donde va el texto. */
+.gate::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, rgb(13 2 4 / 0.7) 0%, rgb(13 2 4 / 0.06) 14%, rgb(13 2 4 / 0.1) 26%, rgb(13 2 4 / 0.82) 46%, rgb(13 2 4 / 0.95) 64%, #0d0204 92%);
+}
+/* En pantallas anchas hay sitio: las puertas se ven enteras arriba y el texto va sobre los escalones. */
+@media (min-width: 48rem) {
+  .gate {
+    min-height: max(100svh, 54rem);
+  }
+  .gateImg {
+    height: 74%;
+    object-position: 50% 12%;
+  }
+  .gate::after {
+    background: linear-gradient(180deg, rgb(13 2 4 / 0.6) 0%, rgb(13 2 4 / 0.04) 12%, rgb(13 2 4 / 0.08) 36%, rgb(13 2 4 / 0.7) 52%, rgb(13 2 4 / 0.96) 66%, #0d0204 76%);
+  }
+}
+.gateTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  height: var(--header-h);
+  padding-inline: max(var(--gutter), env(safe-area-inset-left)) max(var(--gutter), env(safe-area-inset-right));
+}
+.gateBody {
+  align-self: end;
+  text-shadow: 0 1px 1.2rem rgb(13 2 4 / 0.9);
+  width: 100%;
+  max-width: 42rem;
+  margin-inline: auto;
+  padding: 2rem max(var(--gutter), env(safe-area-inset-left)) 2.5rem max(var(--gutter), env(safe-area-inset-right));
+  text-align: center;
+}
+.below {
+  width: 100%;
+  max-width: 48rem;
+  margin-inline: auto;
+  padding: 1.5rem max(var(--gutter), env(safe-area-inset-left)) 4rem max(var(--gutter), env(safe-area-inset-right));
+}
+
+/* El salón: cabecera de dentro, con la imagen del interior y el título encima. */
+.hall {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 1.6rem;
+  padding: clamp(7rem, 26vw, 12rem) 1.25rem 1.5rem;
+  box-shadow:
+    inset 0 0 0 1px rgb(243 207 122 / 0.35),
+    0 2rem 4rem -2.5rem rgb(255 0 40 / 0.7);
+}
+.hallImg {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 30%;
+}
+.hall::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, rgb(13 2 4 / 0.1) 0%, rgb(13 2 4 / 0.35) 45%, rgb(13 2 4 / 0.94) 100%);
+}
+
+/* El chambelán: una voz, no una caja más. Filo de oro a la izquierda. */
+.guide {
+  border-left: 2px solid var(--gold);
+  padding: 0.25rem 0 0.25rem 1rem;
+}
+.steps {
+  display: flex;
+  gap: 0.4rem;
+}
+.steps > i {
+  width: 1.6rem;
+  height: 0.2rem;
+  border-radius: 1px;
+  background: rgb(243 207 122 / 0.22);
+}
+.steps > i[data-on="true"] {
+  background: linear-gradient(90deg, var(--gold-hi), var(--gold));
+  box-shadow: 0 0 0.6rem rgb(243 207 122 / 0.6);
+}
+
+/* La llegada: el vídeo en primera persona a pantalla completa y, al final, la luz roja que da paso al salón. */
+.arrival {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: #0d0204;
+}
+.arrival video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.arrival[data-phase="flash"] {
+  pointer-events: none;
+  animation: arrival-out 1.1s var(--ease-liquid) both;
+}
+.arrival[data-phase="flash"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 50%, #ffd9c9 0%, #ff1e2d 22%, #b00020 60%, #4a0410 100%);
+}
+@keyframes arrival-out {
+  0% {
+    opacity: 1;
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.skip {
+  position: absolute;
+  right: max(var(--gutter), env(safe-area-inset-right));
+  bottom: max(1.25rem, env(safe-area-inset-bottom));
+}
+
+/* La cámara: el visor mantiene su proporción y nunca desborda la sala. */
+.viewfinder {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 1.1rem;
+  background: #050102;
+  box-shadow: inset 0 0 0 1px rgb(243 207 122 / 0.3);
+}
+.viewfinder video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.rec {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #fff;
+  background: rgb(193 0 31 / 0.9);
+}
+.rec::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: #fff;
+}
+.thumb {
+  overflow: hidden;
+  flex: none;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 0.9rem;
+  box-shadow: inset 0 0 0 1px rgb(243 207 122 / 0.3);
+}

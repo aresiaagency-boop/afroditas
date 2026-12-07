@@ -134,6 +134,9 @@ describe("títulos con luz propia", () => {
     expect(shineClass("safe")).toBe("shine shine-safe");
     // El rojo fuego no sale de ningún rol: solo lo lleva el nombre de El Portal Rojo.
     expect(shineClass("fuego")).toBe("shine shine-fuego");
+    // El rosa diamante es de las salas del palacio: tampoco sale de ningún rol.
+    expect(shineClass("diamante")).toBe("shine shine-diamante");
+    for (const role of ["professional", "member", "admin"] as const) expect(toneForRole(role)).not.toBe("diamante");
     for (const role of ["professional", "member", "admin"] as const) expect(toneForRole(role)).not.toBe("fuego");
   });
 

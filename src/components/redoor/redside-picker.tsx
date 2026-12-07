@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { toggleRedside } from "@/app/redoor-actions";
 import { useNotify } from "@/components/diamond";
 import { REDSIDE_KIND_NAME, redsideIndex, type RedsidePractice } from "@/lib/redside/catalog";
+import { sceneFor } from "@/lib/redside/scenes";
 import { IntensityMeter } from "./meter";
 
 /**
@@ -27,6 +28,7 @@ function Row({ practice: p, initial, asAmante }: { practice: RedsidePractice; in
   const [open, setOpen] = useState(false);
   const [pending, start] = useTransition();
   const panelId = `rs-${p.id}`;
+  const scene = sceneFor(p.id);
 
   const toggle = () => {
     const next = !on;
@@ -69,6 +71,13 @@ function Row({ practice: p, initial, asAmante }: { practice: RedsidePractice; in
 
       {open && (
         <div id={panelId} className="grid gap-4 border-t border-white/10 px-4 pb-5 pt-4 sm:px-6" style={{ animation: "ld-fold-in 0.45s var(--ease-liquid) both" }}>
+          {scene && (
+            <div className="pal-card p-4" data-scene={p.id}>
+              <p className="eyebrow">El guion de rol · {scene.persona}</p>
+              <p className="display-italic mt-2 max-w-[58ch] text-xl leading-snug [text-wrap:pretty]">«{scene.opening}»</p>
+              <p className="mt-3 max-w-[62ch] leading-relaxed text-[var(--ink-soft)]">{scene.script}</p>
+            </div>
+          )}
           <div>
             <p className="eyebrow">Cómo se juega</p>
             <p className="mt-2 max-w-[62ch] leading-relaxed">{p.play}</p>
@@ -82,6 +91,12 @@ function Row({ practice: p, initial, asAmante }: { practice: RedsidePractice; in
               <dt className="eyebrow">Cuidados y límites</dt>
               <dd className="mt-1.5 text-[var(--ink-soft)]">{p.care}</dd>
             </div>
+            {scene && (
+              <div className="rounded-2xl bg-white/5 p-3.5 ring-1 ring-white/10 sm:col-span-2">
+                <dt className="eyebrow">Si se rueda, con permiso de cámara</dt>
+                <dd className="mt-1.5 text-[var(--ink-soft)]">{scene.shot}</dd>
+              </div>
+            )}
           </dl>
         </div>
       )}

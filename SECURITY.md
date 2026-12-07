@@ -97,3 +97,11 @@ Por privado a la administración del proyecto. No abras un issue público con de
 - **Sin precio.** La plataforma no pone tarifa a ninguna práctica ni cobra encuentros. Ponerla la convertiría en intermediaria de servicios sexuales de pago, con el riesgo legal que eso tiene en casi cualquier país. El índice Redside mide exigencia, no dinero.
 - **Lo que no entra.** Sustancias (poppers incluidos), asfixia, sangre, heces, juegos de edad y escenas donde el «no» no cuente. Está en `REDSIDE_EXCLUDED` y lo comprueba `tests/redoor.test.ts`.
 
+## El palacio de El Portal Rojo (2026-12-07)
+
+- **Segunda identificación.** `afr_portal` (2 h) y `afr_finanzas` (30 min) son JWT HS256 con `sub` y `use`; solo valen para la cuenta y la puerta que los pidió. Se borran al cerrar sesión. Con Google activo, la puerta exige otra vuelta por Google que devuelva la misma cuenta; en una puerta nunca se crea una cuenta.
+- **Cámara.** `Permissions-Policy: camera=(self), microphone=(self)` solo en `/portal-rojo`; en el resto sigue `camera=()`.
+- **Material íntimo.** Reglas en `src/lib/repos/redvault.ts` y `docs/PORTAL_ROJO.md`. Lo esencial: convenio firmado antes de guardar; permiso de cámara concedido por ella antes de grabar con alguien; acceso por persona y con fecha de fin; sin paquete no se ve nada; quien aparece retira cuando quiere; dirección no puede devolver a la vista lo retirado.
+- **Hoy no se guardan archivos de vídeo.** Solo la ficha y la huella SHA-256 calculada en el navegador. No se promete otra cosa en pantalla.
+- **Pendiente antes de guardar vídeo real:** almacén privado aprobado, verificación de edad de todas las personas que aparecen, revisión previa de cada pieza y revisión jurídica.
+

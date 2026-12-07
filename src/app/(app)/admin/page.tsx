@@ -9,6 +9,8 @@ import { getAdminOverview } from "@/lib/repos/admin";
 import { listOpenRequests } from "@/lib/repos/billing";
 import { listAllCommissions } from "@/lib/repos/commissions";
 import { PayCommissionButton } from "@/components/billing/commission-forms";
+import { RedMediaButtons } from "@/components/palace/admin-vault";
+import { listAllRedMedia } from "@/lib/repos/redvault";
 import { timeAgo } from "@/lib/types";
 import { requestNow } from "@/lib/now";
 
@@ -31,7 +33,7 @@ export default async function AdminPage() {
   await requireRole("admin");
   const { counts, reports, users, audit, outbox, ai } = await getAdminOverview();
   const integrations = integrationStatuses();
-  const [planRequests, commissions] = await Promise.all([listOpenRequests(), listAllCommissions()]);
+  const [planRequests, commissions, redMedia] = await Promise.all([listOpenRequests(), listAllCommissions(), listAllRedMedia()]);
   const now = requestNow();
   const open = reports.filter((r) => r.status === "open");
 
@@ -151,6 +153,33 @@ export default async function AdminPage() {
                       {c.status === "paid" ? "Pagada" : c.status === "verified" ? "En plazo de espera" : "Anulada"}
                     </span>
                   )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </DiamondCard>
+
+        <DiamondCard className="p-5 md:col-span-6" aria-labelledby="vault-h">
+          <h2 id="vault-h" className="display text-2xl">La Bóveda Roja</h2>
+          <p className="mt-1 text-sm text-[var(--ink-soft)]">
+            Material de El Portal Rojo. Puedes cambiar un título, ocultar una pieza (con motivo) o borrarla. Lo que su dueña retiró no se puede devolver a la vista. Hoy
+            solo hay fichas: la casa aún no guarda archivos.
+          </p>
+          {redMedia.length === 0 ? (
+            <p className="py-4 text-sm text-[var(--ink-soft)]">Todavía no hay piezas.</p>
+          ) : (
+            <ul className="mt-3 grid gap-3">
+              {redMedia.map((m) => (
+                <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl p-3 ring-1 ring-white/10" data-red-media={m.status}>
+                  <p className="min-w-0">
+                    <span className="font-semibold [overflow-wrap:anywhere]">{m.title}</span>
+                    <span className="block text-sm text-[var(--ink-soft)]">
+                      de @{m.proAlias}
+                      {m.withAlias ? ` con @${m.withAlias}` : ""} · {Math.floor(m.durationS / 60)}:{String(m.durationS % 60).padStart(2, "0")} ·{" "}
+                      {m.status === "active" ? `la ${m.viewers === 1 ? "ve 1 persona" : `ven ${m.viewers} personas`}` : m.status === "hidden" ? `oculta: ${m.hiddenReason}` : "retirada por quien aparece"}
+                    </span>
+                  </p>
+                  <RedMediaButtons id={m.id} title={m.title} status={m.status} />
                 </li>
               ))}
             </ul>
