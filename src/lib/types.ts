@@ -7,6 +7,8 @@ export type FeedPost = {
   caption: string;
   visibility: Visibility;
   mediaSeed: string;
+  /** Imagen de ejemplo que va con la aplicación, si la publicación tiene una y quien mira puede verla. */
+  mediaUrl: string | null;
   createdAt: string;
   author: { alias: string; displayName: string; verified: boolean; city: string };
   reactions: number;

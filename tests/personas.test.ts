@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 import { can } from "@/lib/auth/rbac";
 import { getDb, q, q1 } from "@/lib/db";
@@ -9,7 +9,7 @@ import { getPlanKind, MAX_PRICE_CENTS, MIN_PRICE_CENTS } from "@/lib/finance/ser
 import { getRedside } from "@/lib/redside/catalog";
 import { MIN_REDSIDE, MIN_STORY_CHARS, PATH_LEVELS, PORTAL_COMMISSION_CENTS, pathSteps, portalPath, type PathFacts } from "@/lib/redside/path";
 import { getOwnProfile, portalPathFacts, saveOwnProfile } from "@/lib/repos/profile";
-import { getProfileByAlias } from "@/lib/repos/social";
+import { demoMedia, getPostsByAuthor, getProfileByAlias } from "@/lib/repos/social";
 import { screenText } from "@/lib/security/safety";
 
 const valeria = DEMO.pro;
@@ -44,7 +44,7 @@ describe("Las Amantes de la demostración: personajes inventados y adultos", () 
 
   it("todo lo que dicen pasa el filtro de la casa, y nada habla de la infancia de nadie", () => {
     for (const p of PERSONAS) {
-      for (const text of [p.motto, p.bio, p.story, p.portal, ...p.traits, ...p.posts, ...p.plans.flatMap((x) => [x.title, x.description]), ...p.pieces.flatMap((x) => [x.title, x.persona])]) {
+      for (const text of [p.motto, p.bio, p.story, p.portal, p.hook, p.paid, ...p.traits, ...p.posts, ...p.plans.flatMap((x) => [x.title, x.description]), ...p.pieces.flatMap((x) => [x.title, x.persona])]) {
         expect(screenText(text).allowed, `${p.alias}: ${text.slice(0, 60)}`).toBe(true);
         expect(text, p.alias).not.toMatch(/niñ[ao]|adolescen|colegial|de pequeña|menor de|inhackeable/i);
       }
@@ -85,7 +85,7 @@ describe("Las Amantes de la demostración: personajes inventados y adultos", () 
       expect(row, p.alias).toEqual({ bio: p.bio, motto: p.motto, story: p.story });
       const captions = (await q<{ caption: string }>(`SELECT caption FROM posts WHERE author_id = $1::uuid AND kind <> 'story'`, [uid(p.n)])).map((r) => r.caption);
       expect(captions.length, p.alias).toBeGreaterThanOrEqual(4);
-      for (const c of captions) expect(p.posts, `${p.alias}: ${c}`).toContain(c);
+      for (const c of captions) expect([...p.posts, p.hook, p.paid], `${p.alias}: ${c}`).toContain(c);
       if (Array.isArray(p.redside)) {
         const chosen = (await q<{ practice_id: string }>(`SELECT practice_id FROM redside_choices WHERE user_id = $1::uuid`, [uid(p.n)])).map((r) => r.practice_id).sort();
         expect(chosen, p.alias).toEqual([...p.redside].sort());
@@ -94,6 +94,41 @@ describe("Las Amantes de la demostración: personajes inventados y adultos", () 
       }
       for (const x of p.plans) expect((await q(`SELECT 1 FROM pleasure_plans WHERE pro_id = $1::uuid AND kind = $2 AND title = $3 AND status = 'active'`, [uid(p.n), x.kind, x.title])).length, `${p.alias}: ${x.title}`).toBe(1);
     }
+  });
+});
+
+describe("Sus imágenes de ejemplo: el gancho gratis y la pieza de pago", () => {
+  it("cada una tiene sus dos imágenes en la aplicación, ligeras", () => {
+    for (const p of PERSONAS) {
+      for (const kind of ["diosa", "reservado"]) {
+        const file = new URL(`../public/demo/${p.slug}-${kind}.webp`, import.meta.url);
+        expect(existsSync(file), `${p.slug}-${kind}`).toBe(true);
+        expect(statSync(file).size, `${p.slug}-${kind}`).toBeLessThan(300 * 1024);
+      }
+    }
+  });
+
+  it("solo se sirven imágenes de ejemplo de la propia aplicación", () => {
+    expect(demoMedia("/demo/valeria-diosa.webp")).toBe("/demo/valeria-diosa.webp");
+    for (const bad of [null, "", "https://otro.sitio/foto.webp", "/demo/../etc/passwd", "/demo/x.svg", "//otro.sitio/demo/x.webp", "javascript:alert(1)", "/demo/Foto.webp"]) expect(demoMedia(bad), String(bad)).toBeNull();
+  });
+
+  it("el gancho lo ve cualquiera; la pieza de pago no sale del servidor para quien no está suscrito", async () => {
+    const nyx = PERSONAS.find((p) => p.alias === "nyx.sirena")!;
+    const hook = uid(2100 + nyx.n * 2);
+    const paid = uid(2101 + nyx.n * 2);
+    // Adrián está suscrito a Nyx; Mateo no.
+    const forSubscriber = await getPostsByAuthor({ id: adrian, role: "member" }, uid(nyx.n));
+    const forOther = await getPostsByAuthor({ id: uid(52), role: "member" }, uid(nyx.n));
+    expect(forSubscriber.find((x) => x.id === hook)).toMatchObject({ unlocked: true, mediaUrl: "/demo/nyx-diosa.webp", visibility: "public" });
+    expect(forSubscriber.find((x) => x.id === paid)).toMatchObject({ unlocked: true, mediaUrl: "/demo/nyx-reservado.webp", caption: nyx.paid });
+    expect(forOther.find((x) => x.id === hook)).toMatchObject({ unlocked: true, mediaUrl: "/demo/nyx-diosa.webp" });
+    expect(forOther.find((x) => x.id === paid)).toMatchObject({ unlocked: false, mediaUrl: null, caption: "", mediaSeed: "locked" });
+  });
+
+  it("la pantalla dice que la imagen está creada con IA", () => {
+    const card = readFileSync(new URL("../src/components/social/post-card.tsx", import.meta.url), "utf8");
+    expect(card).toMatch(/Imagen creada con IA/);
   });
 });
 

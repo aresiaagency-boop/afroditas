@@ -232,6 +232,16 @@ export async function seedSimulation(db: Db): Promise<void> {
     );
   }
 
+  // Las imágenes de ejemplo de cada Amante, creadas con IA: el gancho, público, y la pieza de pago, solo para suscriptores.
+  for (const [k, persona] of PERSONAS.entries()) {
+    await ins(`INSERT INTO posts (id, author_id, kind, caption, visibility, media_seed, media_url, created_at) VALUES ($1,$2,'photo',$3,'public',$4,$5,$6)`, [
+      uid(2100 + persona.n * 2), uid(persona.n), persona.hook, `demo-${persona.slug}-diosa`, `/demo/${persona.slug}-diosa.webp`, ago(0.4 + k * 0.7),
+    ]);
+    await ins(`INSERT INTO posts (id, author_id, kind, caption, visibility, media_seed, media_url, created_at) VALUES ($1,$2,'photo',$3,'subscribers',$4,$5,$6)`, [
+      uid(2101 + persona.n * 2), uid(persona.n), persona.paid, `demo-${persona.slug}-reservado`, `/demo/${persona.slug}-reservado.webp`, ago(0.2 + k * 0.7),
+    ]);
+  }
+
   // Grafo social y actividad.
   for (const m of MEMBERS) {
     for (const [i, p] of PROS.entries()) {

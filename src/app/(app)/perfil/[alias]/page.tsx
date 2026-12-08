@@ -333,11 +333,16 @@ export default async function ProfilePage({ params }: { params: Promise<{ alias:
               <ul className="mt-5 grid grid-cols-3 gap-2 sm:gap-3">
                 {posts.map((p) => (
                   <li key={p.id} className="relative aspect-[4/5] overflow-hidden rounded-2xl ring-1 ring-white/15">
-                    <JewelArt
-                      seed={p.mediaSeed}
-                      className={`h-full w-full ${p.unlocked ? "" : "scale-110 blur-xl saturate-50"}`}
-                      label={p.unlocked ? p.caption.slice(0, 80) || "Publicación" : "Publicación restringida"}
-                    />
+                    {p.mediaUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- imagen de ejemplo servida desde /demo
+                      <img src={p.mediaUrl} alt={p.caption.slice(0, 80) || "Publicación"} width={1080} height={1350} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                    ) : (
+                      <JewelArt
+                        seed={p.mediaSeed}
+                        className={`h-full w-full ${p.unlocked ? "" : "scale-110 blur-xl saturate-50"}`}
+                        label={p.unlocked ? p.caption.slice(0, 80) || "Publicación" : "Publicación restringida"}
+                      />
+                    )}
                     {!p.unlocked && (
                       <span className="absolute inset-0 grid place-items-center bg-[#100710]/40" data-overlay>
                         {/* Candado arriba y rótulo debajo: en una miniatura de 76 px un chip en línea no cabe. */}

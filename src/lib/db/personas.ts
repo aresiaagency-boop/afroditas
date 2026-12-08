@@ -25,6 +25,13 @@ export type Persona = {
   /** Lo que publica, con su voz. */
   posts: readonly string[];
   /**
+   * Sus dos imágenes de ejemplo, creadas con IA (`public/demo/<slug>-diosa.webp` y `<slug>-reservado.webp`):
+   * el gancho, público y gratis, y la pieza de pago, solo para quien se suscribe. Ninguna es explícita.
+   */
+  slug: string;
+  hook: string;
+  paid: string;
+  /**
    * Las Redside que ha elegido. `"seed"`: las que ya trae la demostración (Valeria e Isis, de las que dependen otras
    * pantallas). `null`: todavía no ha cruzado la puerta de El Portal Rojo.
    */
@@ -56,6 +63,9 @@ export const PERSONAS: readonly Persona[] = [
       "Domingo de bata, tostadas y periódico en papel. Las reinas también descansan.",
       "Hay quien pide permiso con la mirada. Me encanta concederlo despacio.",
     ],
+    slug: "valeria",
+    hook: "Hoy he sido Afrodita en su terraza, con el mar de fondo. La noche de esa misma sesión la guardo para quien se suscribe.",
+    paid: "La señora de la casa recibe de noche. La sesión completa a la luz de las velas, solo para suscriptores.",
     redside: "seed",
     portal: "Lo tiene todo hecho: sus Redside elegidas, el convenio firmado, piezas en La Bóveda Roja, planes publicados y una comisión cobrada por recomendar El Portal Rojo a Leo. Es el ejemplo de adónde se llega.",
     convention: true,
@@ -78,6 +88,9 @@ export const PERSONAS: readonly Persona[] = [
       "Ritual Hathor: baño, masaje y espejo. Sin teléfono.",
       "Lunes de agenda cerrada. Hoy las manos descansan.",
     ],
+    slug: "isis",
+    hook: "Hathor por una tarde: lino blanco, oro y aceite templado. El ritual entero lo enseño a quien se suscribe.",
+    paid: "El baño de la diosa, paso a paso. Vapor, loto y aceite: solo para suscriptores.",
     redside: "seed",
     portal: "Está a un paso del final: convenio firmado, una pieza en La Bóveda Roja, dos planes y un acuerdo con Adrián que ella ya ha firmado. Le falta recomendar El Portal Rojo a alguien.",
     convention: true,
@@ -100,6 +113,9 @@ export const PERSONAS: readonly Persona[] = [
       "No contesto mensajes de una sola palabra. Tampoco los escribo.",
       "Una terraza, un vermut y nadie esperándome. Eso también es lujo.",
     ],
+    slug: "lucrezia",
+    hook: "Venus en su villa. Me costó elegir el rojo. Lo que pasó al caer el sol, para suscriptores.",
+    paid: "Atardecer en el estanque, satén dorado y ninguna prisa. Serie completa, solo para suscriptores.",
     redside: ["adoracion", "reina-sentada", "banquete-sobre-la-piel", "secreto-de-candaules", "jardines-colgantes", "desnudo-ante-la-reina"],
     portal: "Ha elegido seis Redside y ha firmado el convenio, pero aún no ha grabado. Su siguiente paso es la primera pieza, y lo dice ella: «o es perfecta o no es».",
     convention: true,
@@ -122,6 +138,9 @@ export const PERSONAS: readonly Persona[] = [
       "Las cuerdas se cuidan como los instrumentos: aceite, sombra y paciencia.",
       "Obedecer es un arte. Mandar bien, también.",
     ],
+    slug: "ishtar",
+    hook: "Ishtar ante su puerta. Se abre el telón. El segundo acto, con cuerdas rojas, solo para quien se suscribe.",
+    paid: "Segundo acto: el trono y las cuerdas. Dirijo yo. Serie completa, solo para suscriptores.",
     redside: [
       "cuerdas-del-zigurat", "sado-a-medida", "codigo-de-la-reina", "leon-de-ishtar", "azotes-lupercalia", "un-dia-a-sus-ordenes", "reina-sentada",
       "desnudo-ante-la-reina", "adoracion", "a-sus-pies", "cera-tibia", "atado-al-mastil", "vestido-de-onfale", "juguetes-de-bronce",
@@ -153,6 +172,9 @@ export const PERSONAS: readonly Persona[] = [
       "Me han dicho que bailo con los ojos. No sé qué significa, pero me lo quedo.",
       "Noche de azotea y guitarra. Faltabas tú.",
     ],
+    slug: "dita",
+    hook: "Primero bailamos: Afrodita en chanclas de oro por el patio del templo. La versión de noche es para suscriptores.",
+    paid: "Vestido rojo, pies descalzos y farolillos. El baile entero, solo para suscriptores.",
     redside: ["adoracion", "banquete-sobre-la-piel", "miel-hasta-el-final", "jardines-colgantes"],
     portal: "Acaba de cruzar la puerta y ha elegido cuatro Redside. Le faltan dos para completar el paso y, después, decidir si firma el convenio.",
     convention: false,
@@ -175,6 +197,9 @@ export const PERSONAS: readonly Persona[] = [
       "Todo tiene su temperatura: el chocolate, el aceite y las manos.",
       "La casa está terminando de revisar mis papeles para la insignia. Paciencia, que también es un sabor.",
     ],
+    slug: "cleo",
+    hook: "Mi primera sesión: sacerdotisa de la miel. Poco a poco. Lo que no enseño aquí, para suscriptores.",
+    paid: "La bata de seda y el cuenco de miel. Despacio. Solo para suscriptores.",
     redside: null,
     portal: "No ha cruzado la puerta: quiere entrar a dúo con su compañera, que aún se lo piensa. Su camino le enseña qué ganaría dentro, sin empujarla.",
     convention: false,
@@ -197,6 +222,9 @@ export const PERSONAS: readonly Persona[] = [
       "Detrás de cámaras: un trípode, un temporizador y mucha paciencia.",
       "He revelado en blanco y negro. Hay cosas que el color estropea.",
     ],
+    slug: "nyx",
+    hook: "Una sola luz y un espejo de bronce. Diosa de la noche, autorretrato. La serie completa, para suscriptores.",
+    paid: "Detrás del espejo: trípode, temporizador y satén negro. Serie de doce, solo para suscriptores.",
     redside: ["sala-de-espejos", "desnudo-ante-la-reina", "vibracion-de-cleopatra", "papiro-prohibido", "secreto-de-candaules", "olisbos", "culto-a-la-calipigia", "hielo-y-fuego"],
     portal: "Vive de su imagen y El Portal Rojo le da control sobre ella: ocho Redside, convenio firmado, dos piezas en La Bóveda Roja y dos planes. Le falta recomendar El Portal Rojo.",
     convention: true,
@@ -225,6 +253,9 @@ export const PERSONAS: readonly Persona[] = [
       "Se viaja mejor con quien sabe callar en los miradores.",
       "Maleta pequeña, mapa de papel y billete de ida. La vuelta ya se verá.",
     ],
+    slug: "rosa",
+    hook: "Los jardines colgantes existen, y yo he leído en ellos. Lo que leí de noche lo cuento a quien se suscribe.",
+    paid: "Lectura a la luz de un farol, en la terraza. La serie nocturna, solo para suscriptores.",
     redside: null,
     portal: "Aún no ha cruzado la puerta. Lo está leyendo todo antes de decidir. Es el ejemplo de la Amante a la que el camino le enseña qué gana si entra, sin empujarla.",
     convention: false,

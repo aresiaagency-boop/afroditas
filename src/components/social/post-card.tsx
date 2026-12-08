@@ -94,11 +94,21 @@ export function PostCard({ post, now }: { post: FeedPost; now: number }) {
       </header>
 
       <div className="relative">
-        <JewelArt
-          seed={post.mediaSeed}
-          className={`aspect-[4/5] w-full ${post.unlocked ? "" : "scale-110 blur-2xl saturate-50"}`}
-          label={post.unlocked ? `Imagen de la publicación de ${post.author.displayName}` : undefined}
-        />
+        {post.mediaUrl ? (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element -- imagen de ejemplo servida desde /demo, ya en su tamaño */}
+            <img src={post.mediaUrl} alt={`Imagen de la publicación de ${post.author.displayName}`} width={1080} height={1350} loading="lazy" decoding="async" className="aspect-[4/5] w-full object-cover" data-post-media />
+            <span className="ld-chip absolute bottom-3 left-3" data-overlay data-ai-label>
+              Imagen creada con IA
+            </span>
+          </>
+        ) : (
+          <JewelArt
+            seed={post.mediaSeed}
+            className={`aspect-[4/5] w-full ${post.unlocked ? "" : "scale-110 blur-2xl saturate-50"}`}
+            label={post.unlocked ? `Imagen de la publicación de ${post.author.displayName}` : undefined}
+          />
+        )}
         {post.unlocked && post.kind === "reel" && (
           <span className="ld-chip absolute left-3 top-3" data-overlay>
             <Play className="h-3.5 w-3.5" aria-hidden="true" /> Vídeo
