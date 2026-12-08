@@ -6,6 +6,7 @@ import { useEffect, useRef } from "react";
 
 const TABS = [
   ["/studio", "Panel de control de Diosas"],
+  ["/studio/perfil", "Tu perfil"],
   ["/studio/agentes", "Agentes de IA"],
   ["/studio/contenido", "Contenido"],
   ["/studio/reservado", "Reservado"],

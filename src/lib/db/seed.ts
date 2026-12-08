@@ -9,6 +9,7 @@ import { SETTLEMENT_HOLD_DAYS, settlementProof, settlementSeal, splitOrder } fro
 import { AFFILIATION_VERSION, affiliationHash, madridLocalToIso, madridToday } from "../temples/network.ts";
 import { HOUSE_TERMS_VERSION, houseTermsHash } from "../temples/house.ts";
 import { DEMO_LOGO_PNG_B64 } from "./demo-logo.ts";
+import { PERSONAS } from "./personas.ts";
 import { acceptanceSeal, acceptanceSignature, buildContract, buildMandate, CONTRACT_VERSION, documentHash, mandateReference } from "../billing/contract.ts";
 import { DEMO_ISSUER } from "../billing/demo-issuer.ts";
 import { invoiceCode, invoiceHash, invoiceTotals, type InvoiceLine } from "../billing/invoice.ts";
@@ -86,6 +87,7 @@ export const DEMO_COMMISSIONS = {
   openReferral: uid(7201), // Valeria recomienda Macho Alfa a Bruno: sin responder
   convertedReferral: uid(7202), // Valeria recomendó El Portal Rojo a Leo: convertida
   payable: uid(7301), // la comisión de esa conversión, ya pagable
+  ishtarPortal: uid(7203), // Ishtar recomienda El Portal Rojo a Darío: sin responder
 } as const;
 
 /** Identificadores fijos de la demostración de Templos. Los nombres, zonas y códigos son inventados. */
@@ -176,10 +178,12 @@ export async function seedSimulation(db: Db): Promise<void> {
       `INSERT INTO users (id, email, role, adult_declared_at, age_verified_at) VALUES ($1, $2, 'professional', now(), now())`,
       [id, `${p.alias}@demo.invalid`],
     );
+    // Cada Amante de ejemplo tiene su personaje: su frase, su presentación y su historia (`personas.ts`).
+    const persona = PERSONAS.find((x) => x.n === p.n);
     await ins(
-      `INSERT INTO profiles (user_id, alias, display_name, bio, city, universe, tags, languages, verified, available_now)
-       VALUES ($1,$2,$3,$4,$5,$6,$7::text[],$8::text[],$9,$10)`,
-      [id, p.alias, p.name, p.bio, p.city, p.universe, `{${p.tags.join(",")}}`, `{${p.langs.join(",")}}`, i !== 5, p.now],
+      `INSERT INTO profiles (user_id, alias, display_name, bio, city, universe, tags, languages, verified, available_now, motto, story)
+       VALUES ($1,$2,$3,$4,$5,$6,$7::text[],$8::text[],$9,$10,$11,$12)`,
+      [id, p.alias, p.name, persona?.bio ?? p.bio, p.city, p.universe, `{${p.tags.join(",")}}`, `{${p.langs.join(",")}}`, i !== 5, p.now, persona?.motto ?? "", persona?.story ?? ""],
     );
     const set = SERVICE_SETS[i % SERVICE_SETS.length] ?? [];
     for (const [pos, s] of set.entries()) {
@@ -202,6 +206,11 @@ export async function seedSimulation(db: Db): Promise<void> {
     await ins(`INSERT INTO profiles (user_id, alias, display_name, is_private) VALUES ($1,$2,$3,true)`, [id, m.alias, m.name]);
   }
 
+  // Lo que publica cada una, con su voz: la publicación número `k` de la Amante `n`.
+  const voiceOf = (n: number, k: number): string | undefined => {
+    const posts = PERSONAS.find((x) => x.n === n)?.posts;
+    return posts?.length ? posts[k % posts.length] : undefined;
+  };
   // Publicaciones: fotos y reels repartidos en las últimas 72 h, más historias de 24 h.
   let postN = 0;
   for (let i = 0; i < 36; i++) {
@@ -211,7 +220,7 @@ export async function seedSimulation(db: Db): Promise<void> {
     postN++;
     await ins(
       `INSERT INTO posts (id, author_id, kind, caption, visibility, media_seed, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7)`,
-      [uid(2000 + postN), uid(p.n), kind, CAPTIONS[i % CAPTIONS.length], visibility, `post-${p.alias}-${i}`, ago(1.5 + i * 2.1)],
+      [uid(2000 + postN), uid(p.n), kind, voiceOf(p.n, Math.floor(i / PROS.length)) ?? CAPTIONS[i % CAPTIONS.length], visibility, `post-${p.alias}-${i}`, ago(1.5 + i * 2.1)],
     );
   }
   for (const [i, p] of PROS.entries()) {
@@ -419,6 +428,8 @@ export async function seedSimulation(db: Db): Promise<void> {
   await redoor(DEMO.pro, ["azotes-lupercalia", "amo-por-una-noche", "a-sus-pies", "sala-de-espejos", "desnudo-ante-la-reina", "reina-sentada", "adoracion", "un-dia-a-sus-ordenes", "atado-al-mastil"]);
   await redoor(uid(11), ["a-sus-pies", "banquete-sobre-la-piel", "hielo-y-fuego", "miel-hasta-el-final", "crecida-del-nilo", "adoracion", "jardines-colgantes", "papiro-prohibido"]);
   // Leo propone a Valeria: espera su respuesta.
+  // Las demás Amantes, cada una en su punto del camino: las que han cruzado la puerta y lo que han elegido.
+  for (const persona of PERSONAS) if (Array.isArray(persona.redside)) await redoor(uid(persona.n), [...persona.redside]);
   await ins(`INSERT INTO redoor_proposals (id, member_id, pro_id, idea, intensity, practice_ids, created_at) VALUES ($1,$2,$3,$4,3,$5,$6)`, [
     DEMO_REDOOR.pendingProposal, uid(51), DEMO.pro, "Una tarde con papeles claros: tú mandas y yo aprendo. Empezaría por el espejo.", ["amo-por-una-noche", "sala-de-espejos", "desnudo-ante-la-reina"], ago(6),
   ]);
@@ -653,6 +664,12 @@ export async function seedSimulation(db: Db): Promise<void> {
     await piece(DEMO_PALACE.valeriaSolo, DEMO.pro, "La señora de la casa", "La señora de la casa en Saturnales", "amo-por-una-noche", 94, 24 * 6);
     await piece(DEMO_PALACE.valeriaClosed, DEMO.pro, "Ensayo ante el espejo", "La dueña de la galería", "sala-de-espejos", 131, 24 * 2);
     await piece(DEMO_PALACE.isisSolo, uid(11), "Hielo y fuego, primera toma", "La maga del templo", "hielo-y-fuego", 78, 24 * 4);
+    // Los convenios y las piezas de las demás, según su personaje. Valeria e Isis ya tienen los suyos arriba.
+    for (const persona of PERSONAS) {
+      if (persona.redside === "seed") continue;
+      if (persona.convention) await convention(uid(7430 + persona.n), uid(persona.n), persona.alias, 24 * (4 + persona.n));
+      for (const [k, x] of persona.pieces.entries()) await piece(uid(7450 + persona.n * 2 + k), uid(persona.n), x.title, x.persona, x.practiceId, x.seconds, 24 * (2 + k * 3));
+    }
     await ins(`INSERT INTO red_media_grants (media_id, viewer_id, expires_at, created_at) VALUES ($1,$2,$3,$4)`, [DEMO_PALACE.valeriaSolo, uid(51), ahead(24 * 5), ago(24 * 2)]);
     await ins(`INSERT INTO red_media_grants (media_id, viewer_id, expires_at, created_at) VALUES ($1,$2,$3,$4)`, [DEMO_PALACE.isisSolo, DEMO.member, ahead(24 * 6), ago(20)]);
     await ins(`INSERT INTO red_camera_permits (id, member_id, pro_id, hours, created_at, member_consent_at) VALUES ($1,$2,$3,6,$4,$4)`, [DEMO_PALACE.leoPermit, uid(51), DEMO.pro, ago(3)]);
@@ -665,6 +682,9 @@ export async function seedSimulation(db: Db): Promise<void> {
   await offer(DEMO_FINANCE.valeriaPieza, DEMO.pro, "pieza-a-medida", "Pieza con tu nombre", "Un personaje, un guion corto y tu nombre dicho por mí.", 18000, "paused");
   await offer(DEMO_FINANCE.isisAudio, uid(11), "audio-al-oido", "Susurro de mirra", "Cinco minutos de voz, despacio, solo para ti.", 4500);
   await offer(DEMO_FINANCE.isisGuion, uid(11), "guion-de-fantasia", "Tu ritual, escrito", "Un guion de juego a tu medida, paso a paso.", 9000);
+
+  // Los planes de las demás Amantes, con su voz. Solo contenido y servicios a distancia.
+  for (const persona of PERSONAS) for (const [k, x] of persona.plans.entries()) await offer(uid(7530 + persona.n * 2 + k), uid(persona.n), x.kind, x.title, x.description, x.priceCents);
 
   type DemoOrder = { id: string; planId: string | null; proId: string; memberId: string; kind: string; title: string; note: string; baseCents: number; status: string; requestedH: number; acceptedH?: number; paidH?: number; deliveredH?: number; confirmedH?: number };
   const order = async (o: DemoOrder) => {
@@ -710,6 +730,9 @@ export async function seedSimulation(db: Db): Promise<void> {
   await expense("Conjunto de encaje negro", "vestuario", 6500, 1);
   await expense("Cuota Diosa Gestión", "plataforma", 19000, 0);
   await ins(`INSERT INTO finance_goals (pro_id, monthly_goal_cents) VALUES ($1, 150000)`, [DEMO.pro]);
+
+  // Ishtar ha recomendado El Portal Rojo a Darío, con quien tiene match. Él aún no ha contestado.
+  await ins(`INSERT INTO referrals (id, pro_id, member_id, plan, status, created_at, expires_at) VALUES ($1,$2,$3,'portal-rojo','proposed',$4,$5)`, [DEMO_COMMISSIONS.ishtarPortal, uid(13), uid(57), ago(30), ahead(24 * 29)]);
 
   /* ── Facturación y cobros: datos fiscales, contrato y orden de Leo, dos facturas emitidas, un borrador y cobros abiertos ── */
   const leo = { alias: "leo.park", name: "Leo Ejemplo Demostración", taxId: "00000000T", address: "Calle Inventada 7, 2º", postalCode: "00000", city: "Ciudad de Ejemplo", country: "ES" };

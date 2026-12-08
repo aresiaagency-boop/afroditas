@@ -1060,6 +1060,59 @@ for (const role of ["member", "admin", "professional"]) {
   await ctx.close();
 }
 
+// ── Tu perfil y tu camino en El Portal Rojo: cada Amante con su voz y su siguiente paso ──
+{
+  const fold = async (page, title) => {
+    const f = page.locator("details.ld-fold", { has: page.locator("summary", { hasText: title }) }).first();
+    if (!(await f.evaluate((el) => el.open))) await f.locator("summary").first().click();
+    return f;
+  };
+  {
+    const { ctx, page } = await session("professional");
+    await page.goto(`${BASE}/studio`);
+    const home = page.locator("[data-portal-path]").first();
+    await home.waitFor({ state: "attached" });
+    check("el Panel enseña a la Amante su camino en El Portal Rojo, con su nivel", (await home.getAttribute("data-portal-path")) === "diosa" && (await home.getAttribute("data-path-done")) === "8");
+    await page.goto(`${BASE}/studio/perfil`);
+    await page.locator("[data-studio-profile]").waitFor();
+    const path = await fold(page, "Tu camino en");
+    check("ve los ocho pasos, lo que gana con cada uno y que no cuenta encuentros", (await path.locator("[data-path-step]").count()) === 8 && /149 €/.test(await path.innerText()) && /80 %/.test(await path.innerText()) && /no premia encuentros/.test(await path.innerText()));
+    const form = page.locator("form", { has: page.getByLabel("Tu frase") });
+    const motto = `Sin prisa y con memoria ${RUN}`;
+    await form.getByLabel("Tu frase").fill(motto);
+    const story = await form.getByLabel("Tu historia").inputValue();
+    await form.getByLabel("Tu historia").fill(`${story}\n\nMe gustan las menores de edad.`);
+    await form.getByRole("button", { name: "Guardar mi perfil" }).click();
+    await form.getByRole("alert").waitFor();
+    check("el filtro de la casa no deja guardar una historia que nombra a menores, y lo escrito no se pierde", (await form.getByLabel("Tu frase").inputValue()) === motto);
+    await form.getByLabel("Tu historia").fill(story);
+    await form.getByRole("button", { name: "Guardar mi perfil" }).click();
+    await page.getByText("Perfil guardado").waitFor();
+    await page.goto(`${BASE}/perfil/valeria.noir`);
+    check("la Amante escribe su propio perfil y su frase sale bajo su nombre", ((await page.locator("[data-profile-motto]").textContent()) ?? "").includes(motto));
+    await ctx.request.post(`${BASE}/api/auth/portal`, { headers: { origin: BASE } });
+    await page.goto(`${BASE}/portal-rojo`);
+    const inside = page.locator("[data-portal-path]");
+    await inside.waitFor({ state: "attached" });
+    check("dentro del palacio ve su camino", (await inside.locator("[data-path-step]").count()) === 8 && ((await inside.locator("[data-path-level]").textContent()) ?? "").includes("Diosa del Portal"));
+    await ctx.close();
+  }
+  {
+    const { ctx, page } = await session("member");
+    await page.goto(`${BASE}/perfil/ishtar.rouge`);
+    check("quien visita a una Amante lee su frase y su historia", ((await page.locator("[data-profile-motto]").textContent()) ?? "").includes("Primero se firma") && ((await page.locator("[data-profile-story]").textContent()) ?? "").includes("vengo del teatro"));
+    check("el camino de ella no se enseña a nadie más", (await page.locator("[data-portal-path]").count()) === 0);
+    await page.goto(`${BASE}/studio/perfil`);
+    await page.waitForURL((u) => !u.pathname.startsWith("/studio"), { timeout: 10000 }).catch(() => {});
+    check("un Amado no entra a editar el perfil de nadie", !page.url().includes("/studio/perfil"), page.url());
+    await ctx.request.post(`${BASE}/api/auth/portal`, { headers: { origin: BASE } });
+    await page.goto(`${BASE}/portal-rojo`);
+    await page.locator("[data-sala]").first().waitFor();
+    check("al Amado no se le enseña ningún camino dentro del palacio", (await page.locator("[data-portal-path]").count()) === 0);
+    await ctx.close();
+  }
+}
+
 // ── Administración ───────────────────────────────────────────
 {
   const { ctx, page } = await session("admin");

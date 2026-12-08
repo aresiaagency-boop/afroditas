@@ -17,7 +17,10 @@ import { Excluded } from "@/components/redoor/excluded";
 import { IntensityMeter } from "@/components/redoor/meter";
 import { DecideForm, EnterRedoorForm, ExitRedoorButton, ProposeForm, WithdrawButton } from "@/components/redoor/redoor-forms";
 import { RedsidePicker } from "@/components/redoor/redside-picker";
+import { PortalPathView } from "@/components/portal/portal-path";
 import { requirePalace } from "@/lib/auth/portal-pass";
+import { portalPathFacts } from "@/lib/repos/profile";
+import { portalPath } from "@/lib/redside/path";
 import { UNIVERSE_META, UNIVERSE_ORDER } from "@/lib/experiences/catalog";
 import { getRedside, REDSIDE } from "@/lib/redside/catalog";
 import { FILMING_GUIDE, NO_PRICE_NOTE, palaceGuide, PIECE_GUIDE, SALA_HINT, SALA_NAME, STORAGE_NOTE, WELCOME, type Sala } from "@/lib/redside/palace";
@@ -110,6 +113,8 @@ export default async function PalacePage({ searchParams }: { searchParams: Promi
   const liveOwn = ownMedia.filter((m) => m.status === "active");
   const first = visible[0];
 
+  // El camino de la Amante dentro del palacio: solo para ella.
+  const path = isAmante ? portalPath(await portalPathFacts(viewer.id)) : null;
   const guide = palaceGuide({
     role,
     name: viewer.displayName,
@@ -166,6 +171,14 @@ export default async function PalacePage({ searchParams }: { searchParams: Promi
         <div className="mt-6">
           <Chamberlain guide={guide} />
         </div>
+
+        {path && (
+          <div className="mt-6">
+            <Fold tone="ferrari" title={<span className={shineClass("diamante")}>Tu camino en el palacio</span>} hint={path.next ? `${path.level.name} · siguiente: ${path.next.title}` : `${path.level.name} · lo tienes todo en marcha`} value={`${path.done} de ${path.total}`}>
+              <PortalPathView path={path} />
+            </Fold>
+          </div>
+        )}
 
         <p className="pal-rule mt-8" aria-hidden="true">
           <span />

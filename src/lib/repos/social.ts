@@ -154,8 +154,8 @@ export async function searchProfessionals(viewerId: string, opts: { q?: string; 
 }
 
 export async function getProfileByAlias(alias: string, viewerId: string) {
-  const row = await q1<ProfileRow & { role: string; is_private: boolean; followers: number; following: number; posts: number; is_following: boolean; is_subscribed: boolean; blocked: boolean }>(
-    `SELECT ${PROFILE_SELECT}, u.role, pr.is_private,
+  const row = await q1<ProfileRow & { role: string; is_private: boolean; motto: string; story: string; followers: number; following: number; posts: number; is_following: boolean; is_subscribed: boolean; blocked: boolean }>(
+    `SELECT ${PROFILE_SELECT}, u.role, pr.is_private, pr.motto, pr.story,
             (SELECT count(*)::int FROM follows f WHERE f.followee_id = pr.user_id) AS followers,
             (SELECT count(*)::int FROM follows f WHERE f.follower_id = pr.user_id) AS following,
             (SELECT count(*)::int FROM posts p WHERE p.author_id = pr.user_id AND p.status = 'published' AND p.kind <> 'story') AS posts,
@@ -171,6 +171,8 @@ export async function getProfileByAlias(alias: string, viewerId: string) {
     ...toProfile(row),
     role: row.role,
     isPrivate: row.is_private,
+    motto: row.motto,
+    story: row.story,
     followers: row.followers,
     following: row.following,
     posts: row.posts,

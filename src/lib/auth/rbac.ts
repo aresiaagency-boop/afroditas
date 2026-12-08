@@ -13,6 +13,8 @@ export const PERMISSIONS = {
   "message.send": ["member", "professional", "admin"],
   "contact.request": ["member"],
   "studio.view": ["professional"],
+  // Su presentación, su frase y su historia: solo la dueña de la cuenta.
+  "profile.edit": ["professional"],
   "agenda.manage": ["professional"],
   "agent.run": ["professional"],
   "media.generate": ["professional"],

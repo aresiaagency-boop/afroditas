@@ -112,7 +112,12 @@ export default async function ProfilePage({ params }: { params: Promise<{ alias:
               <span key={t} className="ld-chip" data-tone="ok">{t}</span>
             ))}
           </div>
-          {profile.bio && <p className="mt-4 max-w-2xl text-lg">{profile.bio}</p>}
+          {profile.motto && (
+            <p className="display-italic mt-4 max-w-2xl text-2xl leading-snug" data-profile-motto>
+              «{profile.motto}»
+            </p>
+          )}
+          {profile.bio && <p className="mt-3 max-w-2xl text-lg">{profile.bio}</p>}
           {!isSelf && (
             <div className="ld-actions mt-6">
               {amadoLooking && (
@@ -266,6 +271,23 @@ export default async function ProfilePage({ params }: { params: Promise<{ alias:
                     </DiamondCard>
                   ))}
                 </ul>
+              </Fold>
+            )}
+
+            {isPro && !hidden && profile.story && (
+              <Fold tone="pink" title="Su historia" hint={`Contada por ${profile.displayName}`}>
+                <div className="grid max-w-[66ch] gap-3 text-[var(--ink-soft)]" data-profile-story>
+                  {profile.story.split(/\n{2,}/).map((para) => (
+                    <p key={para.slice(0, 40)}>{para}</p>
+                  ))}
+                </div>
+                {isSelf && (
+                  <p className="mt-4">
+                    <Link href="/studio/perfil" className="ld-btn" data-size="sm">
+                      Editar mi perfil
+                    </Link>
+                  </p>
+                )}
               </Fold>
             )}
 

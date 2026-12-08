@@ -22,7 +22,7 @@ const leo = uid(51); // Amado con El Portal Rojo, match con Valeria
 const mateo = uid(52); // Amado con Oro: sin El Portal Rojo
 const valeria = DEMO.pro;
 const isis = uid(11);
-const ishtar = uid(13); // Amante sin convenio
+const dita = uid(14); // Amante que ha cruzado la puerta y aún no ha firmado el convenio
 const MONEY = /€|\beuros?\b|\bprecio de\b|\btarifa de\b|\bcuesta \d/i;
 const take = { title: "Toma de prueba", persona: "La reina", practiceId: "reina-sentada", durationS: 42, bytes: 1_200_000, mime: "video/webm", sha256: "a".repeat(64) };
 
@@ -149,12 +149,12 @@ describe("El convenio de La Bóveda Roja", () => {
   it("solo firma una Amante dentro de El Portal Rojo; firmar dos veces no crea dos convenios", async () => {
     expect(await signConvention(adrian)).toBe(false);
     expect(await signConvention(DEMO.admin)).toBe(false);
-    await acceptRedoor(ishtar);
-    expect(await getConvention(ishtar)).toBeNull();
-    expect(await signConvention(ishtar)).toBe(true);
-    expect(await signConvention(ishtar)).toBe(true);
-    expect((await q(`SELECT 1 FROM red_conventions WHERE pro_id = $1::uuid`, [ishtar])).length).toBe(1);
-    expect((await getConvention(ishtar))!.check.intact).toBe(true);
+    await acceptRedoor(dita);
+    expect(await getConvention(dita)).toBeNull();
+    expect(await signConvention(dita)).toBe(true);
+    expect(await signConvention(dita)).toBe(true);
+    expect((await q(`SELECT 1 FROM red_conventions WHERE pro_id = $1::uuid`, [dita])).length).toBe(1);
+    expect((await getConvention(dita))!.check.intact).toBe(true);
   });
 });
 
@@ -214,7 +214,7 @@ describe("La cámara: él pide, ella concede", () => {
   it("a solas solo graba una Amante, y con su convenio firmado", async () => {
     expect(await saveRecording(adrian, { ...take, permitId: null })).toEqual({ ok: false, reason: "permit" });
     expect(await saveRecording(DEMO.admin, { ...take, permitId: null })).toEqual({ ok: false, reason: "permit" });
-    const noConvention = uid(12);
+    const noConvention = uid(17); // Rosa: ni ha cruzado la puerta ni ha firmado
     await acceptRedoor(noConvention);
     expect(await saveRecording(noConvention, { ...take, permitId: null })).toEqual({ ok: false, reason: "convention" });
     expect(await saveRecording(valeria, { ...take, permitId: null, title: "A solas" })).toMatchObject({ ok: true, proId: valeria, memberId: null });
