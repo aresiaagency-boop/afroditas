@@ -6,7 +6,7 @@ import { useActionState, useState, useTransition } from "react";
 import { addComment, reportTarget, toggleReaction, toggleSave, type ActionResult } from "@/app/actions";
 import { loadComments, type CommentView } from "@/app/social-actions";
 import { DiamondAvatar, GlassModal, JewelArt, LiquidDiamondButton, useNotify } from "@/components/diamond";
-import { timeAgo, type FeedPost } from "@/lib/types";
+import { RATING_LABEL, timeAgo, type FeedPost } from "@/lib/types";
 
 const VISIBILITY_LABEL = { public: null, followers: "Solo seguidores", subscribers: "Solo suscriptores" } as const;
 
@@ -71,6 +71,7 @@ export function PostCard({ post, now }: { post: FeedPost; now: number }) {
   };
 
   const badge = VISIBILITY_LABEL[post.visibility];
+  const collection = RATING_LABEL[post.rating];
 
   return (
     <article className="ld-card ld-glass ld-plasma overflow-hidden" data-quiet="true" aria-label={`Publicación de ${post.author.displayName}`}>
@@ -114,14 +115,20 @@ export function PostCard({ post, now }: { post: FeedPost; now: number }) {
             <Play className="h-3.5 w-3.5" aria-hidden="true" /> Vídeo
           </span>
         )}
-        {post.unlocked && badge && <span className="ld-chip absolute right-3 top-3" data-tone="ok" data-overlay>{badge}</span>}
+        {post.unlocked && (collection ?? badge) && (
+          <span className="ld-chip absolute right-3 top-3" data-tone="ok" data-overlay data-collection={post.rating}>
+            {collection ?? badge}
+          </span>
+        )}
         {!post.unlocked && (
           <div className="absolute inset-0 grid place-items-center bg-[#100710]/45 p-6 text-center" data-overlay>
             <div>
               <Lock className="mx-auto h-8 w-8" aria-hidden="true" />
-              <p className="display mt-3 text-2xl">{badge}</p>
+              <p className="display mt-3 text-2xl" data-collection={post.rating}>
+                {collection ?? badge}
+              </p>
               <p className="mx-auto mt-1 max-w-[16rem] text-sm text-[var(--ink-soft)]">
-                {post.visibility === "followers" ? "Sigue a esta cuenta para ver la publicación." : "Suscríbete a esta cuenta para ver la publicación."}
+                {post.visibility === "followers" ? "Sigue a esta cuenta para ver la publicación." : collection ? "Es de su colección de pago. Suscríbete a esta cuenta para verla." : "Suscríbete a esta cuenta para ver la publicación."}
               </p>
               <Link href={`/perfil/${post.author.alias}`} className="ld-btn ld-plasma mt-4" data-variant="primary" data-size="sm">
                 <span className="relative">Ver perfil</span>

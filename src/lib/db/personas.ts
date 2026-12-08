@@ -274,4 +274,25 @@ export const MEMBER_NOTES: ReadonlyArray<{ alias: string; name: string; about: s
   { alias: "nico.v", name: "Nico", about: "Estudiante de máster, 26 años. Sin paquete: ha pedido Oro y tiene la transferencia pendiente." },
   { alias: "bruno.s", name: "Bruno", about: "Abogado, 47 años. Ultra. Valeria le ha recomendado Macho Alfa y ha pedido su carta." },
   { alias: "dario.k", name: "Darío", about: "Diseñador, 33 años. Ultra. Match con Ishtar, que le ha recomendado El Portal Rojo." },
+  { alias: "ivan.g", name: "Iván", about: "Fotógrafo, 29 años. Sin paquete: es la cuenta de ejemplo del modo gratis. Ve la invitación a El Portal Rojo, la escalera de paquetes y la publicidad." },
+  { alias: "marcos.t", name: "Marcos", about: "Comercial, 36 años. Sin paquete. Ha marcado gastronomía, hoteles y perfumería como intereses de publicidad." },
+  { alias: "pablo.rv", name: "Pablo", about: "Ingeniero, 41 años. Sin paquete. Mira perfiles y aún no ha encendido ninguna llama." },
+  { alias: "alex.dm", name: "Álex", about: "Cocinero, 33 años. Sin paquete. Sigue a varias Amantes por su contenido abierto." },
+  { alias: "jorge.l", name: "Jorge", about: "Profesor, 45 años. Sin paquete. Solo ha marcado gastronomía como interés de publicidad." },
+  { alias: "raul.b", name: "Raúl", about: "Piloto, 38 años. Sin paquete y sin intereses marcados: la publicidad le sale por turno." },
 ] as const;
+
+/**
+ * El pie de la pieza de ejemplo de la Colección Explícita de cada una (solo suscriptores).
+ * En la demostración esa pieza NO lleva imagen: el material explícito lo sube cada Amante, no se genera.
+ */
+export const EXPLICIT_CAPTIONS: Record<string, string> = {
+  valeria: "Colección Explícita. Sin seda y sin prisa: la sesión entera de anoche, de principio a fin. Solo para quien está dentro.",
+  isis: "Colección Explícita. El ritual completo, con el aceite y sin el velo. Aquí no corto nada.",
+  lucrezia: "Colección Explícita. Lo que en Venecia se hacía con la máscara puesta y nada más. La serie entera, sin recortes.",
+  ishtar: "Colección Explícita. Mando yo y se ve todo. La pieza larga, tal como la grabé.",
+  dita: "Colección Explícita. El número acaba donde el teatro baja el telón: aquí sigue. Completo.",
+  cleo: "Colección Explícita. Ámbar, piel y cámara fija. No hay plano que no enseñe.",
+  nyx: "Colección Explícita. De madrugada y sin sábanas: la serie más mía, entera.",
+  rosa: "Colección Explícita. La primera que grabo así, sin guardarme nada. Dime qué te parece.",
+};

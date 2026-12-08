@@ -89,7 +89,7 @@ export default async function DirectionPage() {
           </p>
         </Fold>
 
-        <Fold open tone="pink" title="Actividad por semana" hint={`Últimas ${WEEKS} semanas, la última en curso`} value={`${series[4]!.values.at(-1)} mensajes`}>
+        <Fold open tone="pink" title="Actividad por semana" hint={`Últimas ${WEEKS} semanas, la última en curso. A la derecha, mensajes de esta semana`} value={series[4]!.values.at(-1)}>
           <div className="grid gap-x-6 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
             {series.map((s) => (
               <WeekChart key={s.key} series={s} weeks={weeks} />

@@ -142,13 +142,18 @@ const postSchema = z.object({
   caption: z.string().trim().min(1, "Escribe un texto para la publicación.").max(1200),
   kind: z.enum(["photo", "reel", "story"]),
   visibility: z.enum(["public", "followers", "subscribers"]),
+  rating: z.enum(["abierto", "sexual", "explicito"]).default("abierto"),
 });
 
 export async function createPost(_prev: ActionResult | null, form: FormData): Promise<ActionResult> {
   const v = await guard("post.create", 10, 600);
   if ("error" in v) return { ok: false, error: v.error };
-  const parsed = postSchema.safeParse({ caption: form.get("caption"), kind: form.get("kind"), visibility: form.get("visibility") });
+  const parsed = postSchema.safeParse({ caption: form.get("caption"), kind: form.get("kind"), visibility: form.get("visibility"), rating: form.get("rating") ?? undefined });
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Revisa los campos." };
+  // Lo sexual y lo explícito no se publica en abierto: va a su colección, que solo ven sus suscriptores.
+  if (parsed.data.rating !== "abierto" && parsed.data.visibility !== "subscribers") {
+    return { ok: false, error: "Las colecciones Sexual y Explícita son solo para suscriptores. Cambia «Quién la ve» o deja la publicación en abierto." };
+  }
   const bad = safetyError(parsed.data.caption);
   if (bad) {
     await emitEvent("SECURITY_ALERT", v.id, { kind: "blocked_post" });
@@ -157,9 +162,9 @@ export async function createPost(_prev: ActionResult | null, form: FormData): Pr
   // Sin verificación de edad independiente, la publicación espera revisión humana.
   const status = v.ageVerified ? "published" : "pending_review";
   const row = await q1<{ id: string }>(
-    `INSERT INTO posts (author_id, kind, caption, visibility, media_seed, status, expires_at)
-     VALUES ($1::uuid, $2::text, $3, $4, $5, $6, CASE WHEN $2::text = 'story' THEN now() + interval '24 hours' END) RETURNING id`,
-    [v.id, parsed.data.kind, parsed.data.caption, parsed.data.visibility, `post-${v.alias}-${Date.now()}`, status],
+    `INSERT INTO posts (author_id, kind, caption, visibility, media_seed, status, rating, expires_at)
+     VALUES ($1::uuid, $2::text, $3, $4, $5, $6, $7, CASE WHEN $2::text = 'story' THEN now() + interval '24 hours' END) RETURNING id`,
+    [v.id, parsed.data.kind, parsed.data.caption, parsed.data.visibility, `post-${v.alias}-${Date.now()}`, status, parsed.data.rating],
   );
   await emitEvent(status === "published" ? "CONTENT_APPROVED" : "CONTENT_REVIEW_REQUIRED", v.id, { postId: row!.id });
   revalidatePath("/feed");

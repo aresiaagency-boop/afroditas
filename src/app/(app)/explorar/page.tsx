@@ -1,8 +1,10 @@
 import { BadgeCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AdCard } from "@/components/ads/ad-card";
 import { DiamondAvatar, JewelArt, LiquidSearch, ShineTitle } from "@/components/diamond";
 import { requireViewer } from "@/lib/auth/session";
+import { serveAd } from "@/lib/repos/ads";
 import { searchProfessionals } from "@/lib/repos/social";
 import { formatMoney } from "@/lib/types";
 
@@ -21,6 +23,8 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
   const universe = UNIVERSES.some(([k]) => k === sp.u) ? sp.u : undefined;
   const now = sp.ahora === "1";
   const results = await searchProfessionals(viewer.id, { q: sp.q, universe, availableNow: now });
+  // Solo en modo gratis: un anuncio bajo los resultados. `serveAd` devuelve `null` para cualquier otra cuenta.
+  const ad = await serveAd(viewer, "explorar");
 
   const build = (u: string | undefined, ahora: boolean) => {
     const p = new URLSearchParams();
@@ -99,6 +103,11 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
             </li>
           ))}
         </ul>
+      )}
+      {ad && (
+        <div className="mt-8 max-w-xl">
+          <AdCard ad={ad} />
+        </div>
       )}
     </div>
   );

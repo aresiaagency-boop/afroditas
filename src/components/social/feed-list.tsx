@@ -1,11 +1,14 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { Fragment, useState, useTransition, type ReactNode } from "react";
 import { LiquidDiamondButton } from "@/components/diamond";
 import type { FeedPage, FeedPost } from "@/lib/types";
 import { PostCard } from "./post-card";
 
-export function FeedList({ initial, now }: { initial: FeedPage; now: number }) {
+/** Algo que la página intercala entre publicaciones (la invitación de la casa, un anuncio): va detrás de la publicación número `after`. */
+export type FeedInsert = { key: string; after: number; node: ReactNode };
+
+export function FeedList({ initial, now, inserts = [] }: { initial: FeedPage; now: number; inserts?: FeedInsert[] }) {
   const [posts, setPosts] = useState<FeedPost[]>(initial.posts);
   const [cursor, setCursor] = useState(initial.nextCursor);
   const [error, setError] = useState<string | null>(null);
@@ -26,13 +29,27 @@ export function FeedList({ initial, now }: { initial: FeedPage; now: number }) {
     });
 
   if (posts.length === 0) {
-    return <p className="py-16 text-center text-[var(--ink-soft)]">Tu feed está vacío. Ve a Explorar y sigue a alguien para empezar.</p>;
+    return (
+      <div className="grid gap-6">
+        <p className="py-10 text-center text-[var(--ink-soft)]">Tu feed está vacío. Ve a Explorar y sigue a alguien para empezar.</p>
+        {inserts.map((x) => (
+          <Fragment key={x.key}>{x.node}</Fragment>
+        ))}
+      </div>
+    );
   }
 
   return (
     <div className="grid gap-6">
-      {posts.map((p) => (
-        <PostCard key={p.id} post={p} now={now} />
+      {posts.map((p, i) => (
+        <Fragment key={p.id}>
+          <PostCard post={p} now={now} />
+          {inserts
+            .filter((x) => Math.min(x.after, posts.length - 1) === i)
+            .map((x) => (
+              <Fragment key={x.key}>{x.node}</Fragment>
+            ))}
+        </Fragment>
       ))}
       {error && <p role="alert" className="text-center text-sm text-[#ff9ad1]">{error}</p>}
       {cursor ? (

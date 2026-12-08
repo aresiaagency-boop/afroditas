@@ -10,6 +10,8 @@ const TARGETS = {
   member: { id: DEMO.member, to: "/feed" },
   // Mateo, Amado con paquete Oro: para ver lo que ese paquete NO abre (la red de Templos, cerrada).
   "member-oro": { id: uid(52), to: "/feed" },
+  // Iván, Amado sin paquete: el modo gratis, con la invitación de la casa y la publicidad.
+  "member-free": { id: uid(58), to: "/feed" },
   // La cuenta de un club: lleva el Templo de Madrid.
   temple: { id: DEMO_HOUSE.owner, to: "/templo" },
 } as const;

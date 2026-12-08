@@ -327,6 +327,21 @@ export default async function ProfilePage({ params }: { params: Promise<{ alias:
             <ShineTitle as="h2" id="galeria-h" tone={tone} className="text-3xl">
               Galería
             </ShineTitle>
+            {posts.length > 0 && (
+              <p className="mt-3 flex flex-wrap gap-2" data-collections>
+                <span className="ld-chip" data-collection-count="abierto">
+                  Abierta · {posts.filter((p) => p.rating === "abierto").length}
+                </span>
+                {(["sexual", "explicito"] as const).map((r) => {
+                  const n = posts.filter((p) => p.rating === r).length;
+                  return n > 0 ? (
+                    <span key={r} className="ld-chip" data-tone="warn" data-collection-count={r}>
+                      {r === "sexual" ? "Sexual" : "Explícita"} · {n} · suscriptores
+                    </span>
+                  ) : null;
+                })}
+              </p>
+            )}
             {posts.length === 0 ? (
               <p className="py-10 text-center text-[var(--ink-soft)]">Aquí aparecen las fotos y publicaciones de este perfil. Todavía no hay ninguna.</p>
             ) : (
@@ -348,7 +363,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ alias:
                         {/* Candado arriba y rótulo debajo: en una miniatura de 76 px un chip en línea no cabe. */}
                         <span className="grid justify-items-center gap-1 text-[0.68rem] font-semibold sm:text-xs">
                           <Lock className="h-4 w-4" aria-hidden="true" />
-                          {p.visibility === "followers" ? "Seguidores" : "Suscriptores"}
+                          {p.rating === "explicito" ? "Explícita" : p.rating === "sexual" ? "Sexual" : p.visibility === "followers" ? "Seguidores" : "Suscriptores"}
                         </span>
                       </span>
                     )}

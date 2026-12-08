@@ -3,9 +3,12 @@ import Link from "next/link";
 import { logout } from "@/app/actions";
 import { DiamondAvatar, DiamondCard, Fold, ShineTitle, toneForRole } from "@/components/diamond";
 import { SecurityNotice } from "@/components/shell/security-notice";
+import { AdInterestsForm } from "@/components/ads/ad-forms";
 import { SettingsPanel } from "@/components/social/settings-panel";
 import { requireViewer } from "@/lib/auth/session";
+import { AD_CATEGORIES, DECLARABLE_IDS, MAX_INTERESTS } from "@/lib/ads/catalog";
 import { q1 } from "@/lib/db";
+import { getAdInterests, seesAds } from "@/lib/repos/ads";
 
 export const metadata: Metadata = { title: "Ajustes" };
 
@@ -15,6 +18,8 @@ export default async function SettingsPage() {
   const viewer = await requireViewer();
   const profile = await q1<{ is_private: boolean }>(`SELECT is_private FROM profiles WHERE user_id = $1::uuid`, [viewer.id]);
   const tone = toneForRole(viewer.role);
+  const isAmado = viewer.role === "member";
+  const [adInterests, withAds] = isAmado ? await Promise.all([getAdInterests(viewer.id), seesAds(viewer)]) : [[], false];
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -65,6 +70,33 @@ export default async function SettingsPage() {
               </Link>
             </p>
           </Fold>
+        )}
+        {isAmado && (
+          <div id="publicidad" className="scroll-mt-24">
+            <Fold tone="pink" title="Publicidad" hint={withAds ? "Qué te interesa, si quieres decirlo" : "Con tu paquete no ves ninguna"}>
+              <div className="grid max-w-[62ch] gap-3 text-[var(--ink-soft)]">
+                <p>
+                  {withAds
+                    ? "En modo gratis ves anuncios de marcas. Con cualquier paquete desaparecen."
+                    : "Tienes un paquete activo: no ves publicidad. Lo que marques aquí solo contaría si volvieras al modo gratis."}
+                </p>
+                <p>
+                  Si marcas algún interés, esos anuncios te salen primero. Si no marcas nada, salen por turno. Para la publicidad nunca se usan tus
+                  33 experiencias, tus llamas, tus mensajes ni a quién sigues, y ninguna empresa recibe datos tuyos.
+                </p>
+              </div>
+              <div className="mt-4">
+                <AdInterestsForm options={DECLARABLE_IDS.map((id) => ({ id, name: AD_CATEGORIES[id].name }))} selected={adInterests} max={MAX_INTERESTS} />
+              </div>
+              {withAds && (
+                <p className="mt-4">
+                  <Link href="/membresias" className="ld-btn" data-size="sm">
+                    Quitar la publicidad
+                  </Link>
+                </p>
+              )}
+            </Fold>
+          </div>
         )}
         <Fold shine="safe" title="Seguridad de tu cuenta" hint="Aviso importante: tu cuenta solo la abres tú, con tu Google">
           <SecurityNotice />

@@ -56,6 +56,9 @@ export default async function AdminPage() {
         <Link href="/admin/templos" className="ld-btn" data-size="sm">
           Templos · alta, afiliación y ayuda
         </Link>
+        <Link href="/admin/publicidad" className="ld-btn" data-size="sm">
+          Publicidad · campañas y mercado
+        </Link>
       </p>
 
       <DiamondDashboard className="mt-6">

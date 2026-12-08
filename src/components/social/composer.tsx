@@ -31,7 +31,15 @@ export function Composer({ ageVerified }: { ageVerified: boolean }) {
             <option value="followers">Solo seguidores</option>
             <option value="subscribers">Solo suscriptores</option>
           </PlasmaSelect>
+          <PlasmaSelect className="col-span-2" id="rating" name="rating" label="Colección" defaultValue="abierto">
+            <option value="abierto">Abierta · el gancho gratis</option>
+            <option value="sexual">Sexual · solo suscriptores</option>
+            <option value="explicito">Explícita · solo suscriptores</option>
+          </PlasmaSelect>
         </div>
+        <p className="text-xs text-[var(--ink-faint)]">
+          Lo abierto es tu gancho: insinúa y lo ve cualquiera. Las colecciones Sexual y Explícita son de pago: solo las ven tus suscriptores.
+        </p>
         <p className="text-xs text-[var(--ink-faint)]">
           La subida de fotos y vídeos se activará al conectar el almacenamiento de medios. Por ahora la publicación usa una portada
           generada.

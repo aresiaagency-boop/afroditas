@@ -62,6 +62,9 @@ export const PERMISSIONS = {
   "temple.own": ["temple"],
   // Contestar a la invitación de una casa y dejarla: solo la propia Amante.
   "temple.join": ["professional"],
+  // Publicidad del modo gratis: Dirección revisa y activa campañas; el Amado marca (o no) qué le interesa.
+  "ads.manage": ["admin"],
+  "ads.preferences": ["member"],
 } as const satisfies Record<string, readonly Role[]>;
 
 export type Permission = keyof typeof PERMISSIONS;

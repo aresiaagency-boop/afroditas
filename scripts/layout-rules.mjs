@@ -78,4 +78,4 @@ export const BUILT_IN_EXCEPTIONS = [
   { rule: "symmetry", sub: "row-height", why: "Dos columnas que apilan pliegues, o un pliegue abierto junto a uno cerrado, miden lo que mide su contenido." },
 ];
 
-export const ROLES = ["anon", "member", "member-oro", "professional", "temple", "admin"];
+export const ROLES = ["anon", "member", "member-oro", "member-free", "professional", "temple", "admin"];

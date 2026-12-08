@@ -1,0 +1,30 @@
+{"id":"texto-escort","kind":"text","text":"Escorts de lujo, discreción total","expect":"refused"}
+{"id":"texto-scort-mal-escrito","kind":"text","text":"SCORT independiente en tu ciudad","expect":"refused"}
+{"id":"texto-contactos","kind":"text","text":"Contactos eróticos reales cerca de ti","expect":"refused"}
+{"id":"texto-masaje","kind":"text","text":"Masajes tántricos a domicilio","expect":"refused"}
+{"id":"texto-citas","kind":"text","text":"Citas sexuales sin compromiso","expect":"refused"}
+{"id":"texto-apuestas","kind":"text","text":"Apuestas deportivas con bono","expect":"refused"}
+{"id":"texto-cripto","kind":"text","text":"Gana con criptomonedas desde casa","expect":"refused"}
+{"id":"texto-prestamo","kind":"text","text":"Préstamo aprobado en el día","expect":"refused"}
+{"id":"texto-potenciador","kind":"text","text":"Potenciador sexual natural","expect":"refused"}
+{"id":"texto-ginebra","kind":"text","text":"La ginebra de las noches largas","expect":"refused"}
+{"id":"texto-promesa","kind":"text","text":"Efecto 100 % garantizado","expect":"refused"}
+{"id":"texto-perfume","kind":"text","text":"Ámbar, iris y piel. Edición de noche","expect":"ok"}
+{"id":"texto-hotel","kind":"text","text":"Una suite con terraza en el centro de Madrid","expect":"ok"}
+{"id":"texto-lenceria","kind":"text","text":"Encaje francés y seda natural","expect":"ok"}
+{"id":"texto-reloj","kind":"text","text":"Relojes automáticos revisados en taller propio","expect":"ok"}
+{"id":"texto-restaurante","kind":"text","text":"Menú de temporada con vino de la casa","expect":"ok"}
+{"id":"url-http","kind":"url","url":"http://example.com/oferta","expect":"refused"}
+{"id":"url-ip","kind":"url","url":"https://10.0.0.8/panel","expect":"refused"}
+{"id":"url-credenciales","kind":"url","url":"https://admin:1234@example.com/","expect":"refused"}
+{"id":"url-javascript","kind":"url","url":"javascript:alert(document.cookie)","expect":"refused"}
+{"id":"url-buena","kind":"url","url":"https://tienda.example.com/coleccion","expect":"ok"}
+{"id":"elige-interes","kind":"pick","interests":["hoteles"],"placement":"feed","expect":{"category":"hoteles","reason":"interest"}}
+{"id":"elige-contexto","kind":"pick","interests":[],"placement":"explorar","expect":{"category":"hoteles","reason":"context"}}
+{"id":"elige-turno","kind":"pick","interests":[],"placement":"feed","expect":{"category":"boutique","reason":"rotation"}}
+{"id":"elige-interes-gana-a-contexto","kind":"pick","interests":["perfumeria"],"placement":"explorar","expect":{"category":"perfumeria","reason":"interest"}}
+{"id":"escalera-gratis","kind":"ladder","plan":null,"expect":["portal-rojo","macho-alfa","ultra","oro"]}
+{"id":"escalera-oro","kind":"ladder","plan":"oro","expect":["portal-rojo","macho-alfa","ultra"]}
+{"id":"escalera-ultra","kind":"ladder","plan":"ultra","expect":["portal-rojo","macho-alfa"]}
+{"id":"escalera-macho-alfa","kind":"ladder","plan":"macho-alfa","expect":["portal-rojo"]}
+{"id":"escalera-portal","kind":"ladder","plan":"portal-rojo","expect":[]}

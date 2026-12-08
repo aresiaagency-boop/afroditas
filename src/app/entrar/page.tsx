@@ -19,6 +19,7 @@ const DEMO_ROLES = [
   { role: "professional", title: "Amante", who: "Valeria Noir", text: "Panel de control de Diosas, sus 33 experiencias, llamas, reservado y agentes de IA." },
   { role: "admin", title: "Administración", who: "AFRODITAS", text: "Moderación, usuarios, auditoría, Templos y panel de dirección." },
   { role: "member-oro", title: "Amado con Oro", who: "Mateo", text: "Lo que ve quien tiene el paquete Oro: la red de Templos, cerrada." },
+  { role: "member-free", title: "Amado en modo gratis", who: "Iván", text: "Sin paquete: la invitación a El Portal Rojo, la escalera de paquetes y la publicidad de marcas." },
   { role: "temple", title: "Templo (club)", who: "Templo de Venus", text: "La cuenta de un club: su ficha, su logotipo y las Amantes que han aceptado figurar en su casa." },
 ] as const;
 

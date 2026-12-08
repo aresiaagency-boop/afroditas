@@ -9,7 +9,7 @@ import { SETTLEMENT_HOLD_DAYS, settlementProof, settlementSeal, splitOrder } fro
 import { AFFILIATION_VERSION, affiliationHash, madridLocalToIso, madridToday } from "../temples/network.ts";
 import { HOUSE_TERMS_VERSION, houseTermsHash } from "../temples/house.ts";
 import { DEMO_LOGO_PNG_B64 } from "./demo-logo.ts";
-import { PERSONAS } from "./personas.ts";
+import { EXPLICIT_CAPTIONS, PERSONAS } from "./personas.ts";
 import { acceptanceSeal, acceptanceSignature, buildContract, buildMandate, CONTRACT_VERSION, documentHash, mandateReference } from "../billing/contract.ts";
 import { DEMO_ISSUER } from "../billing/demo-issuer.ts";
 import { invoiceCode, invoiceHash, invoiceTotals, type InvoiceLine } from "../billing/invoice.ts";
@@ -83,6 +83,18 @@ export const DEMO_BILLING = {
 } as const;
 
 /** Identificadores fijos de la demostración de comisiones. */
+export const DEMO_ADS = {
+  perfume: uid(7601),
+  hotel: uid(7602),
+  boutique: uid(7603),
+  /** Pide campaña y espera la revisión de Dirección. */
+  requested: uid(7604),
+  /** Rechazada: anunciaba juego. */
+  rejected: uid(7605),
+  /** Los Amados sin paquete: Nico y los seis nuevos. */
+  free: [uid(55), uid(58), uid(59), uid(65), uid(66), uid(67), uid(68)],
+} as const;
+
 export const DEMO_COMMISSIONS = {
   openReferral: uid(7201), // Valeria recomienda Macho Alfa a Bruno: sin responder
   convertedReferral: uid(7202), // Valeria recomendó El Portal Rojo a Leo: convertida
@@ -124,6 +136,13 @@ const MEMBERS = [
   { n: 55, alias: "nico.v", name: "Nico" },
   { n: 56, alias: "bruno.s", name: "Bruno" },
   { n: 57, alias: "dario.k", name: "Darío" },
+  // Amados en modo gratis (sin paquete): los que ven la invitación de la casa y la publicidad.
+  { n: 58, alias: "ivan.g", name: "Iván" },
+  { n: 59, alias: "marcos.t", name: "Marcos" },
+  { n: 65, alias: "pablo.rv", name: "Pablo" },
+  { n: 66, alias: "alex.dm", name: "Álex" },
+  { n: 67, alias: "jorge.l", name: "Jorge" },
+  { n: 68, alias: "raul.b", name: "Raúl" },
 ] as const;
 
 const CAPTIONS = [
@@ -232,13 +251,18 @@ export async function seedSimulation(db: Db): Promise<void> {
     );
   }
 
-  // Las imágenes de ejemplo de cada Amante, creadas con IA: el gancho, público, y la pieza de pago, solo para suscriptores.
+  // Las tres colecciones de cada Amante. El gancho (abierto, con imagen creada con IA) es lo más reciente: es lo primero que se ve.
   for (const [k, persona] of PERSONAS.entries()) {
     await ins(`INSERT INTO posts (id, author_id, kind, caption, visibility, media_seed, media_url, created_at) VALUES ($1,$2,'photo',$3,'public',$4,$5,$6)`, [
-      uid(2100 + persona.n * 2), uid(persona.n), persona.hook, `demo-${persona.slug}-diosa`, `/demo/${persona.slug}-diosa.webp`, ago(0.4 + k * 0.7),
+      uid(2100 + persona.n * 2), uid(persona.n), persona.hook, `demo-${persona.slug}-diosa`, `/demo/${persona.slug}-diosa.webp`, ago(0.2 + k * 0.7),
     ]);
-    await ins(`INSERT INTO posts (id, author_id, kind, caption, visibility, media_seed, media_url, created_at) VALUES ($1,$2,'photo',$3,'subscribers',$4,$5,$6)`, [
-      uid(2101 + persona.n * 2), uid(persona.n), persona.paid, `demo-${persona.slug}-reservado`, `/demo/${persona.slug}-reservado.webp`, ago(0.2 + k * 0.7),
+    // Colección Sexual: la pieza de pago con imagen (sugerente, no explícita: es una imagen de ejemplo).
+    await ins(`INSERT INTO posts (id, author_id, kind, caption, visibility, rating, media_seed, media_url, created_at) VALUES ($1,$2,'photo',$3,'subscribers','sexual',$4,$5,$6)`, [
+      uid(2101 + persona.n * 2), uid(persona.n), persona.paid, `demo-${persona.slug}-reservado`, `/demo/${persona.slug}-reservado.webp`, ago(0.3 + k * 0.7),
+    ]);
+    // Colección Explícita: su sitio existe, pero en la demostración va sin imagen. Ese material lo sube ella, no se genera.
+    await ins(`INSERT INTO posts (id, author_id, kind, caption, visibility, rating, media_seed, created_at) VALUES ($1,$2,'reel',$3,'subscribers','explicito',$4,$5)`, [
+      uid(2200 + persona.n), uid(persona.n), EXPLICIT_CAPTIONS[persona.slug], `demo-${persona.slug}-explicita`, ago(0.4 + k * 0.7),
     ]);
   }
 
@@ -807,4 +831,34 @@ export async function seedSimulation(db: Db): Promise<void> {
   await ins(`INSERT INTO payments (user_id, purpose, plan_id, amount_cents, method, code, created_at) VALUES ($1,'paquete','oro',$2,'transferencia',$3,$4)`, [
     uid(55), withVat(PLANS.oro.monthlyCents), DEMO_BILLING.requestCode(), ago(2),
   ]);
+
+  /* ── Publicidad del modo gratis: tres marcas enseñándose, una solicitud sin revisar y una rechazada ── */
+  const campaign = async (id: string, advertiser: string, category: string, headline: string, body: string, cta: string, status: string, priceCents: number, note: string | null = null) => {
+    const reviewed = status !== "requested";
+    const shown = status === "active";
+    await ins(
+      `INSERT INTO ad_campaigns (id, advertiser, contact, category, headline, body, cta, url, status, starts_at, ends_at, price_cents, review_note, reviewed_by, reviewed_at, created_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
+      [id, advertiser, `marketing@${advertiser.toLowerCase().replace(/[^a-z]+/g, "")}.example`, category, headline, body, cta, "https://example.com/", status,
+        shown ? ago(24 * 9) : null, shown ? ahead(24 * 21) : null, priceCents, note, reviewed ? DEMO.admin : null, reviewed ? ago(24 * 9) : null, ago(24 * 10)],
+    );
+  };
+  await campaign(DEMO_ADS.perfume, "Maison Lumiere", "perfumeria", "Un perfume que se queda cuando tú te has ido", "Ámbar, iris y piel. Edición de noche, en frasco de 50 ml. Envío en 24 horas.", "Descubrirlo", "active", 60000);
+  await campaign(DEMO_ADS.hotel, "Hotel Alcazar Boutique", "hoteles", "Una suite con terraza en el centro de Madrid", "Entrada tardía, desayuno hasta las doce y discreción de casa pequeña. Solo 14 habitaciones.", "Ver la suite", "active", 90000);
+  await campaign(DEMO_ADS.boutique, "Atelier Seda Negra", "boutique", "Lencería de seda hecha a mano en Barcelona", "Colección de invierno: encaje francés y seda natural. Tallas de la 80 a la 110.", "Ver la colección", "active", 45000);
+  await campaign(DEMO_ADS.requested, "Relojeria Meridiano", "relojeria", "Relojes automáticos con historia", "Piezas revisadas en taller propio, con dos años de garantía. Cita previa en la tienda de Serrano.", "Ver relojes", "requested", 0);
+  await campaign(DEMO_ADS.rejected, "Royal Bet", "ocio", "Tu noche de suerte empieza aquí", "Bono de bienvenida en tu primera apuesta.", "Jugar", "rejected", 0, "Anuncia juego y apuestas: no se admite.");
+  // Sumas por día de los últimos nueve días. No hay registro por persona.
+  for (const [k, id] of [DEMO_ADS.perfume, DEMO_ADS.hotel, DEMO_ADS.boutique].entries()) {
+    for (let dayBack = 0; dayBack < 9; dayBack++) {
+      const impressions = 38 + ((dayBack * 7 + k * 11) % 23);
+      const clicks = Math.max(0, Math.round(impressions * [0.031, 0.044, 0.018][k]!) - (dayBack % 2));
+      await ins(`INSERT INTO ad_stats (campaign_id, day, impressions, clicks) VALUES ($1, ($2::timestamptz)::date, $3, $4) ON CONFLICT DO NOTHING`, [id, ago(24 * dayBack), impressions, clicks]);
+    }
+  }
+  // Lo que han marcado los Amados en modo gratis. Relojería y motor quedan por debajo del mínimo: su cifra no se enseña.
+  const likes: Record<string, number> = { gastronomia: 6, hoteles: 5, perfumeria: 5, relojeria: 3, motor: 2 };
+  for (const [category, n] of Object.entries(likes)) {
+    for (const userId of DEMO_ADS.free.slice(0, n)) await ins(`INSERT INTO ad_interests (user_id, category) VALUES ($1,$2) ON CONFLICT DO NOTHING`, [userId, category]);
+  }
 }

@@ -5,7 +5,8 @@ import { AnswerButtons } from "@/components/billing/commission-forms";
 import { RequestPlanButton } from "@/components/billing/request-plan";
 import { Fold, ShineTitle, toneForRole } from "@/components/diamond";
 import { requireRole } from "@/lib/auth/session";
-import { AMANTE_PLANS, formatEuros, MEMBER_PLANS, VAT_BPS, withVat, type Plan } from "@/lib/billing/plans";
+import { LADDER, LADDER_PITCH, ladderFor } from "@/lib/billing/ladder";
+import { AMANTE_PLANS, formatEuros, VAT_BPS, withVat, type Plan } from "@/lib/billing/plans";
 import { flameAllowance, getMembership, openRequest } from "@/lib/repos/billing";
 import { listReferrals } from "@/lib/repos/commissions";
 
@@ -16,7 +17,7 @@ const day = (iso: string) => new Date(iso).toLocaleDateString("es-ES", { dateSty
 function PlanCard({ plan, current, requested, locked }: { plan: Plan; current: boolean; requested: boolean; locked: boolean }) {
   const top = plan.portalRojo;
   return (
-    <li className="ld-xp flex flex-col p-5" data-on={current} data-plan={plan.id}>
+    <li id={`plan-${plan.id}`} className="ld-xp flex scroll-mt-24 flex-col p-5" data-on={current} data-plan={plan.id}>
       <p className="flex flex-wrap items-center gap-2">
         {top && <span className="ld-chip">Exclusivo</span>}
         {current && (
@@ -61,9 +62,11 @@ export default async function MembershipsPage() {
   const viewer = await requireRole("member", "professional");
   const isAmante = viewer.role === "professional";
   const [membership, pending, flames] = await Promise.all([getMembership(viewer.id), openRequest(viewer.id), isAmante ? null : flameAllowance(viewer.id)]);
-  const plans = isAmante ? AMANTE_PLANS : MEMBER_PLANS;
+  // Para un Amado, de arriba abajo: El Portal Rojo primero y Oro el último (decisión de la dueña, 2026-12-08).
+  const plans = isAmante ? AMANTE_PLANS : LADDER;
   const recommended = isAmante ? [] : (await listReferrals(viewer.id)).filter((r) => r.status === "proposed" || r.status === "confirmed");
   const active = membership?.active ? membership : null;
+  const next = isAmante ? null : ladderFor(active?.plan ?? null);
 
   return (
     <div className="mx-auto max-w-5xl">
@@ -74,7 +77,7 @@ export default async function MembershipsPage() {
       <p className="mt-4 max-w-2xl text-[var(--ink-soft)]">
         {isAmante
           ? "Una cuota fija al mes por usar la plataforma. No es una comisión y no depende de tus citas: lo que tú acuerdes con cada Amado es cosa vuestra."
-          : "Cada paquete es una cuota mensual por usar la plataforma. Cuanto más alto, más llamas puedes encender y más puertas se abren. Se paga por la plataforma, nunca por un encuentro."}
+          : "Cada paquete es una cuota mensual por usar la plataforma. Empiezan por el más completo, El Portal Rojo, y bajan hasta Oro: cuanto más alto, más llamas y más puertas. Se paga por la plataforma, nunca por un encuentro."}
       </p>
 
       <p className="ld-chip mt-5 !whitespace-normal !rounded-2xl !px-4 !py-3" role="status" data-membership-status>
@@ -84,7 +87,16 @@ export default async function MembershipsPage() {
             ? `Has pedido ${pending.name}. La casa lo activará cuando confirme el pago.`
             : "Todavía no tienes ningún paquete activo."}
         {flames && active && (flames.left === null ? " Llamas sin límite este mes." : ` Te quedan ${flames.left} de ${flames.limit} llamas este mes.`)}
+        {!isAmante && !active && " En modo gratis ves publicidad; con cualquier paquete desaparece."}
       </p>
+
+      {next && (
+        <p className="mt-3 max-w-2xl text-[var(--ink-soft)]" data-ladder-next={next.top.id}>
+          {active ? "Tu siguiente puerta: " : "La casa te recomienda empezar por arriba: "}
+          <span className="shine shine-fuego font-semibold">{next.top.name}</span>
+          . {LADDER_PITCH["portal-rojo"]}
+        </p>
+      )}
 
       {recommended.length > 0 && (
         <section aria-labelledby="rec-h" className="mt-6">

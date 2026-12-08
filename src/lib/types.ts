@@ -1,11 +1,17 @@
 export type Visibility = "public" | "followers" | "subscribers";
 export type Universe = "venus" | "hathor" | "ishtar" | "aphrodite";
 
+/** La colección de una publicación: abierta (el gancho) o una de las dos de pago, que solo ven los suscriptores. */
+export type Rating = "abierto" | "sexual" | "explicito";
+export const RATING_LABEL: Record<Rating, string | null> = { abierto: null, sexual: "Colección Sexual", explicito: "Colección Explícita" };
+
 export type FeedPost = {
   id: string;
   kind: "photo" | "reel" | "story";
   caption: string;
   visibility: Visibility;
+  /** Se enseña también cuando la publicación está cerrada: dice qué hay detrás, no lo enseña. */
+  rating: Rating;
   mediaSeed: string;
   /** Imagen de ejemplo que va con la aplicación, si la publicación tiene una y quien mira puede verla. */
   mediaUrl: string | null;

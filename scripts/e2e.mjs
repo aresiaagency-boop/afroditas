@@ -410,9 +410,9 @@ const AGREEMENT = "00000000-0000-4000-8000-000000007101"; // Adrián e Isis: fir
   await page.goto(`${BASE}/membresias`);
   await page.getByRole("heading", { name: "Elige tu paquete" }).waitFor();
   const cards = await page.locator("li[data-plan]").evaluateAll((els) => els.map((el) => `${el.dataset.plan}:${el.querySelector(".data")?.textContent?.trim()}`));
-  check("Membresías muestra los cuatro paquetes del Amado con sus precios", cards.join(" | ") === "oro:99 € | ultra:249 € | macho-alfa:590 € | portal-rojo:1.490 €", cards.join(" | "));
+  check("Membresías muestra los cuatro paquetes del Amado con sus precios", cards.join(" | ") === "portal-rojo:1.490 € | macho-alfa:590 € | ultra:249 € | oro:99 €", cards.join(" | "));
   const totals = await page.locator("[data-plan-total] .data").allInnerTexts();
-  check("cada precio es más IVA y enseña el total con el impuesto", (await page.getByText("+ IVA al mes").count()) === 4 && totals.join(" | ") === "119,79 € | 301,29 € | 713,90 € | 1.802,90 €", totals.join(" | "));
+  check("cada precio es más IVA y enseña el total con el impuesto", (await page.getByText("+ IVA al mes").count()) === 4 && totals.join(" | ") === "1.802,90 € | 713,90 € | 301,29 € | 119,79 €", totals.join(" | "));
   check("el paquete del Amado de demostración es El Portal Rojo", (await page.locator("[data-membership-status]").innerText()).includes("El Portal Rojo"));
   await ctx.close();
 }
@@ -1110,6 +1110,128 @@ for (const role of ["member", "admin", "professional"]) {
     await page.locator("[data-sala]").first().waitFor();
     check("al Amado no se le enseña ningún camino dentro del palacio", (await page.locator("[data-portal-path]").count()) === 0);
     await ctx.close();
+  }
+}
+
+// ── Modo gratis: la casa lleva a El Portal Rojo, después la escalera, después la publicidad ──
+{
+  const openFold = async (page, title) => {
+    const f = page.locator("details.ld-fold", { has: page.locator("summary", { hasText: title }) }).first();
+    if (!(await f.evaluate((el) => el.open))) await f.locator("summary").first().click();
+    return f;
+  };
+  {
+    const { ctx, page } = await session("member-free");
+    const invite = page.locator('[data-house-invite="full"]');
+    await invite.waitFor();
+    const rungs = await invite.locator("[data-rung]").evaluateAll((els) => els.map((e) => e.getAttribute("data-rung")));
+    check("en modo gratis la casa invita primero a El Portal Rojo y después baja: Macho Alfa, Ultra, Oro", ((await invite.locator("h2").textContent()) ?? "").includes("El Portal Rojo") && rungs.join(",") === "macho-alfa,ultra,oro", rungs.join(","));
+    const ad = page.locator("[data-ad]").first();
+    await ad.waitFor();
+    const order = await page.evaluate(() => {
+      const a = document.querySelector("[data-house-invite]");
+      const b = document.querySelector("[data-ad]");
+      return a && b ? Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) : false;
+    });
+    check("la invitación de la casa va antes que el anuncio", order);
+    const adText = (await ad.textContent()) ?? "";
+    check("el anuncio dice «Publicidad», quién lo paga y por qué se ve", /^Publicidad · \S/.test(adText.trim()) && /Por qué ves esto/.test(adText) && (await ad.getAttribute("data-ad-reason")) === "interest", adText.slice(0, 80));
+    await ad.locator("[data-ad-why] summary").click();
+    check("y cómo quitarla: con cualquier paquete", (await ad.getByRole("link", { name: "Quitar la publicidad" }).getAttribute("href")) === "/membresias" && /nunca se usan tus 33 experiencias/.test(adText));
+    const link = ad.locator('a[href^="/api/ads/"]');
+    check("el enlace del anuncio pasa por la casa y va marcado como patrocinado", /sponsored/.test((await link.getAttribute("rel")) ?? "") && (await link.getAttribute("target")) === "_blank");
+    const go = await ctx.request.get(`${BASE}${await link.getAttribute("href")}`, { maxRedirects: 0 });
+    check("pulsarlo lleva a la web de la empresa, y el enlace se abre sin decir de dónde viene", go.status() === 303 && (go.headers().location ?? "").startsWith("https://example.com") && /noreferrer/.test((await link.getAttribute("rel")) ?? "") && (await link.getAttribute("referrerpolicy")) === "no-referrer", `${go.status()} ${go.headers().location}`);
+    await page.goto(`${BASE}/explorar`);
+    check("en Explorar también hay un anuncio, bajo los perfiles", (await page.locator("[data-ad]").count()) === 1);
+    await page.goto(`${BASE}/membresias`);
+    await page.locator("[data-plan]").first().waitFor();
+    const plans = await page.locator("[data-plan]").evaluateAll((els) => els.map((e) => e.getAttribute("data-plan")));
+    check("Membresías ordena los paquetes de arriba abajo, con El Portal Rojo el primero", plans.join(",") === "portal-rojo,macho-alfa,ultra,oro", plans.join(","));
+    check("y dice que en modo gratis hay publicidad", /En modo gratis ves publicidad/.test((await page.locator("[data-membership-status]").textContent()) ?? ""));
+    await page.goto(`${BASE}/ajustes`);
+    const prefs = await openFold(page, "Publicidad");
+    const boxes = prefs.locator("[data-ad-interests] input[type=checkbox]");
+    const labels = ((await prefs.locator("[data-ad-interests]").textContent()) ?? "");
+    check("en Ajustes marca sus intereses de una lista cerrada, sin nada íntimo", (await boxes.count()) === 10 && !/erótica|lencería/i.test(labels) && (await boxes.evaluateAll((els) => els.filter((e) => e.checked).length)) === 5);
+    await prefs.getByRole("button", { name: "Quitar todos" }).click();
+    await page.getByText("Sin intereses marcados").waitFor();
+    await page.goto(`${BASE}/feed`);
+    await page.locator("[data-ad]").first().waitFor();
+    check("sin intereses, el anuncio ya no se elige para él: sale por turno", (await page.locator("[data-ad]").first().getAttribute("data-ad-reason")) === "rotation");
+    // Colecciones: lo abierto se ve; Sexual y Explícita, cerradas para quien no está suscrito.
+    await page.goto(`${BASE}/perfil/nyx.sirena`);
+    await page.locator("[data-collections]").waitFor();
+    const counts = ((await page.locator("[data-collections]").textContent()) ?? "");
+    check("el perfil de una Amante enseña sus colecciones: la abierta y las dos de pago", /Abierta · \d+/.test(counts) && /Sexual · 1 · suscriptores/.test(counts) && /Explícita · 1 · suscriptores/.test(counts), counts);
+    check("a quien no está suscrito no le llega ninguna imagen de pago", (await page.locator('img[src*="-reservado"]').count()) === 0 && (await page.locator('img[src*="nyx-diosa"]').count()) >= 1);
+    await ctx.close();
+  }
+  {
+    // Con un paquete, por pequeño que sea, no hay publicidad; la casa solo le enseña su siguiente puerta.
+    const { ctx, page } = await session("member-oro");
+    await page.locator('[data-house-invite="line"]').waitFor();
+    check("con Oro no hay publicidad en Inicio ni en Explorar", (await page.locator("[data-ad]").count()) === 0);
+    check("y la casa le señala El Portal Rojo como siguiente puerta", /El Portal Rojo/.test((await page.locator('[data-house-invite="line"]').textContent()) ?? ""));
+    await page.goto(`${BASE}/explorar`);
+    await page.getByRole("heading", { name: /Explorar/ }).waitFor();
+    check("ni en Explorar", (await page.locator("[data-ad]").count()) === 0);
+    await ctx.close();
+  }
+  {
+    const { ctx, page } = await session("member");
+    await page.locator("article").first().waitFor();
+    check("con El Portal Rojo no hay publicidad ni nada más que ofrecer", (await page.locator("[data-ad]").count()) === 0 && (await page.locator("[data-house-invite]").count()) === 0);
+    await page.goto(`${BASE}/perfil/nyx.sirena`);
+    await page.locator("[data-collections]").waitFor();
+    check("el suscriptor sí ve la pieza de pago de la Colección Sexual, marcada como imagen de IA", (await page.locator('img[src*="nyx-reservado"]').count()) >= 1);
+    await page.goto(`${BASE}/admin/publicidad`);
+    await page.waitForURL((u) => !u.pathname.startsWith("/admin"), { timeout: 10000 }).catch(() => {});
+    check("un Amado no entra al panel de publicidad", !page.url().includes("/admin/publicidad"), page.url());
+    await ctx.close();
+  }
+  {
+    // Una empresa pide su campaña sin cuenta; lo prohibido no pasa.
+    const { ctx, page } = await session(null);
+    await page.goto(`${BASE}/anunciate`);
+    const form = page.locator('[data-ad-request="form"]');
+    await form.waitFor();
+    const brand = `Bodega de Prueba ${RUN}`;
+    await form.getByLabel("Empresa o marca").fill(brand);
+    await form.getByLabel("Correo o teléfono de contacto").fill("marketing@bodega-de-prueba.example");
+    await form.getByLabel("Qué anuncias").selectOption("gastronomia");
+    await form.getByLabel("Titular").fill("Acompañantes de lujo para tu cena");
+    await form.getByLabel("Texto", { exact: true }).fill("Cena de siete pasos en el centro de Madrid, con reserva previa.");
+    await form.getByLabel("Enlace (https)").fill("https://example.com/cena");
+    await form.getByRole("button", { name: "Pedir la campaña" }).click();
+    await form.getByRole("alert").waitFor();
+    check("no se admite un anuncio de servicios sexuales, y lo escrito no se pierde", /servicios sexuales/.test((await form.getByRole("alert").textContent()) ?? "") && (await form.getByLabel("Empresa o marca").inputValue()) === brand);
+    await form.getByLabel("Titular").fill("Cena de siete pasos con vistas");
+    await form.getByRole("button", { name: "Pedir la campaña" }).click();
+    await page.locator('[data-ad-request="sent"]').waitFor();
+    check("una empresa pide su campaña sin cuenta y queda a la espera de Dirección", true);
+    await ctx.close();
+
+    const admin = await session("admin");
+    await admin.page.goto(`${BASE}/admin/publicidad`);
+    const mine = admin.page.locator("[data-campaign]", { hasText: brand });
+    await mine.waitFor();
+    check("Dirección ve la solicitud sin revisar", (await mine.getAttribute("data-status")) === "requested");
+    const market = await openFold(admin.page, "Estudio de mercado");
+    const watch = ((await market.locator('[data-market-row="relojeria"]').textContent()) ?? "");
+    check("el estudio de mercado da cifras sumadas y calla las pequeñas", /5 cuentas/.test((await market.locator('[data-market-row="gastronomia"]').textContent()) ?? "") && /menos de 5/.test(watch), watch.slice(0, 90));
+    await mine.getByLabel("Precio acordado (€, sin IVA)").fill("450");
+    await mine.getByLabel("Días").fill("20");
+    await mine.getByRole("button", { name: "Activar ahora" }).click();
+    await admin.page.getByText("Campaña activa").waitFor();
+    const running = await openFold(admin.page, "Campañas");
+    const live = running.locator("[data-campaign]", { hasText: brand });
+    await live.waitFor();
+    check("al activarla, la campaña empieza a enseñarse con su precio acordado", (await live.getAttribute("data-live")) === "true" && /450 €/.test((await live.textContent()) ?? ""));
+    await live.getByRole("button", { name: "Terminar" }).click();
+    await admin.page.getByText("Campaña terminada").waitFor();
+    check("y Dirección la termina cuando quiere", true);
+    await admin.ctx.close();
   }
 }
 

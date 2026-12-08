@@ -114,6 +114,15 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 - Publicado en producción (`bc21a4e`) con confirmación expresa; el panel de Administración y `/api/health` responden. Con confirmación expresa también, `HIGGSFIELD_API_KEY` se borró de Preview y Development por la API de Vercel: queda solo en Production (`npm run vercel:env`: 0 riesgos, 2 por completar, 3 avisos).
 - **Fallo encontrado y cerrado:** `higgsfieldConfigured()` y el agente de OpenAI no miraban si la web estaba en demostración. Con la clave y el modelo puestos, cualquier visitante habría gastado saldo desde las cuentas de ejemplo. Ahora todo motor de pago exige `paidProvidersEnabled` (acceso de demostración cerrado). 12 tests en `tests/providers.test.ts`; total 504 en 18 archivos.
 
+### Personajes, imágenes, escalera, publicidad y colecciones (2026-12-08)
+
+- Migraciones 0016 (frase e historia del perfil), 0017 (publicidad) y 0018 (colecciones) aplican en PGlite y en PostgreSQL 16.15 local; E2E en modo real con PostgreSQL: 228 de 228. 575 tests en 20 archivos; E2E 228 de 228 en simulación; auditoría de maquetación 685 pantallas sin hallazgos; capturas miradas en 390 y 1280 px.
+- Imágenes de ejemplo: 16 generadas con Higgsfield (`gpt_image_2_6`, 0,75 créditos cada una; la segunda de cada Amante usa la primera como referencia para mantener la cara). Máximo 4 trabajos a la vez. Quedan 61 créditos.
+- PostgreSQL no acepta `{4,300}` en una expresión regular (el máximo de repetición es 255): la migración usa `+` y `char_length`. PGlite da el mismo error.
+- Una cabecera puesta en una ruta (`Referrer-Policy`) la pisa la global de `next.config.ts`. El anuncio no revela el origen porque su enlace lleva `noreferrer`, no por la cabecera.
+- `ld-chip` es `inline-flex`: con texto y un `<strong>` dentro parte el contenido en columnas. Para una frase con negrita, una caja normal.
+- El E2E cambia el estado de las cuentas de ejemplo (a Nico le activan Oro a mitad): la cuenta del modo gratis es otra, Iván (`uid(58)`).
+
 ## No verificado (requiere credenciales o acceso real)
 
 - Que la clave de Higgsfield guardada en Vercel siga viva: la página de claves (`open.higgsfield.ai/api-keys`) pide la sesión de su dueña o dueño y aquí no hay navegador conectado. La app nunca la ha usado.
@@ -133,6 +142,9 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 - Compatibilidad de los flujos con n8n 1.x (la instancia real no publica su versión sin sesión).
 - Verificación documental de edad con proveedor externo: hoy es un acto manual de administración (botón «Verificar» en `/admin`).
 - Almacenamiento de medios: el reservado y el feed usan portadas generadas, no archivos subidos.
+
+- Publicidad: el recuento de impresiones sube al pintar la pantalla en servidor; no se ha medido con tráfico real ni contra robots. El límite de solicitudes de `/anunciate` depende de `x-forwarded-for` (bien en Vercel; sin Redis es por instancia).
+- Colecciones Sexual y Explícita con material real: no probado, porque no hay almacén de medios.
 
 ## Intentos fallidos
 
@@ -190,6 +202,10 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 
 ## Decisiones de producto tomadas (revisables por la dueña del producto)
 
+- **El propósito es llevar siempre al usuario a El Portal Rojo; si no, a un paquete, del más alto al mínimo (dueña, 2026-12-08).** Se hizo como «la escalera» (`ladder.ts`): invitación en Inicio y orden de Membresías. Interpretación de la sesión: a quien ya paga se le enseña una sola línea, no una tarjeta, y a quien tiene El Portal Rojo, nada.
+- **Publicidad en el modo gratis; las cuentas de pago la quitan (dueña, 2026-12-08).** Pidió «recomendaciones de IA por estudio de mercado según los gustos del cliente». Se hizo con intereses que el propio Amado marca y con sumas; **no** con sus gustos íntimos (33 experiencias, Redside, llamas): es dato de vida sexual (RGPD art. 9) y el DSA (art. 26.3) prohíbe perfilar publicidad con él. El recomendador es un cálculo con reglas fijas, rotulado así; no un modelo. Interpretación de la sesión: solo ven publicidad los Amados, nunca las Amantes.
+- **Colección de suscripción «muy explícita y otra sexual» (dueña, 2026-12-08).** Se hicieron las dos colecciones de pago y su regla en la base. **No se generaron imágenes explícitas**: los generadores lo prohíben y no se rodean sus filtros. La Colección Explícita de la demostración va sin imagen.
+
 - **El club NO cobra un 10 % a las Amantes ni maneja sus cuentas (2026-12-07).** Se pidió que el club tuviera «sus propias Amantes con sus cuentas» y cobrara el 10 % de «todos los servicios ganados» por ellas. No se construyó: un local que se queda un porcentaje de lo que ganan las mujeres que trabajan en él es el patrón del art. 187 CP, y la plataforma sería quien lo calcula y lo cobra. Lo construido: cuenta de club con ficha, logotipo y datos de contacto; el club invita y solo ella acepta; ella se va cuando quiere. Decidido después en la misma sesión («La paga la casa»): el club cobra el 10 % de la base de los planes de placer y de la cuota de las Amantes de su casa, **sacado de la parte de AFRODITAS**; a ellas no se les descuenta nada, el club ve totales por mes y a cada Amante se le dice en su panel. Construido en la migración 0015.
 - **El adjunto de contenido no se sube (2026-12-07).** Sin almacén de medios aprobado y sin el esquema de entrada de imagen de Higgsfield verificado, el generador no puede trabajar sobre el archivo. Hoy: ficha, recortes y portadas en el navegador, y el guion de un texto dentro de la descripción. La pantalla lo dice.
 
@@ -226,7 +242,16 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 - **Fuera de Redoor**, aunque se pidió «gore»: poppers y otras sustancias, asfixia, sangre, heces, juegos de edad, escenas sin «no». Se le explicó el motivo de los poppers (riesgo vital con algunos medicamentos y tapan el dolor).
 - Tras Google, `/bienvenida` pregunta una sola vez: Amante o Amado, alias, mayoría de edad y permiso explícito para guardar las elecciones íntimas (RGPD art. 9).
 
-## Última sesión (2026-12-07, tercera parte)
+## Última sesión (2026-12-08)
+
+- Personajes de la demostración con voz propia (`personas.ts`), perfil que escribe la Amante (`/studio/perfil`) y camino en El Portal Rojo (ocho pasos, cuatro niveles).
+- Imágenes de ejemplo de las ocho Amantes en `public/demo` y tres colecciones por Amante: abierta, Sexual y Explícita.
+- La escalera de paquetes, con El Portal Rojo primero, en Inicio y Membresías.
+- Publicidad del modo gratis: página para empresas (`/anunciate`), panel de Dirección (`/admin/publicidad`) con estudio de mercado, intereses en Ajustes, tarjeta de anuncio en Inicio y Explorar.
+- Cuenta de ejemplo nueva: «Amado en modo gratis» (Iván). Seis Amados sin paquete más en los datos ficticios.
+- Documentos nuevos: `docs/PUBLICIDAD.md` y `docs/DEMO_NARRATIVA.md`.
+
+## Sesión del 2026-12-07 (tercera parte)
 
 - Templos reestructurados: cuenta propia del club (`/templo`), logotipo, datos de contacto, compromiso de la casa, invitaciones y casa; la Amante acepta, enseña o no la casa en su perfil y se va (`/studio/templos`); ficha pública con «La casa».
 - Estudio de contenido: «Parte de un archivo tuyo» con el botón «i» verde y su cuadro de diálogo; recortes y portadas locales; ficha guardada con la pieza.
@@ -286,6 +311,9 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 - Documentación, skills, agentes Maker/Verifier y CI.
 
 ## Próximos pasos
+
+0. **Publicidad, antes de cobrar la primera campaña:** condiciones para anunciantes por escrito; con la gestoría, cómo se factura a una empresa que no tiene cuenta en la app; con el abogado, el aviso de publicidad y la base legal de los intereses declarados. Después: imagen en el anuncio (necesita el almacén) y, si se quiere, texto propuesto por un modelo a partir de las sumas.
+0. **Colecciones con material real:** dependen del almacén privado (siguiente punto). Hasta entonces una publicación solo lleva texto y portada generada.
 
 0. **Higgsfield en vivo:** (a) comprobar en `open.higgsfield.ai/api-keys` que la clave está activa y tiene saldo; (b) poner en Vercel `HIGGSFIELD_VIDEO_MODEL_PATH` y/o `HIGGSFIELD_IMAGE_MODEL_PATH` con una ruta de modelo verificada en su documentación (y `HIGGSFIELD_*_PARAMS_JSON` si el modelo pide más campos); No se enciende hasta que la web salga de la demostración.
 0. Separar `AUTH_SECRET`, `TOKEN_ENCRYPTION_KEY` y `WEBHOOK_SIGNING_SECRET` de vistas previas de los de producción antes de tener datos reales.

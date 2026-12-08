@@ -98,7 +98,7 @@ export async function lightFlameAction(proAlias: string): Promise<ActionResult> 
   if (!room.ok) {
     return {
       ok: false,
-      error: room.reason === "no-plan" ? "Para encender llamas necesitas un paquete. Míralos en Membresías." : `Has usado tus ${room.limit} llamas de este mes. Con un paquete superior tienes más.`,
+      error: room.reason === "no-plan" ? "Para encender llamas necesitas un paquete. En Membresías los tienes de mayor a menor, con El Portal Rojo el primero." : `Has usado tus ${room.limit} llamas de este mes. Con El Portal Rojo o Macho Alfa no hay límite.`,
     };
   }
   const res = await lightFlame(v.id, proAlias);

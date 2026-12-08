@@ -4,13 +4,13 @@ import { decodeCursor, encodeCursor } from "@/lib/security/cursor";
 import type { FeedPage, FeedPost, ProfileCard, Service, Universe, Visibility } from "@/lib/types";
 
 type PostRow = {
-  id: string; kind: FeedPost["kind"]; caption: string; visibility: Visibility; media_seed: string; media_url: string | null;
+  id: string; kind: FeedPost["kind"]; caption: string; visibility: Visibility; rating: FeedPost["rating"]; media_seed: string; media_url: string | null;
   created_at: Date; cursor_t: string; alias: string; display_name: string; verified: boolean; city: string;
   reactions: number; comments: number; reacted: boolean; saved: boolean; unlocked: boolean;
 };
 
 const POST_SELECT = `
-  p.id, p.kind, p.caption, p.visibility, p.media_seed, p.media_url, p.created_at,
+  p.id, p.kind, p.caption, p.visibility, p.rating, p.media_seed, p.media_url, p.created_at,
   to_char(p.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_t,
   pr.alias, pr.display_name, pr.verified, pr.city,
   (SELECT count(*)::int FROM reactions r WHERE r.post_id = p.id) AS reactions,
@@ -51,6 +51,7 @@ function toPost(r: PostRow): FeedPost {
     caption: r.unlocked ? r.caption : "",
     visibility: r.visibility,
     mediaSeed: r.unlocked ? r.media_seed : "locked",
+    rating: r.rating,
     mediaUrl: r.unlocked ? demoMedia(r.media_url) : null,
     createdAt: new Date(r.created_at).toISOString(),
     author: { alias: r.alias, displayName: r.display_name, verified: r.verified, city: r.city },

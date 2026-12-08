@@ -2,7 +2,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 import { can } from "@/lib/auth/rbac";
 import { getDb, q, q1 } from "@/lib/db";
-import { MEMBER_NOTES, PERSONAS } from "@/lib/db/personas";
+import { EXPLICIT_CAPTIONS, MEMBER_NOTES, PERSONAS } from "@/lib/db/personas";
 import { DEMO, uid } from "@/lib/db/seed";
 import { inPersonError } from "@/lib/finance/inperson";
 import { getPlanKind, MAX_PRICE_CENTS, MIN_PRICE_CENTS } from "@/lib/finance/services";
@@ -44,7 +44,7 @@ describe("Las Amantes de la demostración: personajes inventados y adultos", () 
 
   it("todo lo que dicen pasa el filtro de la casa, y nada habla de la infancia de nadie", () => {
     for (const p of PERSONAS) {
-      for (const text of [p.motto, p.bio, p.story, p.portal, p.hook, p.paid, ...p.traits, ...p.posts, ...p.plans.flatMap((x) => [x.title, x.description]), ...p.pieces.flatMap((x) => [x.title, x.persona])]) {
+      for (const text of [p.motto, p.bio, p.story, p.portal, p.hook, p.paid, EXPLICIT_CAPTIONS[p.slug]!, ...p.traits, ...p.posts, ...p.plans.flatMap((x) => [x.title, x.description]), ...p.pieces.flatMap((x) => [x.title, x.persona])]) {
         expect(screenText(text).allowed, `${p.alias}: ${text.slice(0, 60)}`).toBe(true);
         expect(text, p.alias).not.toMatch(/niñ[ao]|adolescen|colegial|de pequeña|menor de|inhackeable/i);
       }
@@ -85,7 +85,7 @@ describe("Las Amantes de la demostración: personajes inventados y adultos", () 
       expect(row, p.alias).toEqual({ bio: p.bio, motto: p.motto, story: p.story });
       const captions = (await q<{ caption: string }>(`SELECT caption FROM posts WHERE author_id = $1::uuid AND kind <> 'story'`, [uid(p.n)])).map((r) => r.caption);
       expect(captions.length, p.alias).toBeGreaterThanOrEqual(4);
-      for (const c of captions) expect([...p.posts, p.hook, p.paid], `${p.alias}: ${c}`).toContain(c);
+      for (const c of captions) expect([...p.posts, p.hook, p.paid, EXPLICIT_CAPTIONS[p.slug]], `${p.alias}: ${c}`).toContain(c);
       if (Array.isArray(p.redside)) {
         const chosen = (await q<{ practice_id: string }>(`SELECT practice_id FROM redside_choices WHERE user_id = $1::uuid`, [uid(p.n)])).map((r) => r.practice_id).sort();
         expect(chosen, p.alias).toEqual([...p.redside].sort());

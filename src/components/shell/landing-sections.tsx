@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { DiamondAvatar, DiamondCard, JewelArt, ShineTitle } from "@/components/diamond";
 import { AGENT_LIST } from "@/lib/agents/catalog";
 import { isSimulation } from "@/lib/env";
@@ -150,6 +151,11 @@ export function LandingSections() {
           a sus contactos. La plataforma no pone precio, no reserva y no negocia encuentros.
         </p>
         {isSimulation && <p>Entorno de demostración: perfiles, mensajes e importes son ficticios.</p>}
+        <p>
+          <Link href="/anunciate" className="ld-btn" data-variant="ghost" data-size="sm">
+            Para empresas: anúnciate
+          </Link>
+        </p>
       </footer>
     </>
   );
