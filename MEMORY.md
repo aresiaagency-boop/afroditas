@@ -250,6 +250,7 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 - Publicidad del modo gratis: página para empresas (`/anunciate`), panel de Dirección (`/admin/publicidad`) con estudio de mercado, intereses en Ajustes, tarjeta de anuncio en Inicio y Explorar.
 - Cuenta de ejemplo nueva: «Amado en modo gratis» (Iván). Seis Amados sin paquete más en los datos ficticios.
 - Documentos nuevos: `docs/PUBLICIDAD.md` y `docs/DEMO_NARRATIVA.md`.
+- Publicado en producción (`f528d32`) con confirmación expresa. Comprobado desde fuera con navegador: 12 de 12 (invitación y escalera, anuncio rotulado, imagen del gancho, colecciones cerradas, sin publicidad con paquete, panel de Dirección y página para empresas). Producción sigue en demostración (`pglite-simulation`).
 
 ## Sesión del 2026-12-07 (tercera parte)
 
