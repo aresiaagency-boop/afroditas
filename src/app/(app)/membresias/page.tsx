@@ -168,6 +168,9 @@ export default async function MembershipsPage() {
         <Link href="/templos" className="ld-btn" data-variant="ghost" data-size="sm">
           Templos
         </Link>
+        <Link href="/precios" className="ld-btn" data-variant="ghost" data-size="sm">
+          Lista de precios
+        </Link>
         {!isAmante && (
           <Link href="/planes" className="ld-btn" data-variant="ghost" data-size="sm">
             Planes de placer

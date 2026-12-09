@@ -123,6 +123,13 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 - `ld-chip` es `inline-flex`: con texto y un `<strong>` dentro parte el contenido en columnas. Para una frase con negrita, una caja normal.
 - El E2E cambia el estado de las cuentas de ejemplo (a Nico le activan Oro a mitad): la cuenta del modo gratis es otra, Iván (`uid(58)`).
 
+### Morgan, precios, pautas en oro y muro de fantasías (2026-12-09)
+
+- Migraciones 0019 (reparto) y 0020 (apodo y fantasías) en PGlite y en PostgreSQL 16.15 local; E2E en modo real: 246 de 246. 615 tests en 21 archivos; E2E 246 de 246 en simulación; auditoría de maquetación sin hallazgos en las pantallas nuevas.
+- Una función exportada desde un archivo `"use server"` es una acción que cualquiera puede llamar desde el navegador con los argumentos que quiera. `morganFacts(proId)` estaba ahí y habría dejado leer las cifras de otra Amante: se movió a `repos/morgan-facts.ts`. Regla: en un archivo de acciones solo se exportan acciones que comprueban la sesión.
+- En el E2E, un pliegue dentro de otro: `details` con `has: summary` coincide también con el pliegue de fuera. Para el de dentro, `.last()`.
+- `\bcita\b`: sin los dos límites de palabra, «explícita» y «felicitación» dan falso positivo.
+
 ## No verificado (requiere credenciales o acceso real)
 
 - Que la clave de Higgsfield guardada en Vercel siga viva: la página de claves (`open.higgsfield.ai/api-keys`) pide la sesión de su dueña o dueño y aquí no hay navegador conectado. La app nunca la ha usado.
@@ -145,6 +152,9 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 
 - Publicidad: el recuento de impresiones sube al pintar la pantalla en servidor; no se ha medido con tráfico real ni contra robots. El límite de solicitudes de `/anunciate` depende de `x-forwarded-for` (bien en Vercel; sin Redis es por instancia).
 - Colecciones Sexual y Explícita con material real: no probado, porque no hay almacén de medios.
+
+- Morgan con modelo real (`src/lib/agents/morgan.ts`): escrito, no probado contra OpenAI.
+- `DIRECTOR_EMAILS`: probado con tests; no está puesta en Vercel. Sin ella, en modo real nadie es Director General.
 
 ## Intentos fallidos
 
@@ -202,6 +212,10 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 
 ## Decisiones de producto tomadas (revisables por la dueña del producto)
 
+- **Morgan y el reparto (dueño, 2026-12-09).** Los porcentajes los dio en la conversación y **no se escriben en el repositorio**: los pone el Director General en `/admin/finanzas`. Estructura: reserva del Director sobre el neto; del resto, Amante sola / Amante de colaborador y su colaborador / socio / sociedad. **Morgan sustituye** a la comisión por recomendación y a la de Templo desde que se enciende. Oro autorizado en la sección de pautas.
+- **No construido aunque se pidió:** precio a cada experiencia o Redside en persona, y que «madames» o casas cobren por cada servicio de una Amante. Motivo: intermediación y art. 187 CP. Se hizo solo sobre ingresos digitales de la plataforma, pagado por la casa. Pendiente de abogado.
+- Interpretación de la sesión: colaborador = cuenta de Templo (no hay otras cuentas de colaborador); la cuota de la propia Amante y la publicidad no generan parte para nadie; el muro de fantasías va con sesión y revisión previa.
+
 - **El propósito es llevar siempre al usuario a El Portal Rojo; si no, a un paquete, del más alto al mínimo (dueña, 2026-12-08).** Se hizo como «la escalera» (`ladder.ts`): invitación en Inicio y orden de Membresías. Interpretación de la sesión: a quien ya paga se le enseña una sola línea, no una tarjeta, y a quien tiene El Portal Rojo, nada.
 - **Publicidad en el modo gratis; las cuentas de pago la quitan (dueña, 2026-12-08).** Pidió «recomendaciones de IA por estudio de mercado según los gustos del cliente». Se hizo con intereses que el propio Amado marca y con sumas; **no** con sus gustos íntimos (33 experiencias, Redside, llamas): es dato de vida sexual (RGPD art. 9) y el DSA (art. 26.3) prohíbe perfilar publicidad con él. El recomendador es un cálculo con reglas fijas, rotulado así; no un modelo. Interpretación de la sesión: solo ven publicidad los Amados, nunca las Amantes.
 - **Colección de suscripción «muy explícita y otra sexual» (dueña, 2026-12-08).** Se hicieron las dos colecciones de pago y su regla en la base. **No se generaron imágenes explícitas**: los generadores lo prohíben y no se rodean sus filtros. La Colección Explícita de la demostración va sin imagen.
@@ -242,7 +256,14 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 - **Fuera de Redoor**, aunque se pidió «gore»: poppers y otras sustancias, asfixia, sangre, heces, juegos de edad, escenas sin «no». Se le explicó el motivo de los poppers (riesgo vital con algunos medicamentos y tapan el dolor).
 - Tras Google, `/bienvenida` pregunta una sola vez: Amante o Amado, alias, mayoría de edad y permiso explícito para guardar las elecciones íntimas (RGPD art. 9).
 
-## Última sesión (2026-12-08)
+## Última sesión (2026-12-09)
+
+- Morgan en `/studio/finanzas` (parte de la semana, lo que puede ofrecer, preguntar) y en `/admin/finanzas` (reparto, porcentajes, pagos, qué empujar y rotar), solo para el Director General.
+- Parte del colaborador en `/templo`. Lista de precios en `/precios`. Sección «Vender pautas» en oro, con paquetes y guías. Guías de cobro.
+- Muro de fantasías con apodo, permiso expreso, revisión y retirada.
+- No se pudo terminar el cliente OAuth en Google Cloud: la sesión no tiene navegador ni acceso a esa cuenta. Los valores están en `docs/PUESTA_EN_MARCHA_GOOGLE.md`.
+
+## Sesión del 2026-12-08
 
 - Personajes de la demostración con voz propia (`personas.ts`), perfil que escribe la Amante (`/studio/perfil`) y camino en El Portal Rojo (ocho pasos, cuatro niveles).
 - Imágenes de ejemplo de las ocho Amantes en `public/demo` y tres colecciones por Amante: abierta, Sexual y Explícita.
@@ -312,6 +333,11 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 - Documentación, skills, agentes Maker/Verifier y CI.
 
 ## Próximos pasos
+
+0. **Morgan en real:** poner `DIRECTOR_EMAILS` en Vercel; el Director guarda los porcentajes y pulsa «Empezar a repartir». En la demostración se pierden al reiniciar (la base es de memoria).
+0. **Gestoría y abogado, antes de pagar a nadie con el reparto:** qué es el beneficio neto, cómo cobra cada parte (factura, autofactura, dividendo), DAC7, y el encaje del colaborador con el art. 187 CP.
+0. Cuentas de colaborador que no sean un Templo (comerciales): no existen.
+0. Fantasías dentro de la animación de la diosa de la portada: no hecho; hoy es una animación propia del muro.
 
 0. **Publicidad, antes de cobrar la primera campaña:** condiciones para anunciantes por escrito; con la gestoría, cómo se factura a una empresa que no tiene cuenta en la app; con el abogado, el aviso de publicidad y la base legal de los intereses declarados. Después: imagen en el anuncio (necesita el almacén) y, si se quiere, texto propuesto por un modelo a partir de las sumas.
 0. **Colecciones con material real:** dependen del almacén privado (siguiente punto). Hasta entonces una publicación solo lleva texto y portada generada.

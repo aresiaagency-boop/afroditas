@@ -95,6 +95,16 @@ export const DEMO_ADS = {
   free: [uid(55), uid(58), uid(59), uid(65), uid(66), uid(67), uid(68)],
 } as const;
 
+/** Fantasías de ejemplo, inventadas. `n` es el Amado que la firma con su apodo. */
+export const DEMO_FANTASIES = [
+  { n: 50, nick: "Arquitecto_39", status: "published", body: "Que me vende los ojos en una azotea y solo me deje adivinar la ciudad por los ruidos mientras ella decide qué pasa después." },
+  { n: 51, nick: "LeoNocturno", status: "published", body: "Una noche entera con las reglas escritas por ella: yo solo firmo, obedezco y pregunto al final si puedo repetir." },
+  { n: 53, nick: "DoctorSinPrisa", status: "published", body: "Un baño caliente, aceite, velas y que nadie mire el reloj. Que me desnude despacio y me haga esperar hasta suplicar." },
+  { n: 54, nick: "Hugo.D", status: "published", body: "Ella de diosa griega, yo de rodillas en su templo. Que me deje adorarla entera antes de permitirme tocarla." },
+  { n: 57, nick: "Dario_K", status: "published", body: "Que me ate las manos con seda roja y me cuente al oído, sin tocarme todavía, todo lo que piensa hacerme." },
+  { n: 58, nick: "IvanFoto", status: "pending", body: "Hacerle fotos durante horas y que al final sea ella quien coja la cámara y mande posar." },
+] as const;
+
 export const DEMO_COMMISSIONS = {
   openReferral: uid(7201), // Valeria recomienda Macho Alfa a Bruno: sin responder
   convertedReferral: uid(7202), // Valeria recomendó El Portal Rojo a Leo: convertida
@@ -860,5 +870,14 @@ export async function seedSimulation(db: Db): Promise<void> {
   const likes: Record<string, number> = { gastronomia: 6, hoteles: 5, perfumeria: 5, relojeria: 3, motor: 2 };
   for (const [category, n] of Object.entries(likes)) {
     for (const userId of DEMO_ADS.free.slice(0, n)) await ins(`INSERT INTO ad_interests (user_id, category) VALUES ($1,$2) ON CONFLICT DO NOTHING`, [userId, category]);
+  }
+
+  /* ── El muro de fantasías: apodos y textos inventados. Cinco publicadas y una esperando revisión ── */
+  for (const [k, f] of DEMO_FANTASIES.entries()) {
+    await ins(`UPDATE profiles SET nickname = $2 WHERE user_id = $1`, [uid(f.n), f.nick]);
+    const published = f.status === "published";
+    await ins(`INSERT INTO fantasies (id, member_id, body, status, consent_at, reviewed_by, reviewed_at, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$5)`, [
+      uid(7700 + k), uid(f.n), f.body, f.status, ago(30 + k * 9), published ? DEMO.admin : null, published ? ago(20 + k * 9) : null,
+    ]);
   }
 }

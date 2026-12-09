@@ -2,6 +2,7 @@ import "server-only";
 import { PLANS } from "@/lib/billing/plans";
 import { q, q1 } from "@/lib/db";
 import { TEMPLE_COMMISSION_BPS, TEMPLE_COMMISSION_HOLD_DAYS } from "@/lib/temples/commission";
+import { morganSince } from "./morgan";
 
 /**
  * Comisión de Templo. La paga AFRODITAS de su parte; a la Amante no se le descuenta nada.
@@ -19,6 +20,8 @@ const HOUSE_AT = (when: string) =>
 const TEMPLE_OK = `t.owner_id IS NOT NULL AND t.house_terms_at IS NOT NULL AND t.status <> 'suspended'`;
 
 export async function syncTempleCommissions(): Promise<void> {
+  // Desde que Morgan reparte, esta comisión no se apunta más: lo anterior a esa fecha se respeta y se paga.
+  const until = await morganSince();
   // 1. Planes de placer liquidados: el porcentaje de la base, con el tope de la parte de la casa en ese pedido.
   await q(
     `INSERT INTO temple_commissions (temple_id, pro_id, source, source_ref, base_cents, house_cents, bps, amount_cents, earned_at)
@@ -26,10 +29,10 @@ export async function syncTempleCommissions(): Promise<void> {
        FROM pleasure_settlements s
        JOIN temple_members m ON m.pro_id = s.pro_id AND ${HOUSE_AT("s.confirmed_at")}
        JOIN temples t ON t.id = m.temple_id AND ${TEMPLE_OK}
-      WHERE s.status IN ('verified','paid') AND s.fee_cents > 0
+      WHERE s.status IN ('verified','paid') AND s.fee_cents > 0 AND ($2::timestamptz IS NULL OR s.confirmed_at < $2::timestamptz)
       ORDER BY s.id, m.answered_at
      ON CONFLICT (source, source_ref) DO NOTHING`,
-    [TEMPLE_COMMISSION_BPS],
+    [TEMPLE_COMMISSION_BPS, until],
   );
   // 2. Cuota mensual vigente de cada Amante de la casa. El periodo empieza 30 días antes de su vencimiento.
   await q(
@@ -41,9 +44,10 @@ export async function syncTempleCommissions(): Promise<void> {
        JOIN temple_members m ON m.pro_id = ms.user_id AND ${HOUSE_AT("(ms.current_period_end - interval '30 days')")}
        JOIN temples t ON t.id = m.temple_id AND ${TEMPLE_OK}
       WHERE ms.plan = 'diosa-gestion' AND ms.status = 'active' AND ms.current_period_end > now()
+        AND ($3::timestamptz IS NULL OR ms.current_period_end - interval '30 days' < $3::timestamptz)
       ORDER BY ms.user_id, m.answered_at
      ON CONFLICT (source, source_ref) DO NOTHING`,
-    [TEMPLE_COMMISSION_BPS, PLANS["diosa-gestion"].monthlyCents],
+    [TEMPLE_COMMISSION_BPS, PLANS["diosa-gestion"].monthlyCents, until],
   );
   // 3. Lo pendiente cuya liquidación se anuló, se borró o se reembolsó deja de deberse.
   await q(

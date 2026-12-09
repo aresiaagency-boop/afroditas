@@ -4,6 +4,8 @@ import { DiamondDashboard, DiamondStat, Fold, ShineTitle } from "@/components/di
 import { WeekChart, WeekTable } from "@/components/direction/charts";
 import { AdminOrderButtons, AdminPlanButtons, AdminSettlementButtons, EditPlanForm } from "@/components/finance/finance-forms";
 import { PayTempleButton } from "@/components/temples/house-forms";
+import { DirectorOnlyNotice, MorganForDirector } from "@/components/morgan/morgan-director";
+import { isDirector } from "@/lib/auth/director";
 import { requireRole } from "@/lib/auth/session";
 import { listTempleDues } from "@/lib/repos/temple-commissions";
 import { TEMPLE_COMMISSION_BPS, TEMPLE_COMMISSION_HOLD_DAYS } from "@/lib/temples/commission";
@@ -20,7 +22,8 @@ const plain = (cents: number) => (cents / 100).toLocaleString("es-ES", { minimum
 
 /** Dirección: todo el dinero de los planes de placer. Se ve, se edita, se cancela y se borra aquí, con apunte en auditoría. */
 export default async function AdminFinancePage() {
-  await requireRole("admin");
+  const viewer = await requireRole("admin");
+  const director = await isDirector(viewer);
   const [totals, weeks, offers, orders, settlements] = await Promise.all([houseTotals(), houseWeekly(), listAllOffers(), listAllOrders(), listAllSettlements()]);
   // Después de las liquidaciones: las comisiones de Templo se apuntan a partir de ellas.
   const dues = await listTempleDues();
@@ -57,6 +60,7 @@ export default async function AdminFinancePage() {
       </DiamondDashboard>
 
       <div className="mt-6 grid gap-3">
+        {director ? <MorganForDirector /> : <DirectorOnlyNotice />}
         <Fold tone="lilac" title="Semana a semana" hint="Doce semanas: vendido y parte de la casa">
           <div className="grid gap-5">
             <WeekChart series={series[0]!} weeks={labels} />

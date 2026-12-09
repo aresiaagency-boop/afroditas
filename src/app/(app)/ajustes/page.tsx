@@ -4,11 +4,13 @@ import { logout } from "@/app/actions";
 import { DiamondAvatar, DiamondCard, Fold, ShineTitle, toneForRole } from "@/components/diamond";
 import { SecurityNotice } from "@/components/shell/security-notice";
 import { AdInterestsForm } from "@/components/ads/ad-forms";
+import { NicknameForm } from "@/components/fantasies/fantasy-forms";
 import { SettingsPanel } from "@/components/social/settings-panel";
 import { requireViewer } from "@/lib/auth/session";
 import { AD_CATEGORIES, DECLARABLE_IDS, MAX_INTERESTS } from "@/lib/ads/catalog";
 import { q1 } from "@/lib/db";
 import { getAdInterests, seesAds } from "@/lib/repos/ads";
+import { getNickname } from "@/lib/repos/fantasies";
 
 export const metadata: Metadata = { title: "Ajustes" };
 
@@ -20,6 +22,7 @@ export default async function SettingsPage() {
   const tone = toneForRole(viewer.role);
   const isAmado = viewer.role === "member";
   const [adInterests, withAds] = isAmado ? await Promise.all([getAdInterests(viewer.id), seesAds(viewer)]) : [[], false];
+  const nickname = isAmado ? await getNickname(viewer.id) : null;
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -67,6 +70,16 @@ export default async function SettingsPage() {
             <p className="mt-3">
               <Link href="/pagos" className="ld-btn" data-size="sm">
                 Ir a pagos y facturas
+              </Link>
+            </p>
+          </Fold>
+        )}
+        {isAmado && (
+          <Fold tone="pink" title="Tu apodo" hint={nickname ? `En el muro de fantasías sales como ${nickname}` : "El nombre con el que firmas en el muro de fantasías"}>
+            <NicknameForm nickname={nickname} />
+            <p className="mt-4">
+              <Link href="/fantasias" className="ld-btn" data-size="sm">
+                Ir al muro de fantasías
               </Link>
             </p>
           </Fold>

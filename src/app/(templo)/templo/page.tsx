@@ -4,6 +4,7 @@ import { EndMemberButton, HouseForm, HouseTermsForm, InviteForm, LogoForm } from
 import { TempleLogo } from "@/components/temples/temple-logo";
 import { requireTemple } from "@/lib/auth/session";
 import { myHouse, myTemple } from "@/lib/repos/house";
+import { collaboratorMonths } from "@/lib/repos/morgan";
 import { houseCommissions } from "@/lib/repos/temple-commissions";
 import { TEMPLE_COMMISSION_BPS, TEMPLE_COMMISSION_HOLD_DAYS } from "@/lib/temples/commission";
 import { HOUSE_TERMS, HOUSE_TERMS_VERSION, LOGO_MAX_BYTES, REINVITE_AFTER_DAYS } from "@/lib/temples/house";
@@ -29,7 +30,7 @@ const MEMBER = {
 /** El panel de la cuenta de un club: su ficha, su logotipo, su compromiso y las Amantes que han aceptado figurar en su casa. */
 export default async function TemplePanelPage() {
   const viewer = await requireTemple();
-  const [temple, house, months] = await Promise.all([myTemple(viewer.id), myHouse(viewer.id), houseCommissions(viewer.id)]);
+  const [temple, house, months, shares] = await Promise.all([myTemple(viewer.id), myHouse(viewer.id), houseCommissions(viewer.id), collaboratorMonths(viewer.id)]);
   const owed = months.reduce((s, m) => s + m.pendingCents, 0);
   const active = house.filter((m) => m.status === "active");
   const invited = house.filter((m) => m.status === "invited");
@@ -196,6 +197,28 @@ export default async function TemplePanelPage() {
                 Una comisión se paga pasados {TEMPLE_COMMISSION_HOLD_DAYS} días, por transferencia a la cuenta del club, contra tu factura. Si un plan se devuelve, su comisión se anula.
               </p>
             </Fold>
+
+            {shares.length > 0 && (
+              <Fold tone="lilac" title="Tu parte como colaborador" hint="Del reparto de la casa. Totales de tu grupo por mes" value={`${cents(shares.reduce((s, m) => s + m.pendingCents, 0))} €`}>
+                <p className="max-w-[68ch] text-[var(--ink-soft)]">
+                  Desde que la casa reparte parte de lo que ingresa, tu parte por las Amantes de tu casa se apunta aquí en lugar de la comisión anterior. Sale de AFRODITAS,
+                  solo de lo que ellas venden en la plataforma (contenido a distancia y paquetes que recomiendan). Nunca de un encuentro, y a ellas no se les descuenta nada.
+                </p>
+                <ul className="mt-4 grid gap-2" data-collab-shares>
+                  {shares.map((m) => (
+                    <li key={m.month} className="flex flex-wrap items-baseline justify-between gap-2 rounded-2xl p-3.5 ring-1 ring-white/10">
+                      <span className="font-semibold">{monthName(m.month)}</span>
+                      <span className="data text-sm">
+                        {cents(m.pendingCents)} € por cobrar · {cents(m.paidCents)} € cobrados
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-4 max-w-[68ch] text-sm text-[var(--ink-faint)]">
+                  Se cobra por transferencia a la cuenta del club, contra tu factura a la sociedad. El IVA y las retenciones, con tu gestoría.
+                </p>
+              </Fold>
+            )}
 
             {temple.status === "affiliated" && (
               <Fold tone="lilac" title="Código de recepción" hint="Para sellar el pasaporte de los Amados">

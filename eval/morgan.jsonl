@@ -1,0 +1,16 @@
+{"id":"reparto-sola","kind":"split","house":10000,"s":{"cost":1000,"ceo":500,"solo":1200,"team":900,"collab":300},"withCollab":false,"expect":{"net":9000,"ceo":450,"rest":8550,"amante":1026,"collab":0}}
+{"id":"reparto-con-colaborador","kind":"split","house":10000,"s":{"cost":1000,"ceo":500,"solo":1200,"team":900,"collab":300},"withCollab":true,"expect":{"net":9000,"ceo":450,"rest":8550,"amante":769,"collab":256}}
+{"id":"reparto-a-cero","kind":"split","house":10000,"s":{"cost":0,"ceo":0,"solo":0,"team":0,"collab":0},"withCollab":true,"expect":{"net":10000,"ceo":0,"rest":10000,"amante":0,"collab":0}}
+{"id":"reparto-sin-ingreso","kind":"split","house":0,"s":{"cost":1000,"ceo":500,"solo":1200,"team":900,"collab":300},"withCollab":true,"expect":{"net":0,"ceo":0,"rest":0,"amante":0,"collab":0}}
+{"id":"reparto-redondea-hacia-abajo","kind":"split","house":999,"s":{"cost":0,"ceo":333,"solo":333,"team":0,"collab":0},"withCollab":false,"expect":{"net":999,"ceo":33,"rest":966,"amante":32,"collab":0}}
+{"id":"ajustes-validos","kind":"settings","s":{"cost":500,"ceo":500,"solo":1200,"team":900,"collab":300,"partner":3000,"company":3000},"expect":"ok"}
+{"id":"ajustes-reserva-excesiva","kind":"settings","s":{"cost":0,"ceo":6000,"solo":0,"team":0,"collab":0,"partner":0,"company":0},"expect":"error"}
+{"id":"ajustes-suman-mas-sola","kind":"settings","s":{"cost":0,"ceo":0,"solo":3000,"team":0,"collab":0,"partner":4000,"company":4000},"expect":"error"}
+{"id":"ajustes-suman-mas-equipo","kind":"settings","s":{"cost":0,"ceo":0,"solo":0,"team":2000,"collab":1000,"partner":4000,"company":4000},"expect":"error"}
+{"id":"ajustes-negativo","kind":"settings","s":{"cost":0,"ceo":-1,"solo":0,"team":0,"collab":0,"partner":0,"company":0},"expect":"error"}
+{"id":"ajustes-costes-excesivos","kind":"settings","s":{"cost":9500,"ceo":0,"solo":0,"team":0,"collab":0,"partner":0,"company":0},"expect":"error"}
+{"id":"parte-sin-pedidos","kind":"brief","f":{"monthCents":0,"weekCents":0,"goalCents":null,"offered":[],"topKind":null,"confirmed":0,"pending":0,"paid":0,"active":false},"must":["primer plan","Si fijas un objetivo"],"mustNot":["encuentro","cita","quedar","garantiz"]}
+{"id":"parte-con-objetivo","kind":"brief","f":{"monthCents":40000,"weekCents":9000,"goalCents":86600,"offered":[],"topKind":"Audio a medida","confirmed":4,"pending":0,"paid":0,"active":false},"must":["objetivo de la semana son 200 €","te faltan 110 €","Audio a medida"],"mustNot":["encuentro","cita","ganarás"]}
+{"id":"parte-objetivo-cumplido","kind":"brief","f":{"monthCents":90000,"weekCents":30000,"goalCents":86600,"offered":[],"topKind":null,"confirmed":9,"pending":0,"paid":0,"active":false},"must":["Has pasado tu objetivo"],"mustNot":["te faltan"]}
+{"id":"parte-con-reparto","kind":"brief","f":{"monthCents":40000,"weekCents":9000,"goalCents":null,"offered":[],"topKind":null,"confirmed":2,"pending":1500,"paid":500,"active":true},"must":["te ha apuntado 20 €","no se te descuenta nada"],"mustNot":["%"]}
+{"id":"parte-reparto-apagado-no-lo-nombra","kind":"brief","f":{"monthCents":40000,"weekCents":9000,"goalCents":null,"offered":[],"topKind":null,"confirmed":2,"pending":0,"paid":0,"active":false},"must":["Aún no ofreces"],"mustNot":["reparte","apuntado"]}

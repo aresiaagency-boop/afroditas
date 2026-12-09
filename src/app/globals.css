@@ -2100,3 +2100,49 @@ dialog.ld-modal::backdrop {
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
+
+/* Oro fuera del palacio: solo la sección de pautas publicitarias de Dirección (decisión del dueño, 2026-12-09). */
+.ld-gold {
+  --gold: #f3cf7a;
+  --gold-hi: #fff1c4;
+}
+.ld-gold .eyebrow {
+  color: var(--gold);
+}
+.ld-gold .ld-fold {
+  --beat: var(--gold);
+  --glass-edge: inset 0 0 0 1px rgb(243 207 122 / 0.28);
+}
+.ld-gold .ld-fold[open] {
+  box-shadow:
+    var(--glass-edge),
+    0 0 0 1px rgb(243 207 122 / 0.5),
+    0 1.6rem 3rem -1.8rem rgb(243 207 122 / 0.45);
+}
+.ld-gold .ld-fold-value,
+.ld-gold .ld-gold-figure {
+  color: var(--gold-hi);
+}
+
+/* El muro de fantasías: cada deseo nace como un diamante líquido. Con movimiento reducido aparece sin más. */
+.ld-wish {
+  animation: ld-wish-born 0.9s var(--ease-liquid) both;
+  animation-delay: calc(var(--i, 0) * 90ms);
+}
+@keyframes ld-wish-born {
+  from {
+    opacity: 0;
+    transform: translateY(1.2rem) scale(0.94);
+    filter: blur(6px) saturate(1.6);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ld-wish {
+    animation: none;
+  }
+}

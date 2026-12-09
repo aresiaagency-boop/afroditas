@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CampaignControls, CampaignReview } from "@/components/ads/ad-forms";
 import { Fold, ShineTitle } from "@/components/diamond";
-import { AD_CATEGORIES, MIN_AUDIENCE } from "@/lib/ads/catalog";
+import { AD_CATEGORIES, AD_PACKAGES, AD_PLACEMENTS, MIN_AUDIENCE } from "@/lib/ads/catalog";
 import { marketStudy, MIN_IMPRESSIONS_FOR_CTR } from "@/lib/ads/market";
 import { requireRole } from "@/lib/auth/session";
-import { formatEuros } from "@/lib/billing/plans";
+import { formatEuros, withVat } from "@/lib/billing/plans";
 import { listCampaigns, marketFacts, type Campaign } from "@/lib/repos/ads";
 
 export const metadata: Metadata = { title: "Publicidad" };
@@ -148,6 +148,46 @@ export default async function AdsAdminPage() {
             </ul>
           </div>
         </Fold>
+
+        <div className="ld-gold grid gap-3" data-ad-sales>
+          <p className="eyebrow mt-3">Vender pautas</p>
+          <Fold name="pautas" tone="lilac" title="Tarifas y paquetes de pauta" hint="Lo que ofreces a una empresa. Precio orientativo, sin IVA" value={AD_PACKAGES.length}>
+            <ul className="grid gap-2.5" data-ad-packages>
+              {AD_PACKAGES.map((p) => (
+                <li key={p.id} className="rounded-2xl bg-white/5 p-3.5 ring-1 ring-white/10" data-ad-package={p.id}>
+                  <p className="flex flex-wrap items-baseline justify-between gap-2">
+                    <strong>{p.name}</strong>
+                    <span className="data ld-gold-figure">{formatEuros(p.priceCents)} + IVA</span>
+                  </p>
+                  <p className="mt-1 text-sm text-[var(--ink-soft)]">{p.forWhom}</p>
+                  <p className="mt-1 text-sm text-[var(--ink-faint)]">
+                    {p.days} días · {p.placements.map((x) => AD_PLACEMENTS[x].name).join(" y ")} · {p.impressionCap ? `hasta ${p.impressionCap.toLocaleString("es-ES")} impresiones` : "sin tope"} · con IVA {formatEuros(withVat(p.priceCents))}
+                  </p>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 max-w-[66ch] text-sm text-[var(--ink-faint)]">Al activar una solicitud pones tú el precio acordado, los días y el tope: el paquete es el punto de partida, no una obligación.</p>
+          </Fold>
+          <Fold name="pautas" tone="lilac" title="Guía: de la solicitud al cobro" hint="Los pasos de Dirección, en orden">
+            <ol className="grid max-w-[66ch] list-decimal gap-2 pl-5 text-[var(--ink-soft)]" data-ad-guide="direccion">
+              <li>Llega la solicitud desde la página para empresas. Lee el anuncio y abre el enlace: tiene que ser de la empresa.</li>
+              <li>Mira el estudio de mercado de esta pantalla y propón el paquete que encaje. Contesta al contacto que dejó.</li>
+              <li>Envía el presupuesto y las condiciones por escrito. La empresa acepta por escrito.</li>
+              <li>Cobra por transferencia y emite la factura a la empresa (hoy, fuera de esta pantalla).</li>
+              <li>Con el cobro confirmado, pulsa «Activar ahora» con el precio, los días y el tope acordados.</li>
+              <li>Al terminar, envía a la empresa sus dos cifras: veces enseñado y veces pulsado. Nada más.</li>
+            </ol>
+          </Fold>
+          <Fold name="pautas" tone="lilac" title="Guía: qué decir a una empresa" hint="Lo que se vende y lo que no se promete">
+            <ul className="grid max-w-[66ch] list-disc gap-2 pl-5 text-[var(--ink-soft)]" data-ad-guide="venta">
+              <li>Público: personas adultas con cuenta que aún no pagan paquete. La cifra exacta está arriba, en el resumen.</li>
+              <li>Formato: tarjeta de texto con titular, texto, botón y enlace. Siempre rotulada «Publicidad».</li>
+              <li>Se enseña primero a quien marcó la categoría como interés. No hay segmentación por gustos íntimos y no se ofrece.</li>
+              <li>No se prometen ventas ni un número de pulsaciones: se promete un periodo, unos sitios y un tope de impresiones.</li>
+              <li>Las cuentas gratis ven lo abierto de la casa; lo sexual y lo explícito está cerrado para ellas. El anuncio no sale junto a ese contenido.</li>
+            </ul>
+          </Fold>
+        </div>
 
         <Fold tone="lilac" title="Terminadas y rechazadas" hint="El archivo" value={closed.length}>
           {closed.length === 0 ? (

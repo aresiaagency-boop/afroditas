@@ -151,7 +151,11 @@ export function LandingSections() {
           a sus contactos. La plataforma no pone precio, no reserva y no negocia encuentros.
         </p>
         {isSimulation && <p>Entorno de demostración: perfiles, mensajes e importes son ficticios.</p>}
-        <p>
+        <p>Dentro, con tu cuenta: el muro de fantasías, donde los Amados cuentan lo que sueñan, firmado con su apodo.</p>
+        <p className="ld-actions">
+          <Link href="/fantasias" className="ld-btn" data-variant="ghost" data-size="sm">
+            El muro de fantasías
+          </Link>
           <Link href="/anunciate" className="ld-btn" data-variant="ghost" data-size="sm">
             Para empresas: anúnciate
           </Link>

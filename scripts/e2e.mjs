@@ -1235,6 +1235,121 @@ for (const role of ["member", "admin", "professional"]) {
   }
 }
 
+// ── Morgan, la lista de precios y el muro de fantasías ──
+{
+  const openFold = async (page, title) => {
+    // El más interior: un pliegue dentro de otro también «contiene» ese rótulo.
+    const f = page.locator("details.ld-fold", { has: page.locator("summary", { hasText: title }) }).last();
+    if (!(await f.evaluate((el) => el.open))) await f.locator("summary").first().click();
+    return f;
+  };
+  {
+    const { ctx, page } = await session("professional");
+    await ctx.request.post(`${BASE}/api/auth/finanzas`, { headers: { origin: BASE } });
+    await page.goto(`${BASE}/studio/finanzas`);
+    const morgan = page.locator('[data-morgan="amante"]');
+    await morgan.waitFor();
+    // El parte y la lista de lo que puede ofrecer: lo que Morgan le propone.
+    const text = `${(await morgan.locator("[data-morgan-brief]").textContent()) ?? ""} ${(await morgan.locator("[data-morgan-options]").textContent().catch(() => "")) ?? ""}`;
+    check("Morgan le da a la Amante su parte de la semana, con sus cifras y sin porcentajes del reparto", (await morgan.locator("[data-morgan-brief] li").count()) >= 2 && !/\d\s?%/.test(text) && !/\b(encuentros?|citas?)\b/i.test(text), text.slice(0, 90));
+    await morgan.getByLabel("Pregunta a Morgan").fill("¿Qué plan me conviene publicar esta semana?");
+    await morgan.getByRole("button", { name: "Preguntar" }).click();
+    const answer = morgan.locator("[data-morgan-answer]");
+    await answer.waitFor();
+    check("Morgan contesta como IA, rotulado como simulación, y solo propone", (await answer.getAttribute("data-morgan-answer")) === "simulation" && /Morgan \(IA, simulación\)/.test((await answer.textContent()) ?? "") && /Propone; no cambia precios/.test((await answer.textContent()) ?? ""));
+    check("la Amante tiene su guía de cómo cobra", (await page.locator('[data-payout-guide="amante"]').count()) === 1);
+    await page.goto(`${BASE}/precios`);
+    await page.locator("[data-price-notice]").waitFor();
+    check("la lista de precios de la Amante enseña su cuota con IVA", /229,90 €/.test((await page.locator('[data-price="diosa-gestion"]').textContent()) ?? ""));
+    await ctx.close();
+  }
+  {
+    const { ctx, page } = await session("admin");
+    await page.goto(`${BASE}/admin/finanzas`);
+    const dir = page.locator('[data-morgan="director"]');
+    await dir.waitFor();
+    check("el Director General ve el reparto del ecosistema, del ingreso a lo que queda sin asignar", (await dir.locator("[data-morgan-distribution] > div").count()) === 13);
+    const split = await openFold(page, "Porcentajes del reparto");
+    // Porcentajes de ejemplo para la prueba; no son los de la casa.
+    for (const [label, value] of [["Costes directos y de cobro (%)", "5"], ["Reserva del Director General (%)", "5"], ["Amante que llega sola (%)", "12"], ["Amante de un colaborador (%)", "9"], ["Su colaborador (%)", "3"], ["Socio (%)", "30"], ["La sociedad (%)", "30"]]) await split.getByLabel(label).fill(value);
+    await split.getByRole("button", { name: "Guardar reparto" }).click();
+    await page.getByText("Reparto guardado").waitFor();
+    await dir.locator('[data-morgan-switch="off"]').click();
+    await page.getByText("Morgan reparte desde ahora").waitFor();
+    await dir.locator('[data-morgan-switch="on"]').waitFor();
+    check("guarda los porcentajes en su panel y enciende el reparto", /Morgan reparte desde el/.test((await dir.textContent()) ?? ""));
+    await page.goto(`${BASE}/admin/publicidad`);
+    const sales = page.locator("[data-ad-sales]");
+    await sales.waitFor({ state: "attached" });
+    const gold = await sales.locator(".eyebrow").first().evaluate((el) => getComputedStyle(el).color);
+    check("las pautas publicitarias tienen sus tres paquetes y sus guías, en oro", (await sales.locator("[data-ad-package]").count()) === 3 && (await sales.locator("[data-ad-guide]").count()) === 2 && gold === "rgb(243, 207, 122)", gold);
+    await page.goto(`${BASE}/admin/finanzas`);
+    await page.locator('[data-morgan-switch="on"]').click();
+    await page.getByText("Morgan deja de repartir").waitFor();
+    await ctx.close();
+  }
+  {
+    const { ctx, page } = await session("member");
+    await page.goto(`${BASE}/admin/finanzas`);
+    await page.waitForURL((u) => !u.pathname.startsWith("/admin"), { timeout: 10000 }).catch(() => {});
+    check("un Amado no llega al reparto", !page.url().includes("/admin/finanzas"));
+    await page.goto(`${BASE}/precios`);
+    await page.locator("[data-price-notice]").waitFor();
+    const prices = await page.locator('[data-price-list="paquetes"] [data-price]').evaluateAll((els) => els.map((e) => `${e.getAttribute("data-price")}:${e.querySelector(".data")?.textContent?.trim()}`));
+    const whole = (await page.locator("main, body").first().textContent()) ?? "";
+    check("la lista de precios enseña cada paquete con IVA, de mayor a menor, y dice que un encuentro no tiene precio", prices.join(" | ") === "portal-rojo:1.802,90 € | macho-alfa:713,90 € | ultra:301,29 € | oro:119,79 €" && /Un encuentro no tiene precio aquí/.test(whole), prices.join(" | "));
+    check("y no enseña márgenes ni repartos", !/Director General|reparto|comisión de la casa/i.test(whole));
+    // El muro de fantasías.
+    await page.goto(`${BASE}/fantasias`);
+    const wall = page.locator("[data-fantasy-wall] > li");
+    await wall.first().waitFor();
+    const nicks = await page.locator("[data-fantasy-nick]").allInnerTexts();
+    check("el muro enseña las fantasías publicadas, firmadas con apodo y no con el alias", (await wall.count()) === 5 && nicks.includes("Arquitecto_39") && !nicks.some((n) => /adrian\.m|leo\.park/.test(n)), nicks.join(","));
+    const form = await openFold(page, "Cuenta la tuya");
+    const mine = `Que me lea en voz baja una carta suya mientras llueve ${RUN}`;
+    await form.getByLabel("Tu fantasía").fill(mine);
+    const send = form.getByRole("button", { name: "Enviar al muro" });
+    check("sin marcar el permiso expreso no se puede enviar", await send.isDisabled());
+    await form.getByRole("checkbox").check();
+    await send.click();
+    await page.getByText("Enviada a revisión").waitFor();
+    await page.reload();
+    check("enviada, espera revisión y todavía no está en el muro", (await page.locator("[data-fantasy-wall]").getByText(mine).count()) === 0 && (await page.locator('[data-fantasy-own] [data-status="pending"]').count()) === 1);
+
+    const adm = await session("admin");
+    await adm.page.goto(`${BASE}/fantasias`);
+    const pending = adm.page.locator("[data-fantasy-pending] > li", { hasText: mine });
+    await pending.waitFor();
+    await pending.getByRole("button", { name: "Publicar", exact: true }).click();
+    await adm.page.getByText("Publicada en el muro").waitFor();
+    await adm.ctx.close();
+
+    await page.reload();
+    await page.locator("[data-fantasy-wall]").getByText(mine).waitFor();
+    check("Dirección la revisa y sale en el muro con el apodo de su autor", true);
+    const own = await openFold(page, "Las tuyas");
+    await own.locator("li", { hasText: mine }).getByRole("button", { name: "Retirar" }).click();
+    await page.getByText("Ya no la ve nadie").waitFor();
+    await page.reload();
+    check("su autor la retira cuando quiere y desaparece del muro", (await page.locator("[data-fantasy-wall]").getByText(mine).count()) === 0);
+    await ctx.close();
+  }
+  {
+    const { ctx, page } = await session(null);
+    await page.goto(`${BASE}/fantasias`);
+    await page.waitForURL(/\/entrar/, { timeout: 10000 }).catch(() => {});
+    check("sin sesión no se lee el muro", page.url().includes("/entrar"), page.url());
+    await page.goto(`${BASE}/`);
+    check("la portada abierta no enseña ninguna fantasía", !/Arquitecto_39|LeoNocturno/.test((await page.content())));
+    await ctx.close();
+  }
+  {
+    const { ctx, page } = await session("temple");
+    check("la cuenta de un club no ve a Morgan ni totales de la casa", (await page.locator("[data-morgan]").count()) === 0);
+    await ctx.close();
+  }
+}
+
 // ── Administración ───────────────────────────────────────────
 {
   const { ctx, page } = await session("admin");

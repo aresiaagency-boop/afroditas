@@ -3,6 +3,7 @@ import { commissionProof, commissionSeal, COMMISSIONABLE, HOLD_DAYS, quoteCommis
 import { getPlan, type Plan, type PlanId } from "@/lib/billing/plans";
 import { q, q1 } from "@/lib/db";
 import { sessionSecret } from "@/lib/env";
+import { morganSince, recordPackage } from "./morgan";
 
 /**
  * Recomendaciones y comisiones.
@@ -107,6 +108,11 @@ export async function convertReferral(memberId: string, planId: PlanId, previous
     [memberId, planId],
   );
   if (!r) return null;
+  // Cuando Morgan reparte, la comisión antigua deja de generarse: la gestión de ella se apunta en el reparto nuevo.
+  if (await morganSince()) {
+    await recordPackage(r.id, r.pro_id, quote.baseCents);
+    return null;
+  }
   const verifiedAt = new Date().toISOString();
   const facts = { referralId: r.id, proId: r.pro_id, memberId, plan: planId, kind: quote.kind, baseCents: quote.baseCents, rateBps: quote.rateBps, amountCents: quote.amountCents, verifiedAt };
   const proof = commissionProof(facts);

@@ -65,6 +65,8 @@ export const PERMISSIONS = {
   // Publicidad del modo gratis: Dirección revisa y activa campañas; el Amado marca (o no) qué le interesa.
   "ads.manage": ["admin"],
   "ads.preferences": ["member"],
+  // El muro de fantasías: las escribe el Amado, con su apodo. Las revisa moderación (`moderation.act`).
+  "fantasy.share": ["member"],
 } as const satisfies Record<string, readonly Role[]>;
 
 export type Permission = keyof typeof PERMISSIONS;

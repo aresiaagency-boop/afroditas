@@ -86,6 +86,9 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
           <Link href="/explorar?ahora=1" className="ld-btn mt-4" data-variant="ghost" data-size="sm">
             Ver todas
           </Link>
+          <Link href="/fantasias" className="ld-btn mt-2" data-variant="ghost" data-size="sm">
+            El muro de fantasías
+          </Link>
         </div>
       </aside>
     </div>

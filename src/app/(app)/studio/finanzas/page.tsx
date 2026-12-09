@@ -13,6 +13,7 @@ import { EXPENSE_CATEGORIES, expenseLabel, madridMonthStart, OPEN_STATUSES, PLAT
 import { requestNow } from "@/lib/now";
 import { expenseTotals, financeSummary, getGoal, keyFigures, listExpenses, listOwnOffers, listProOrders, listSettlements, weeklyNet } from "@/lib/repos/finance";
 import { fmtDay } from "@/lib/temples/format";
+import { MorganForAmante, PayoutGuideAmante } from "@/components/morgan/morgan-amante";
 
 export const metadata: Metadata = { title: "Tus Finanzas" };
 
@@ -127,6 +128,7 @@ export default async function FinancePage() {
           </dl>
         </Fold>
 
+        <MorganForAmante proId={viewer.id} name={viewer.displayName} />
         <Fold tone="lilac" title="Ingreso neto por semana" hint="Doce semanas: planes y comisiones">
           <div className="grid gap-5">
             <WeekChart series={series[0]!} weeks={labels} />
@@ -306,6 +308,7 @@ export default async function FinancePage() {
           </div>
         </Fold>
 
+        <PayoutGuideAmante />
         <Fold tone="lilac" title="Cuentas claras" hint="Cómo se cobra hoy, y lo que no es esto">
           <ul className="grid max-w-[66ch] list-disc gap-2 pl-5 text-[var(--ink-soft)]">
             <li>Un plan de placer es contenido o un servicio a distancia. Nada de verse: eso no pasa por AFRODITAS y la casa no cobra nada por ello.</li>

@@ -32,6 +32,15 @@ export default function AdvertisePage() {
               <li>Una campaña dura hasta {MAX_CAMPAIGN_DAYS} días. El precio se acuerda con la casa antes de activarla.</li>
             </ul>
           </Fold>
+          <Fold tone="lilac" title="Cómo se contrata" hint="Cinco pasos, sin cuenta">
+            <ol className="grid max-w-[66ch] list-decimal gap-2 pl-5 text-[var(--ink-soft)]" data-ad-guide="empresa">
+              <li>Rellenas el formulario de abajo con tu anuncio y tu contacto.</li>
+              <li>Una persona de la casa lo revisa y te propone un paquete: Presentación (7 días), Presencia (30 días) o Patrocinio (90 días).</li>
+              <li>Recibes presupuesto y condiciones por escrito. Si te encaja, lo aceptas por escrito.</li>
+              <li>Pagas por transferencia y recibes tu factura.</li>
+              <li>La casa activa tu campaña. Al terminar recibes tus cifras: veces enseñado y veces pulsado.</li>
+            </ol>
+          </Fold>
           <Fold tone="lilac" title="Qué datos recibes" hint="Cifras sumadas, nunca personas">
             <div className="grid max-w-[66ch] gap-3 text-[var(--ink-soft)]">
               <p>Recibes cuántas veces se ha enseñado tu anuncio y cuántas se ha pulsado. Nada más.</p>

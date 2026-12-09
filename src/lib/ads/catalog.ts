@@ -106,3 +106,14 @@ export function adReasonText(reason: AdReason, category: AdCategoryId, placement
   if (reason === "context") return `Lo ves por la sección en la que estás (${AD_PLACEMENTS[placement].name}), no por nada que sepamos de ti.`;
   return "Se enseña por turno a las cuentas sin paquete. No se ha elegido para ti.";
 }
+
+/**
+ * Paquetes de pauta: lo que Dirección ofrece a una empresa. Los precios son la tarifa orientativa de la casa, sin IVA;
+ * el precio final de cada campaña lo fija Dirección al activarla. Solo se enseñan en el panel de Dirección.
+ */
+export type AdPackage = { id: string; name: string; days: number; placements: readonly AdPlacement[]; impressionCap: number | null; priceCents: number; forWhom: string };
+export const AD_PACKAGES: readonly AdPackage[] = [
+  { id: "presentacion", name: "Presentación", days: 7, placements: ["feed"], impressionCap: 2000, priceCents: 19000, forWhom: "Una marca que quiere probar: una semana en Inicio." },
+  { id: "presencia", name: "Presencia", days: 30, placements: ["feed", "explorar"], impressionCap: 10000, priceCents: 59000, forWhom: "Un mes en Inicio y Explorar. El paquete normal." },
+  { id: "patrocinio", name: "Patrocinio", days: 90, placements: ["feed", "explorar"], impressionCap: null, priceCents: 149000, forWhom: "Un trimestre sin tope de impresiones, para una marca de la casa." },
+];
