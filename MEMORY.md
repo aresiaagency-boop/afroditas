@@ -261,6 +261,7 @@ Ejecutados en el contenedor de desarrollo salvo los del apartado «Infraestructu
 - Morgan en `/studio/finanzas` (parte de la semana, lo que puede ofrecer, preguntar) y en `/admin/finanzas` (reparto, porcentajes, pagos, qué empujar y rotar), solo para el Director General.
 - Parte del colaborador en `/templo`. Lista de precios en `/precios`. Sección «Vender pautas» en oro, con paquetes y guías. Guías de cobro.
 - Muro de fantasías con apodo, permiso expreso, revisión y retirada.
+- Publicado en producción (`e506948`) con confirmación expresa; comprobado desde fuera con navegador: 10 de 10. El reparto sale a cero: los porcentajes los pone el Director en su panel (y en la demostración se pierden al reiniciar).
 - No se pudo terminar el cliente OAuth en Google Cloud: la sesión no tiene navegador ni acceso a esa cuenta. Los valores están en `docs/PUESTA_EN_MARCHA_GOOGLE.md`.
 
 ## Sesión del 2026-12-08
